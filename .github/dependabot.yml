@@ -1,0 +1,14 @@
+version: 2
+
+updates:
+  # Actions only: a library ships no lockfile, and its composer.json constraints are wide on purpose.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'
