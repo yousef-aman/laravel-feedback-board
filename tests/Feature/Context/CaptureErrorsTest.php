@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\ErrorHandler\Error\FatalError;
 use YousefAman\FeedbackBoard\Context\CaptureErrors;
 use YousefAman\FeedbackBoard\Context\ErrorBuffer;
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -25,6 +26,45 @@ it('buffers a reported exception for the signed-in user', function () {
     expect($errors)->toHaveCount(1)
         ->and($errors[0]['message'])->toBe('boom https://x.test/a')
         ->and($errors[0]['request']['path'])->toBe('/ctx/boom');
+});
+
+it('writes to the buffer only once the response is sent', function () {
+    $user = TestUser::create(['name' => 'A']);
+    $during = null;
+    // Registered after the package's callback, so it runs after the capture, still inside the host's reporting.
+    app(ExceptionHandler::class)->reportable(function (RuntimeException $e) use (&$during, $user): void {
+        $during = app(ErrorBuffer::class)->recent($user, 15, 3);
+    });
+    $this->actingAs($user)->get('/ctx/boom')->assertStatus(500);
+    expect($during)->toBe([])
+        ->and(app(ErrorBuffer::class)->recent($user, 15, 3))->toHaveCount(1);
+});
+
+it('buffers each exception reported in one request once', function () {
+    Route::middleware('web')->get('/ctx/twice', function () {
+        report(new RuntimeException('first'));
+        throw new RuntimeException('second');
+    });
+    $user = TestUser::create(['name' => 'A']);
+    $this->actingAs($user)->get('/ctx/twice')->assertStatus(500);
+    expect(array_column(app(ErrorBuffer::class)->recent($user, 15, 5), 'message'))->toBe(['second', 'first']);
+});
+
+it('does not push a request\'s errors again when a later request ends', function () {
+    Route::middleware('web')->get('/ctx/ok', fn () => 'ok');
+    $user = TestUser::create(['name' => 'A']);
+    $this->actingAs($user)->get('/ctx/boom')->assertStatus(500);
+    $this->get('/ctx/ok')->assertOk();
+    expect(app(ErrorBuffer::class)->recent($user, 15, 5))->toHaveCount(1);
+});
+
+it('buffers nothing for a fatal error', function () {
+    Route::middleware('web')->get('/ctx/fatal', fn () => throw new FatalError('Allowed memory size exhausted', 0, [
+        'type' => E_ERROR, 'message' => 'Allowed memory size exhausted', 'file' => __FILE__, 'line' => __LINE__,
+    ]));
+    $user = TestUser::create(['name' => 'A']);
+    $this->actingAs($user)->get('/ctx/fatal')->assertStatus(500);
+    expect(app(ErrorBuffer::class)->recent($user, 15, 3))->toBe([]);
 });
 
 it('buffers nothing for a guest', function () {

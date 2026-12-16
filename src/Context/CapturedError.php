@@ -54,11 +54,14 @@ final class CapturedError
     {
         $message = mb_scrub($message, 'UTF-8');
 
+        // Userinfo first, up to the last @ as parse_url reads it: a password may hold ' or ), which end a URL below.
+        $message = preg_replace('~([a-z][a-z0-9+.\-]*://)[^\s/?#]*@~iu', '$1', $message);
+
         // Any RFC 3986 scheme: a DSN such as redis://:pw@host carries its password the same way.
         $message = preg_replace_callback(
             '~[a-z][a-z0-9+.\-]*://[^\s"\'<>)]+~iu',
             fn (array $match): string => self::bareUrl($match[0]),
-            $message,
+            $message ?? '',
         );
 
         return mb_substr($message ?? '', 0, self::MAX_MESSAGE);

@@ -35,6 +35,13 @@ it('leaves a URL with no userinfo, query or fragment as it is', function () {
         ->toBe('Connection refused for tcp://127.0.0.1:6379');
 });
 
+it('removes a password that contains a quote or a parenthesis', function (string $message, string $scrubbed) {
+    expect(CapturedError::scrub($message))->toBe($scrubbed);
+})->with([
+    'quote' => ["redis://:p'w0rd@cache:6379 refused", 'redis://cache:6379 refused'],
+    'parenthesis' => ['mysql://app:ab)cd@db.internal/app', 'mysql://db.internal/app'],
+]);
+
 it('cuts a message at 500 characters', function () {
     expect(mb_strlen(CapturedError::scrub(str_repeat('ب', 600))))->toBe(500);
 });
