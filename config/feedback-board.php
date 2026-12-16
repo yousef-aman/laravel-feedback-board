@@ -51,6 +51,22 @@ return [
         'theme' => env('FEEDBACK_BOARD_THEME', 'class'),
     ],
 
+    'context' => [
+        // Page handler and app version on each new report.
+        'enabled' => env('FEEDBACK_BOARD_CONTEXT', true),
+
+        // null = the short commit hash from .git, when readable.
+        'app_version' => env('FEEDBACK_BOARD_APP_VERSION'),
+
+        'errors' => [
+            // Opt-in: an error message can contain data.
+            'enabled' => env('FEEDBACK_BOARD_CAPTURE_ERRORS', false),
+            'window' => 15,   // minutes before the report
+            'max' => 3,       // errors per report
+            'store' => env('FEEDBACK_BOARD_CONTEXT_STORE'), // cache store; null = app default
+        ],
+    ],
+
     'notifications' => [
         // E-mail addresses to notify (FEEDBACK_BOARD_DEVELOPER_EMAIL may be comma-separated).
         // For notifiable models, register FeedbackBoard::notifyDevelopersUsing(...) in
