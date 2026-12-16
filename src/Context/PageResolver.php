@@ -113,10 +113,10 @@ final class PageResolver
             return $this->located('closure', new \ReflectionFunction($action['uses']));
         }
 
-        $component = $this->livewireComponent($action);
+        if (array_key_exists('livewire_component', $action)) {
+            $component = $this->livewireComponent($action['livewire_component']);
 
-        if ($component !== null) {
-            return $this->componentHandler($component);
+            return $component === null ? null : $this->componentHandler($component);
         }
 
         $uses = $action['uses'] ?? null;
@@ -153,16 +153,30 @@ final class PageResolver
         return $handler;
     }
 
-    /** @param  array<string, mixed>  $action */
-    private function livewireComponent(array $action): ?string
+    private function livewireComponent(mixed $component): ?string
     {
-        $component = $action['livewire_component'] ?? null;
-
         if (is_object($component)) {
             return $component::class;
         }
 
-        return is_string($component) && class_exists($component) ? $component : null;
+        if (! is_string($component)) {
+            return null;
+        }
+
+        if (class_exists($component)) {
+            return $component;
+        }
+
+        try {
+            $finder = app('livewire.finder');
+            $class = method_exists($finder, 'resolveClassComponentClassName')
+                ? $finder->resolveClassComponentClassName($component)
+                : null;
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_string($class) && class_exists($class) ? $class : null;
     }
 
     /** @return array<string, mixed>|null */

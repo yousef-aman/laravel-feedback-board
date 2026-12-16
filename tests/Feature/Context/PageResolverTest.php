@@ -69,10 +69,17 @@ it('resolves a Route::livewire() page', function () {
 
     $page = fbResolve('http://localhost/ctx/lw');
 
-    expect($page)->toHaveKey('route');
-    if (isset($page['handler'])) {
-        expect($page['handler']['kind'])->toBe('livewire');
-    }
+    expect($page)->toHaveKey('route')
+        ->and($page['handler']['kind'])->toBe('livewire')
+        ->and($page['handler']['class'])->toBe(OrdersComponent::class);
+})->skip(fn () => ! Route::hasMacro('livewire'));
+
+it('leaves the handler out for a Route::livewire() page given a component name', function () {
+    Route::livewire('/ctx/lw-name', 'pages::no-such-component');
+
+    $page = fbResolve('http://localhost/ctx/lw-name');
+
+    expect($page)->toHaveKey('route')->and($page)->not->toHaveKey('handler');
 })->skip(fn () => ! Route::hasMacro('livewire'));
 
 it('leaves an unnamed route without a name', function () {
