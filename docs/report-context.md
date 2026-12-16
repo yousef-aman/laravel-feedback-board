@@ -72,7 +72,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 | `errors` | array | server | Server errors the reporting user caused shortly before, newest first. Present only when error capture is on and there is at least one. |
 | `errors[].at` | string | server | When the error was reported, ISO 8601 with offset. |
 | `errors[].class` | string | server | The exception class. |
-| `errors[].message` | string | server | The message, with URLs cut down and at most 500 characters. Free text: see the note below. |
+| `errors[].message` | string | server | The message, with URLs cut down and at most 500 characters. Free text that can quote input: see the note below. |
 | `errors[].file` | string | server | Where it was thrown. Left out when that file is outside the project. |
 | `errors[].line` | integer | server | The line in `errors[].file`. |
 | `errors[].frames` | array | server | Up to 8 stack frames in the project, outside `vendor/`. Never arguments. |
@@ -81,7 +81,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 | `errors[].frames[].call` | string | server | The function or method called from that line: `Class->method`, `Class::method` or a function name. It is not the function that contains the line. Closure names are relative to the project root. |
 | `errors[].request` | object | server | The request that raised the error. |
 | `errors[].request.method` | string | server | The HTTP method. |
-| `errors[].request.path` | string | server | The request path, without query string. |
+| `errors[].request.path` | string | browser | The path of the URL the user requested, without query string. |
 | `errors[].request.route` | string | server | The route name, when it has one. |
 | `errors[].request.page` | string | browser | For a Livewire update request, the path of the page it came from, taken from the `Referer` header when that is on the app's own host. |
 
@@ -96,7 +96,11 @@ Every key except `v` is optional. "Server" means the server works the value out;
 
 ## What comes from the browser
 
-Only one thing: the URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the same kind of header, for Livewire update requests only.
+Three things are influenced by the user:
+
+- The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the same kind of header, for Livewire update requests only.
+- `errors[].request.path`, the URL the user requested when the error was raised.
+- `errors[].message`, which can quote input.
 
 Everything else is read by the server from its own code, routes and error handler.
 
@@ -110,7 +114,7 @@ Everything else is read by the server from its own code, routes and error handle
 | `closure` | the route is a closure | `file`, `line` |
 | `view` | the route is `Route::view()` | `file` |
 
-When the class cannot be found or read, `handler` is left out and `route` stays. A report sent from the package's own "My reports" page has no `handler`: that page is where the reporter happened to be, not the subject of the report.
+When the class cannot be found or read, `handler` is left out and `route` stays. Under `php artisan route:cache` a closure is serialized, so a closure route keeps only `route`, with no `handler`. Laravel's name for an unnamed cached route (`generated::…`) is left out as well, so `route` has only `uri`. A report sent from the package's own "My reports" page has no `handler`: that page is where the reporter happened to be, not the subject of the report.
 
 ## Reserved: `page.inertia`
 

@@ -343,7 +343,7 @@ Each new report records where it came from, so a developer (or a coding agent) c
 
 Only developers see it, in the card dialog. It travels in the runner task, in a `context` key. It never reaches reporters, AI triage, the webhook, Slack, GitHub issues or e-mail.
 
-The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it.
+The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it. Behind a proxy or load balancer that terminates TLS, configure Laravel's trusted proxies, otherwise the page is left out.
 
 Set `FEEDBACK_BOARD_CONTEXT=false` to turn the whole context off, error capture included.
 
@@ -357,14 +357,14 @@ FEEDBACK_BOARD_CAPTURE_ERRORS=true
 
 What is captured:
 
-- Exceptions your app reports (the ones that reach its log) during a web request, while a user the package recognises is signed in.
-- A report takes at most 3 of them, from the last 15 minutes (`context.errors.max`, `context.errors.window`). The package keeps the last 5 errors of a user for 30 minutes, so a second report in the same minutes gets them too.
+- Exceptions your app reports (the ones that reach its log) during a web request, for a user the guard has already loaded on that request, for example through the `auth` middleware. Errors on pages without authentication middleware are not captured.
+- A report takes at most 3 of them, from the last 15 minutes (`context.errors.max`, `context.errors.window`). The package keeps the last 5 errors of a user for 30 minutes, so a second report in the same minutes gets them too. A `window` above 30 or a `max` above 5 has no effect.
 
 What is not captured: exceptions your app does not report (validation, 404, authorization), guests, commands, queue jobs, and fatal errors such as running out of memory or the maximum execution time.
 
 The package copies the error in memory while your app reports it, and writes it to the cache after the response is sent. An error from a request that ends in a fatal error is lost. It never changes how your app reports, logs or renders an error, and a failure while capturing is swallowed.
 
-Errors are kept in the cache. Set `FEEDBACK_BOARD_CONTEXT_STORE` to a cache store that does not live in the database, such as `redis` or `file`. Laravel 11 and later apps default to the `database` store, and an error raised while the database is down cannot be written to it.
+Errors are kept in the cache. Set `FEEDBACK_BOARD_CONTEXT_STORE` to a cache store that does not live in the database, such as `redis`, or `file` on a single server. Laravel 11 and later apps default to the `database` store, and an error raised while the database is down cannot be written to it.
 
 The report form tells the reporter about it: while capture is on, its notice says that recent errors on your side are attached.
 
@@ -379,7 +379,8 @@ The report form tells the reporter about it: while capture is on, its notice say
 - Values a user typed, when the message quotes them.
 - Host and user names in infrastructure errors.
 - A secret carried in a URL path, for example a bot token, or a webhook URL whose path is the secret.
-- A password with an unencoded `/` in a connection URL, which PHP's URL parser misreads.
+- A password with an unencoded `/`, `?` or `#` in a connection URL, which PHP's URL parser misreads.
+- The start of a response body that an HTTP client error quotes: Laravel's and Guzzle's request exceptions include part of it.
 
 **Filtering.** Register a filter in `AppServiceProvider::boot()` to change an error or drop it before a report takes it. It receives the stored error as an array and returns it, changed or not, to keep it, or `null` to drop it. A filter that throws, or returns anything else, drops the error and the exception is reported to your exception handler.
 
@@ -417,7 +418,7 @@ Key configuration options in `config/feedback-board.php`:
 | `context.enabled` | bool | Record the page's code location and the app version on each new report (`FEEDBACK_BOARD_CONTEXT`, default: `true`); `false` turns the whole context off, error capture included — see [Report context](#report-context) |
 | `context.app_version` | string\|null | App version stored with each report (`FEEDBACK_BOARD_APP_VERSION`; `null` = the short commit hash from `.git`, when readable) |
 | `context.errors.enabled` | bool | Capture the signed-in user's reported server errors and attach them to their reports (`FEEDBACK_BOARD_CAPTURE_ERRORS`, default: `false`) |
-| `context.errors.window` / `.max` | int | A report takes at most `max` errors (default: `3`) from the last `window` minutes (default: `15`) |
+| `context.errors.window` / `.max` | int | A report takes at most `max` errors (default: `3`) from the last `window` minutes (default: `15`); the buffer keeps 5 errors for 30 minutes, so a `max` above 5 or a `window` above 30 has no effect |
 | `context.errors.store` | string\|null | Cache store that holds the captured errors (`FEEDBACK_BOARD_CONTEXT_STORE`; `null` = app default). Use one that does not live in the database |
 | `notifications.developers` | array\|callable | Developer e-mail addresses (`FEEDBACK_BOARD_DEVELOPER_EMAIL`, comma-separated; invalid entries are skipped); for models prefer `FeedbackBoard::notifyDevelopersUsing()` |
 | `notifications.channels` | array | Notification channels (default: `['mail']`; add `'database'` after `make:notifications-table` and `migrate`) |
