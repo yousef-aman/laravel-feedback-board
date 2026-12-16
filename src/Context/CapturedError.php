@@ -54,8 +54,9 @@ final class CapturedError
     {
         $message = mb_scrub($message, 'UTF-8');
 
+        // Any RFC 3986 scheme: a DSN such as redis://:pw@host carries its password the same way.
         $message = preg_replace_callback(
-            '~https?://[^\s"\'<>)]+~iu',
+            '~[a-z][a-z0-9+.\-]*://[^\s"\'<>)]+~iu',
             fn (array $match): string => self::bareUrl($match[0]),
             $message,
         );

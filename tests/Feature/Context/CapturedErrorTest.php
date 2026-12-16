@@ -25,6 +25,16 @@ it('cuts URLs in a message down to scheme, host and path', function () {
         ->toBe('cURL error 28 for https://api.pay.test:8443/v1/charge (see log)');
 });
 
+it('cuts a URL of any scheme the same way', function () {
+    expect(CapturedError::scrub('Connection refused for redis://:pw@cache.internal:6379/0?timeout=5 (retrying)'))
+        ->toBe('Connection refused for redis://cache.internal:6379/0 (retrying)');
+});
+
+it('leaves a URL with no userinfo, query or fragment as it is', function () {
+    expect(CapturedError::scrub('Connection refused for tcp://127.0.0.1:6379'))
+        ->toBe('Connection refused for tcp://127.0.0.1:6379');
+});
+
 it('cuts a message at 500 characters', function () {
     expect(mb_strlen(CapturedError::scrub(str_repeat('ب', 600))))->toBe(500);
 });
