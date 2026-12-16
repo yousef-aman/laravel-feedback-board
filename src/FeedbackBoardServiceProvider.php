@@ -50,6 +50,16 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
 
         $this->app->bind(
+            \YousefAman\FeedbackBoard\Context\PageResolver::class,
+            fn () => new \YousefAman\FeedbackBoard\Context\PageResolver(base_path()),
+        );
+
+        $this->app->bind(
+            \YousefAman\FeedbackBoard\Context\AppInfo::class,
+            fn () => new \YousefAman\FeedbackBoard\Context\AppInfo(base_path()),
+        );
+
+        $this->app->bind(
             \YousefAman\FeedbackBoard\Context\CaptureErrors::class,
             fn ($app) => new \YousefAman\FeedbackBoard\Context\CaptureErrors(
                 $app->make(\YousefAman\FeedbackBoard\Context\ErrorBuffer::class),
