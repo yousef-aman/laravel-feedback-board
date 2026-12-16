@@ -127,15 +127,16 @@
             @if ($contextErrors !== [])
                 <details class="fb-details fb-tech">
                     <summary>{{ __('feedback-board::feedback-board.board.context_errors', ['count' => count($contextErrors)]) }}</summary>
+                    <div class="fb-context-errors">
                     @foreach ($contextErrors as $error)
-                        <div dir="ltr">
-                            <p><strong>{{ $error['class'] }}</strong>@if ($error['when'] !== null) <small>{{ $error['when'] }}</small>@endif</p>
-                            <p>{{ $error['message'] }}</p>
+                        <div class="fb-context-errors__item">
+                            <p><strong dir="ltr">{{ $error['class'] }}</strong>@if ($error['when'] !== null) <small class="fb-context-errors__when" dir="auto">{{ $error['when'] }}</small>@endif</p>
+                            <p dir="ltr">{{ $error['message'] }}</p>
                             @if ($error['location'] !== null)
-                                <p>{{ $error['location'] }}</p>
+                                <p dir="ltr">{{ $error['location'] }}</p>
                             @endif
                             @if ($error['frames'] !== [])
-                                <ul>
+                                <ul class="fb-context-errors__frames" dir="ltr">
                                     @foreach ($error['frames'] as $frame)
                                         <li>{{ $frame }}</li>
                                     @endforeach
@@ -143,6 +144,7 @@
                             @endif
                         </div>
                     @endforeach
+                    </div>
                 </details>
             @endif
 

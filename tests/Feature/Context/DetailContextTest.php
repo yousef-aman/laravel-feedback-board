@@ -90,3 +90,17 @@ it('labels the rows in Arabic', function () {
     Livewire::actingAs($this->developer)->test(FeedbackDetail::class, ['item' => fbContextItem()])
         ->assertSee('أخطاء الخادم (1)')->assertSee('المسار')->assertSee('نسخة التطبيق');
 });
+
+it('renders the errors in a styled block with code values left-to-right and no links', function () {
+    $html = Livewire::actingAs($this->developer)->test(FeedbackDetail::class, ['item' => fbContextItem()])->html();
+    preg_match('/<div class="fb-context-errors">.*?<\/details>/s', $html, $m);
+    $block = $m[0] ?? '';
+
+    expect($block)->not->toBe('')
+        ->and($block)->toContain('<strong dir="ltr">TypeError</strong>')
+        ->and($block)->toContain('<p dir="ltr">app/Marker/OrderService.php:88</p>')
+        ->and($block)->toContain('<ul class="fb-context-errors__frames" dir="ltr">')
+        ->and($block)->toContain('<li>app/Marker/OrderService.php:88  App\\Marker\\OrderService-&gt;total</li>')
+        ->and($block)->toContain('dir="auto">5 minutes before')
+        ->and($block)->not->toContain('<a ');
+});
