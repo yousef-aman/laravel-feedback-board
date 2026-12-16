@@ -39,6 +39,13 @@ class FeedbackItem extends Model
     public function attachments(): HasMany { return $this->hasMany(FeedbackAttachment::class); }
     public function activities(): HasMany { return $this->hasMany(FeedbackActivity::class)->latest('created_at'); }
 
+    public function context(): ?array
+    {
+        $context = $this->meta['context'] ?? null;
+
+        return is_array($context) ? $context : null;
+    }
+
     /** The report's first own allow-listed image (never a comment's): the Kanban cover. */
     public function coverAttachment(): HasOne
     {

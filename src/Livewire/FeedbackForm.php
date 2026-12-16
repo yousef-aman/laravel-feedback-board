@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
+use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Enums\FeedbackType;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
@@ -65,15 +66,29 @@ class FeedbackForm extends Component
             'files.*' => $storage->allowedRules(),
         ]);
 
+        $meta = [
+            'url' => request()->headers->get('referer'),
+            'user_agent' => request()->userAgent(),
+            'locale' => app()->getLocale(),
+        ];
+
+        // A failure here must never cost the reporter their report.
+        try {
+            $context = app(ReportContext::class)->collect(request()->headers->get('referer'), FeedbackBoard::user(), request());
+        } catch (\Throwable $e) {
+            report($e);
+            $context = null;
+        }
+
+        if ($context !== null) {
+            $meta['context'] = $context;
+        }
+
         $item = $create->handle([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'type' => FeedbackType::from($data['type']),
-            'meta' => [
-                'url' => request()->headers->get('referer'),
-                'user_agent' => request()->userAgent(),
-                'locale' => app()->getLocale(),
-            ],
+            'meta' => $meta,
         ], FeedbackBoard::user());
 
         $this->attachmentsFailed = ! $this->storeStagedFiles($storage, $item);
@@ -102,6 +117,10 @@ class FeedbackForm extends Component
             'attachmentTypes' => $limits['types'],
             'attachmentSize' => $limits['size'],
             'maxFiles' => $storage->maxFiles(),
+            'contextNote' => __('feedback-board::feedback-board.form.'.(
+                config('feedback-board.context.enabled', true) && config('feedback-board.context.errors.enabled', false)
+                    ? 'context_with_errors' : 'context'
+            )),
             'followUrl' => $this->sentId === null ? $this->reportsUrl : Ui::reportLink($this->reportsUrl, $this->sentId),
         ]);
     }

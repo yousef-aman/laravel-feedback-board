@@ -19,6 +19,7 @@ return [
         'remove_file' => 'Remove :name',
         'uploading' => 'Uploading…',
         'context' => 'We attach the page you were on and your browser automatically, so we can find the problem faster.',
+        'context_with_errors' => 'We attach the page you were on, your browser and any recent errors on our side automatically, so we can find the problem faster.',
         'submit' => 'Send report', 'cancel' => 'Cancel', 'view_reports' => 'My previous reports',
         'sent_title' => 'We received your report',
         'sent_ref' => 'Report number',
