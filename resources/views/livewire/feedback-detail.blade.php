@@ -131,7 +131,7 @@
                     @foreach ($contextErrors as $error)
                         <div class="fb-context-errors__item">
                             <p><strong dir="ltr">{{ $error['class'] }}</strong>@if ($error['when'] !== null) <small class="fb-context-errors__when" dir="auto">{{ $error['when'] }}</small>@endif</p>
-                            <p dir="ltr">{{ $error['message'] }}</p>
+                            <p dir="auto">{{ $error['message'] }}</p>
                             @if ($error['location'] !== null)
                                 <p dir="ltr">{{ $error['location'] }}</p>
                             @endif

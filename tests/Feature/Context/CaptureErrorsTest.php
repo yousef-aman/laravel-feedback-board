@@ -131,3 +131,25 @@ it('does not stop the host\'s own reporting', function () {
     $this->actingAs(TestUser::create(['name' => 'A']))->get('/ctx/boom');
     expect($seen)->toBe(1);
 });
+
+it('does not resolve the capture while capture is off', function () {
+    $built = 0;
+    app()->bind(CaptureErrors::class, function () use (&$built) {
+        $built++;
+
+        return new CaptureErrors(app(ErrorBuffer::class), base_path());
+    });
+
+    config()->set('feedback-board.context.errors.enabled', false);
+    report(new RuntimeException('x'));
+    config()->set('feedback-board.context.errors.enabled', true);
+    config()->set('feedback-board.context.enabled', false);
+    report(new RuntimeException('x'));
+    config()->set('feedback-board.context.enabled', true);
+    report(new FatalError('oom', 0, ['type' => E_ERROR, 'message' => 'oom', 'file' => __FILE__, 'line' => __LINE__]));
+
+    expect($built)->toBe(0);
+
+    report(new RuntimeException('x'));
+    expect($built)->toBe(1);
+});

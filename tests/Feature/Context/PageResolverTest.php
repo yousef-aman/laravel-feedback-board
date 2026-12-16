@@ -141,3 +141,15 @@ it('leaves the matched route unbound', function () {
     fbResolve('http://localhost/ctx/orders/15/edit');
     expect(Route::getRoutes()->getByName('ctx.orders.edit')->hasParameters())->toBeFalse();
 });
+
+it('leaves out the name Laravel generates for an unnamed route under the route cache', function () {
+    $router = app('router');
+    $router->getRoutes()->refreshNameLookups();
+    $router->setCompiledRoutes($router->getRoutes()->compile());
+
+    $unnamed = fbResolve('http://localhost/ctx/closure')['route'];
+    $named = fbResolve('http://localhost/ctx/orders/15/edit')['route'];
+
+    expect($unnamed)->toBe(['uri' => 'ctx/closure'])
+        ->and($named)->toBe(['name' => 'ctx.orders.edit', 'uri' => 'ctx/orders/{order}/edit']);
+});

@@ -137,3 +137,32 @@ it('strips the base path from the page of an app in a subdirectory', function ()
     expect(CapturedError::from(fbThrown(), $request, fbRoot())['request'])
         ->toMatchArray(['path' => '/livewire/update', 'page' => '/admin/orders']);
 });
+
+it('leaves out a generated route name and cuts an anonymous class name at its NUL byte', function () {
+    $route = Route::get('/ctx/gen', fn () => 'x')->name('generated::abcdef0123456789');
+    $request = Request::create('/ctx/gen');
+    $request->setRouteResolver(fn () => $route);
+
+    $error = CapturedError::from(new class('x') extends RuntimeException {}, $request, fbRoot());
+
+    expect($error['request'])->not->toHaveKey('route')
+        ->and($error['class'])->toBe('RuntimeException@anonymous');
+});
+
+it('cuts an anonymous class name at its NUL byte in a frame\'s call', function () {
+    $thrower = new class {
+        public function go(): never
+        {
+            throw new RuntimeException('x');
+        }
+    };
+
+    try {
+        $thrower->go();
+    } catch (RuntimeException $e) {
+        $error = CapturedError::from($e, null, fbRoot());
+    }
+
+    $calls = array_column($error['frames'], 'call');
+    expect($calls[0])->toBe('class@anonymous->go');
+});

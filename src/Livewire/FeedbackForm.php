@@ -76,7 +76,10 @@ class FeedbackForm extends Component
         try {
             $context = app(ReportContext::class)->collect(request()->headers->get('referer'), FeedbackBoard::user(), request());
         } catch (\Throwable $e) {
-            report($e);
+            try {
+                report($e);
+            } catch (\Throwable) {
+            }
             $context = null;
         }
 

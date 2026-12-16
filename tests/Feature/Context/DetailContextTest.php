@@ -98,6 +98,7 @@ it('renders the errors in a styled block with code values left-to-right and no l
 
     expect($block)->not->toBe('')
         ->and($block)->toContain('<strong dir="ltr">TypeError</strong>')
+        ->and($block)->toContain('<p dir="auto">')
         ->and($block)->toContain('<p dir="ltr">app/Marker/OrderService.php:88</p>')
         ->and($block)->toContain('<ul class="fb-context-errors__frames" dir="ltr">')
         ->and($block)->toContain('<li>app/Marker/OrderService.php:88  App\\Marker\\OrderService-&gt;total</li>')

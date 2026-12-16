@@ -126,6 +126,9 @@ final class ReportContext
         }
 
         $this->reported = true;
-        report($e);
+        try {
+            report($e);
+        } catch (Throwable) {
+        }
     }
 }

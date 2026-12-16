@@ -1,10 +1,13 @@
 <?php
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Exceptions, Route, Storage};
 use Livewire\Livewire;
 use YousefAman\FeedbackBoard\Context\{AppInfo, ErrorBuffer, PageResolver, ReportContext};
+use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
 use YousefAman\FeedbackBoard\Livewire\FeedbackForm;
+use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\Fixtures\Context\OrdersController;
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -130,4 +133,36 @@ it('tells the reporter about errors only while capture is on', function () {
 
     config()->set('feedback-board.context.enabled', false);
     Livewire::actingAs($this->user)->test(FeedbackForm::class)->assertDontSee($with);
+});
+
+// Livewire's test client swaps in a handler that never reports, so the component is called directly.
+it('saves the report when collection fails and the host\'s own reporting throws', function () {
+    app()->bind(ReportContext::class, fn () => throw new RuntimeException('down'));
+    app(ExceptionHandler::class)->reportable(fn (Throwable $e) => throw new LogicException('reporting is down'));
+
+    $form = Livewire::actingAs($this->user)->test(FeedbackForm::class)->set('title', 'Save fails')->instance();
+    $form->submit(app(CreateFeedbackItem::class), app(AttachmentStorage::class));
+
+    expect(FeedbackItem::sole()->context())->toBeNull();
+});
+
+it('collects what it can when a part fails and the host\'s own reporting throws', function () {
+    app()->bind(AppInfo::class, fn () => throw new RuntimeException('down'));
+    app(ExceptionHandler::class)->reportable(fn (Throwable $e) => throw new LogicException('reporting is down'));
+
+    $context = app(ReportContext::class)->collect(null, $this->user, Request::create('http://localhost/livewire/update', 'POST'));
+
+    expect($context)->toBe(['v' => 1]);
+});
+
+it('stores the error a request threw as a report\'s context', function () {
+    config()->set('feedback-board.context.errors.enabled', true);
+    Route::middleware('web')->get('/ctx/boom', fn () => throw new RuntimeException('boom https://x.test/a?token=T'));
+
+    $this->actingAs($this->user)->get('/ctx/boom')->assertStatus(500);
+    fbSubmitReport($this->user);
+
+    $error = FeedbackItem::sole()->context()['errors'][0];
+    expect($error['class'])->toBe(RuntimeException::class)
+        ->and($error['message'])->toBe('boom https://x.test/a');
 });

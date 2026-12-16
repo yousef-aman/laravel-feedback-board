@@ -97,7 +97,16 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             if (method_exists($handler, 'reportable')) {
                 // Returns nothing: a callback that returns false would stop the host's own reporting.
                 $handler->reportable(function (\Throwable $e): void {
-                    app(\YousefAman\FeedbackBoard\Context\CaptureErrors::class)($e);
+                    if ($e instanceof \Symfony\Component\ErrorHandler\Error\FatalError
+                        || ! config('feedback-board.context.enabled', true)
+                        || ! config('feedback-board.context.errors.enabled', false)) {
+                        return;
+                    }
+
+                    try {
+                        app(\YousefAman\FeedbackBoard\Context\CaptureErrors::class)($e);
+                    } catch (\Throwable) {
+                    }
                 });
             }
         });

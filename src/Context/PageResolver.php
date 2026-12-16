@@ -59,8 +59,11 @@ final class PageResolver
                 return $page;
             }
 
+            $name = $route->getName();
+
+            // The route cache names an unnamed route "generated::<random>".
             $page['route'] = array_filter([
-                'name' => $route->getName(),
+                'name' => is_string($name) && str_starts_with($name, 'generated::') ? null : $name,
                 'uri' => $route->uri(),
             ], fn ($value) => $value !== null);
 

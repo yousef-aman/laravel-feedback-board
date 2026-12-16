@@ -26,7 +26,7 @@ final class CapturedError
 
         $error = [
             'at' => now()->toIso8601String(),
-            'class' => $e::class,
+            'class' => self::className($e::class),
             'message' => self::scrub(self::message($e)),
         ];
 
@@ -120,11 +120,19 @@ final class CapturedError
         return $frames;
     }
 
+    // An anonymous class is named "Parent@anonymous\0/abs/path/File.php:12$0".
+    private static function className(string $class): string
+    {
+        $cut = strpos($class, "\0");
+
+        return $cut === false ? $class : substr($class, 0, $cut);
+    }
+
     /** @param array<string, mixed> $entry */
     private static function call(array $entry, string $root): string
     {
         $function = (string) ($entry['function'] ?? '');
-        $call = isset($entry['class']) ? $entry['class'].($entry['type'] ?? '::').$function : $function;
+        $call = isset($entry['class']) ? self::className($entry['class']).($entry['type'] ?? '::').$function : $function;
 
         // PHP names a closure after its file's full path: "{closure:/var/www/routes/web.php:12}".
         return str_replace($root.DIRECTORY_SEPARATOR, '', $call);
@@ -141,7 +149,7 @@ final class CapturedError
         $route = $request->route();
         $name = $route instanceof Route ? $route->getName() : null;
 
-        if (is_string($name) && $name !== '') {
+        if (is_string($name) && $name !== '' && ! str_starts_with($name, 'generated::')) {
             $described['route'] = $name;
         }
 
