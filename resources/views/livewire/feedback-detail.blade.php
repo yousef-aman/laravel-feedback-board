@@ -124,6 +124,28 @@
                 </details>
             @endif
 
+            @if ($contextErrors !== [])
+                <details class="fb-details fb-tech">
+                    <summary>{{ __('feedback-board::feedback-board.board.context_errors', ['count' => count($contextErrors)]) }}</summary>
+                    @foreach ($contextErrors as $error)
+                        <div dir="ltr">
+                            <p><strong>{{ $error['class'] }}</strong>@if ($error['when'] !== null) <small>{{ $error['when'] }}</small>@endif</p>
+                            <p>{{ $error['message'] }}</p>
+                            @if ($error['location'] !== null)
+                                <p>{{ $error['location'] }}</p>
+                            @endif
+                            @if ($error['frames'] !== [])
+                                <ul>
+                                    @foreach ($error['frames'] as $frame)
+                                        <li>{{ $frame }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endforeach
+                </details>
+            @endif
+
             @php($triage = $item->ai_state['triage'] ?? null)
             @if ($triage)
                 <div class="fb-panel fb-triage" wire:key="triage-{{ $item->id }}"

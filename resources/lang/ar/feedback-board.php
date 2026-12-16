@@ -67,6 +67,7 @@ return [
         'empty_column' => 'لا توجد عناصر', 'status' => 'الحالة', 'priority' => 'الأولوية',
         'no_priority' => 'بلا أولوية', 'assignee' => 'المسؤول', 'unassigned' => 'غير مُسنَد',
         'context' => 'السياق التقني', 'page_url' => 'الصفحة', 'browser' => 'المتصفح', 'locale' => 'اللغة',
+        'route' => 'المسار', 'code' => 'الكود', 'app_version' => 'نسخة التطبيق', 'context_errors' => 'أخطاء الخادم (:count)',
     ],
     'role' => ['reporter' => 'المُبلِّغ', 'developer' => 'فريق الدعم الفني', 'ai' => 'المساعد الذكي'],
     'activity' => [
