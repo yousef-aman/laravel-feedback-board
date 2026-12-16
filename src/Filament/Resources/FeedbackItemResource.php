@@ -153,7 +153,9 @@ class FeedbackItemResource extends Resource
                 ->requiresConfirmation()
                 ->modalDescription(fn (FeedbackItem $record): string => __(isset($record->ai_state['runner'])
                     ? 'feedback-board::feedback-board.runner.resend_confirm'
-                    : 'feedback-board::feedback-board.runner.send_confirm'))
+                    : ($record->context() !== null
+                        ? 'feedback-board::feedback-board.runner.send_confirm_context'
+                        : 'feedback-board::feedback-board.runner.send_confirm')))
                 ->visible(fn (FeedbackItem $record): bool =>
                     FeedbackItemPolicy::isDeveloper(FeedbackBoard::user())
                     && RunnerGate::configured()

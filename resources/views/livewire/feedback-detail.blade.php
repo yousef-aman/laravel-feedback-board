@@ -192,7 +192,7 @@
                         <p class="fb-notice fb-notice--warning">{{ __('feedback-board::feedback-board.runner.ingest_disabled') }}</p>
                     @elseif (($runner['status'] ?? null) === null)
                         <div class="fb-actions">
-                            <button type="button" class="fb-btn fb-btn--sm" wire:click="dispatchToRunner" wire:confirm="{{ __('feedback-board::feedback-board.runner.send_confirm') }}">{{ __('feedback-board::feedback-board.runner.send') }}</button>
+                            <button type="button" class="fb-btn fb-btn--sm" wire:click="dispatchToRunner" wire:confirm="{{ __($item->context() !== null ? 'feedback-board::feedback-board.runner.send_confirm_context' : 'feedback-board::feedback-board.runner.send_confirm') }}">{{ __('feedback-board::feedback-board.runner.send') }}</button>
                         </div>
                     @else
                         @if (in_array($runner['status'], ['dispatched','running'], true))

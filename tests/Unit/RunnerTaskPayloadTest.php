@@ -45,3 +45,16 @@ it('omits callback.ingest_url when no callback_url is given', function () {
     $env = RunnerTaskPayload::build($item, 't', null);
     expect($env['callback'])->toBe(['item_id' => $item->id, 'task_id' => 't']);
 });
+
+it('carries the context when the report has one', function () {
+    $context = ['v' => 1, 'page' => ['path' => '/orders/15/edit']];
+    $item = FeedbackItem::factory()->create(['meta' => ['url' => 'http://x', 'context' => $context]]);
+
+    expect(RunnerTaskPayload::build($item, 't', null)['context'])->toBe($context);
+});
+
+it('has no context key for a report without one', function () {
+    $item = FeedbackItem::factory()->create(['meta' => ['url' => 'http://x']]);
+
+    expect(array_key_exists('context', RunnerTaskPayload::build($item, 't', null)))->toBeFalse();
+});

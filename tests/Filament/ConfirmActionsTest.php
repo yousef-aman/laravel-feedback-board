@@ -50,3 +50,11 @@ it('asks before sending a report to the agent from All reports, and says when it
 
     Bus::assertNothingDispatched();
 });
+
+it('uses the context wording in the resource action for a report with context', function () {
+    $item = FeedbackItem::factory()->create(['meta' => ['context' => ['v' => 1]]]);
+
+    Livewire::test(ListFeedbackItems::class)
+        ->assertTableActionExists('sendToRunner', fn (Action $action) => $action->getModalDescription()
+            === 'Send this report to the agent? It reads the title, the description and the technical context, and may open a pull request.', $item);
+});

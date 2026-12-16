@@ -47,3 +47,16 @@ it('dispatchToRunner is a no-op while in flight (no error)', function () {
         ->assertOk();
     expect($item->refresh()->ai_state['runner']['task_id'])->toBe('live');
 });
+
+it('says the context goes to the agent only for a report that has one', function () {
+    $with = FeedbackItem::factory()->create(['meta' => ['context' => ['v' => 1, 'page' => ['path' => '/orders']]]]);
+    $without = FeedbackItem::factory()->create();
+
+    Livewire::test(FeedbackDetail::class, ['item' => $with])
+        ->assertSee(__('feedback-board::feedback-board.runner.send_confirm_context'))
+        ->assertDontSee(__('feedback-board::feedback-board.runner.send_confirm'));
+
+    Livewire::test(FeedbackDetail::class, ['item' => $without])
+        ->assertSee(__('feedback-board::feedback-board.runner.send_confirm'))
+        ->assertDontSee(__('feedback-board::feedback-board.runner.send_confirm_context'));
+});

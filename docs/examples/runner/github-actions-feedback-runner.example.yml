@@ -60,6 +60,8 @@ jobs:
         env:
           ITEM_TITLE: ${{ github.event.client_payload.item.title }}
           ITEM_DESC: ${{ github.event.client_payload.item.description }}
+          # "null" for a report without a technical context
+          ITEM_CONTEXT: ${{ toJSON(github.event.client_payload.context) }}
         run: |
           mkdir -p "$RUNNER_TEMP/agent-output"
           # Run your agent here. It writes:

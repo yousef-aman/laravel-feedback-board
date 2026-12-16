@@ -134,6 +134,7 @@ return [
         'send' => 'Send to agent',
         'resend' => 'Re-send to agent',
         'send_confirm' => 'Send this report to the agent? It reads the title and description, and may open a pull request.',
+        'send_confirm_context' => 'Send this report to the agent? It reads the title, the description and the technical context, and may open a pull request.',
         'resend_confirm' => 'Send this report to the agent again? A new run starts, and may open another pull request.',
         'status' => 'Status',
         'dispatched' => 'Dispatched to agent',
