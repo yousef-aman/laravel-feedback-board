@@ -248,6 +248,24 @@ class FeedbackBoard
     }
 
     /**
+     * @internal The first recognised user a guard has already loaded; it never loads one. Error capture
+     * runs inside the host's error handling, where a query could add a second failure.
+     */
+    public function loadedUser(): ?Model
+    {
+        foreach ($this->candidateGuards() as $guard) {
+            $auth = Auth::guard($guard);
+            $user = $auth->hasUser() ? $auth->user() : null;
+
+            if ($user instanceof Model) {
+                return $user;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @internal The guards a user may be resolved from on this request, in order: inside a Filament
      * panel the panel's guard alone; elsewhere the guard in use first, then the configured list.
      *

@@ -48,6 +48,14 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             \YousefAman\FeedbackBoard\Triage\TriageManager::class,
             fn ($app) => new \YousefAman\FeedbackBoard\Triage\TriageManager($app),
         );
+
+        $this->app->bind(
+            \YousefAman\FeedbackBoard\Context\CaptureErrors::class,
+            fn ($app) => new \YousefAman\FeedbackBoard\Context\CaptureErrors(
+                $app->make(\YousefAman\FeedbackBoard\Context\ErrorBuffer::class),
+                base_path(),
+            ),
+        );
     }
 
     public function packageBooted(): void
@@ -73,6 +81,16 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\SendFeedbackNotifications::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\DispatchToDestinations::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\TriageNewFeedback::class);
+
+        // Registered always: CaptureErrors reads the config when an exception is reported.
+        $this->callAfterResolving(\Illuminate\Contracts\Debug\ExceptionHandler::class, function ($handler): void {
+            if (method_exists($handler, 'reportable')) {
+                // Returns nothing: a callback that returns false would stop the host's own reporting.
+                $handler->reportable(function (\Throwable $e): void {
+                    app(\YousefAman\FeedbackBoard\Context\CaptureErrors::class)($e);
+                });
+            }
+        });
 
         // The package routes' `auth`, across feedback-board.auth.guards. Livewire matches persistent
         // middleware by class, not alias, so component updates from package pages re-run it too.
