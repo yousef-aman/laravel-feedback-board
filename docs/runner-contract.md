@@ -92,7 +92,7 @@ When a runner task is dispatched, the package sends a signed POST to your config
 - `context` — **conditional**. This key is present ONLY when the report has a technical
   context (the page it was sent from, a code location, captured server errors). A report
   without one has no `context` key at all. The shape is described in
-  `docs/report-context.md`. Parts that could not be worked out are left out, never `null`.
+  [`report-context.md`](report-context.md). Parts that could not be worked out are left out, never `null`.
 - `callback.ingest_url` — the pre-built post-back URL. Present only when the operator has
   configured `runner.callback_url`; omitted otherwise. Convenience field — you may also
   store the ingest URL as a CI secret.
@@ -101,8 +101,8 @@ When a runner task is dispatched, the package sends a signed POST to your config
 - `callback.task_id` — the task ID (mirrors `task_id`); included for convenience in
   post-back payloads.
 
-**Privacy note:** The runner endpoint receives feedback body text — treat it as confidential
-reporter data; do not point it at an untrusted third-party receiver.
+**Privacy note:** The runner endpoint receives feedback body text and, when the report has one, its technical
+context — treat it as confidential reporter data; do not point it at an untrusted third-party receiver.
 
 The title, description, in-app triage summary and, when the report has one, its technical
 context are forwarded. Reporter identity, e-mail and attachments never are, and neither are
