@@ -42,6 +42,18 @@ it('removes a password that contains a quote or a parenthesis', function (string
     'parenthesis' => ['mysql://app:ab)cd@db.internal/app', 'mysql://db.internal/app'],
 ]);
 
+it('drops a query or fragment up to the next whitespace, whatever it holds', function (string $message, string $scrubbed) {
+    expect(CapturedError::scrub($message))->toBe($scrubbed);
+})->with([
+    'parenthesis in the query' => [
+        'cURL error 28 for https://api.test/search?q=f(x)&api_key=SECRET (see log)',
+        'cURL error 28 for https://api.test/search (see log)',
+    ],
+    'quote in the query' => ["GET https://api.test/search?q=it's&api_key=SECRET failed", 'GET https://api.test/search failed'],
+    'parenthesis in the fragment' => ['open https://app.test/docs#f(x)&token=SECRET now', 'open https://app.test/docs now'],
+    'parenthesis in the path before the query' => ['GET https://api.test/a(b)?api_key=SECRET failed', 'GET https://api.test/a(b) failed'],
+]);
+
 it('cuts a message at 500 characters', function () {
     expect(mb_strlen(CapturedError::scrub(str_repeat('ب', 600))))->toBe(500);
 });

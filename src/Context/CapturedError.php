@@ -57,6 +57,9 @@ final class CapturedError
         // Userinfo first, up to the last @ as parse_url reads it: a password may hold ' or ), which end a URL below.
         $message = preg_replace('~([a-z][a-z0-9+.\-]*://)[^\s/?#]*@~iu', '$1', $message);
 
+        // Query and fragment up to whitespace, for the same reason: they may hold ' or ) as well.
+        $message = preg_replace('~([a-z][a-z0-9+.\-]*://[^\s?#]*)[?#]\S*~iu', '$1', $message ?? '');
+
         // Any RFC 3986 scheme: a DSN such as redis://:pw@host carries its password the same way.
         $message = preg_replace_callback(
             '~[a-z][a-z0-9+.\-]*://[^\s"\'<>)]+~iu',
