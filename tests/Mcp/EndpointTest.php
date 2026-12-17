@@ -135,3 +135,13 @@ it('keeps the key out of the trace of an exception reported during the check', f
         return true;
     });
 });
+
+it('checks the key before the protocol: a GET is 401 without a key and 405 with one', function () {
+    $this->getJson(route('feedback-board.mcp'))
+        ->assertStatus(401)
+        ->assertExactJson(['message' => 'Unauthenticated.']);
+
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop');
+
+    $this->getJson(route('feedback-board.mcp'), ['Authorization' => 'Bearer '.$plain])->assertStatus(405);
+});

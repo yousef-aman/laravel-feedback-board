@@ -45,8 +45,10 @@ gets the same response: status `401`, body `{"message":"Unauthenticated."}`. It 
 which case it was. Over the rate limit the answer is `429`. The default limit is 60 requests a
 minute per key (`mcp.rate_limit`).
 
-Protocol-level checks of `laravel/mcp` itself (origin, headers, method) run before the key
-check and answer as that package does.
+The key check runs first. A request without a valid key gets the 401 above, whatever its
+origin, headers or method (GET and DELETE included). With a valid key, the protocol checks of
+`laravel/mcp` itself (origin, headers, method) then answer as that package does, for example
+`405` for GET and DELETE.
 
 ---
 
