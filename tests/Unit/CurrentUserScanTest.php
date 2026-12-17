@@ -7,7 +7,8 @@
  */
 it('reads the signed-in user only through FeedbackBoard::user()', function () {
     $root = dirname(__DIR__, 2);
-    $allowed = ['src/FeedbackBoard.php', 'src/Support/Concerns/AuthorizesFeedbackUser.php'];
+    // The agent endpoint has no session: a key sets the user, and the tools read it back.
+    $allowed = ['src/FeedbackBoard.php', 'src/Support/Concerns/AuthorizesFeedbackUser.php', 'src/Http/Middleware/AuthenticateAgentKey.php', 'src/Mcp/Tools/AgentTool.php'];
     $patterns = [
         'auth(...)' => '/(?<![\w$>])auth\(/',
         'Auth::guard(' => '/\bAuth::guard\(/',
