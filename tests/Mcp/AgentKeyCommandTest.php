@@ -60,3 +60,13 @@ it('stops at ten keys', function () {
         ->expectsOutputToContain("User {$dev->getKey()} has 10 keys. Revoke one on the board first.")
         ->assertExitCode(1);
 });
+
+it('refuses an empty name and one over 60 characters', function (string $name) {
+    $dev = $this->developer();
+
+    $this->artisan('feedback-board:agent-key', ['user' => $dev->getKey(), '--name' => $name])
+        ->expectsOutputToContain('The name is required and at most 60 characters.')
+        ->assertExitCode(1);
+
+    expect(FeedbackAgentKey::query()->count())->toBe(0);
+})->with(['empty' => '', 'too long' => str_repeat('a', 61)]);

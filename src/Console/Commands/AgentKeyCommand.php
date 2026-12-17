@@ -31,6 +31,14 @@ class AgentKeyCommand extends Command
             return self::FAILURE;
         }
 
+        $name = (string) $this->option('name');
+
+        if ($name === '' || mb_strlen($name) > 60) {
+            $this->error('The name is required and at most 60 characters.');
+
+            return self::FAILURE;
+        }
+
         $guards = FeedbackBoard::agentGuards();
         $guard = (string) ($this->option('guard') ?: ($guards[0] ?? ''));
 
@@ -56,7 +64,7 @@ class AgentKeyCommand extends Command
         }
 
         try {
-            ['plain' => $plain] = FeedbackAgentKey::issue($user, (string) $this->option('name'));
+            ['plain' => $plain] = FeedbackAgentKey::issue($user, $name);
         } catch (LengthException) {
             $this->error("User {$id} has 10 keys. Revoke one on the board first.");
 
