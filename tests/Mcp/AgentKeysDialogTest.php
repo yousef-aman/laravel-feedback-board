@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\{Cache, Schema};
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackKanban};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
@@ -31,23 +32,39 @@ it('creates a key and shows it once', function () {
         ->call('create')
         ->assertHasNoErrors();
 
-    $plain = $component->get('plain');
-    expect($plain)->toStartWith('fbk_')
-        ->and(FeedbackAgentKey::count())->toBe(1);
+    preg_match('/fbk_[A-Za-z0-9]{48}/', $component->html(), $match);
+    $plain = $match[0];
+    expect(FeedbackAgentKey::count())->toBe(1);
     $component->assertSee($plain);
+
+    expect(json_encode($component->snapshot))->not->toContain('fbk_');
 
     $component->call('close')->call('open');
 
-    expect($component->get('plain'))->toBeNull()
-        ->and($component->get('name'))->toBe('')
+    expect($component->get('name'))->toBe('')
         ->and($component->html())->not->toContain($plain);
+});
+
+it('does not show the key again on the next round trip', function () {
+    $dev = $this->developer();
+    ['key' => $other] = FeedbackAgentKey::issue($dev, 'other');
+
+    $component = Livewire::actingAs($dev)->test(AgentKeys::class)
+        ->call('open')->set('name', 'laptop')->call('create');
+    preg_match('/fbk_[A-Za-z0-9]{48}/', $component->html(), $match);
+
+    $component->call('revoke', $other->id);
+
+    expect($component->html())->not->toContain($match[0])
+        ->and(FeedbackAgentKey::count())->toBe(1);
 });
 
 it('shows the Claude Code line and the JSON with the URL and the key', function () {
     $component = Livewire::actingAs($this->developer())->test(AgentKeys::class)
         ->call('open')->set('name', 'laptop')->call('create');
 
-    $plain = $component->get('plain');
+    preg_match('/fbk_[A-Za-z0-9]{48}/', $component->html(), $match);
+    $plain = $match[0];
     $url = AgentAccess::url();
     $name = AgentAccess::connectionName();
     $html = $component->html();
@@ -98,7 +115,7 @@ it('refuses the eleventh key with the limit message', function () {
         ->set('name', 'one more')->call('create')
         ->assertHasErrors(['name'])
         ->assertSee(__('feedback-board::feedback-board.agents.limit'))
-        ->assertSet('plain', null);
+        ->assertDontSee('fbk_');
     expect(FeedbackAgentKey::count())->toBe(10);
 });
 
@@ -127,11 +144,13 @@ it('renders right to left in Arabic with the key left to right', function () {
 
     expect($html)->toContain('dir="rtl"')
         ->and($html)->toContain('اربط وكيل البرمجة')
+        ->and($html)->toContain('أنشئ مفتاحًا')
         ->and($html)->toMatch('/<code[^>]*dir="ltr"|dir="ltr"[^>]*>\s*<code/')
         ->and($html)->toMatch('/dir="ltr"[^>]*>fbk_/');
 });
 
 it('answers a busy lock with the try again message and creates no key', function () {
+    Sleep::fake(syncWithCarbon: true);
     $dev = $this->developer();
     $lock = Cache::store(config('feedback-board.destinations.lock_store'))
         ->lock('feedback-board:agent-keys:'.$dev->getMorphClass().':'.$dev->getKey(), 10);
@@ -141,7 +160,7 @@ it('answers a busy lock with the try again message and creates no key', function
         ->set('name', 'laptop')->call('create')
         ->assertHasErrors(['name'])
         ->assertSee(__('feedback-board::feedback-board.agents.busy'))
-        ->assertSet('plain', null);
+        ->assertDontSee('fbk_');
 
     $lock->release();
     expect(FeedbackAgentKey::count())->toBe(0);

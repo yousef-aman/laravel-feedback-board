@@ -19,8 +19,8 @@ class AgentKeys extends Component
 
     public string $name = '';
 
-    // The plain key lives only here, until close() or the next create(); it is never stored.
-    public ?string $plain = null;
+    // Not public: it must stay out of the Livewire snapshot, so only the create() response carries it.
+    private ?string $plain = null;
 
     public function open(): void
     {
@@ -31,7 +31,6 @@ class AgentKeys extends Component
     public function close(): void
     {
         $this->open = false;
-        $this->plain = null;
         $this->name = '';
     }
 
@@ -39,7 +38,6 @@ class AgentKeys extends Component
     {
         $owner = $this->owner();
         $this->validate(['name' => 'required|string|max:60']);
-        $this->plain = null;
 
         try {
             ['plain' => $plain] = FeedbackAgentKey::issue($owner, $this->name);
@@ -77,6 +75,7 @@ class AgentKeys extends Component
         return view('feedback-board::livewire.agent-keys', [
             'allowed' => $allowed,
             'keys' => $allowed && $this->open ? FeedbackAgentKey::ownedBy($user)->get() : collect(),
+            'plain' => $this->plain,
             'command' => $command,
             'json' => $json,
         ]);

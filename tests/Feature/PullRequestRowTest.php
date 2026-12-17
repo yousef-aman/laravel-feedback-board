@@ -26,7 +26,7 @@ function prDetail(FeedbackItem $item)
 it('shows the pull request link from external_refs', function () {
     $item = FeedbackItem::factory()->create(['external_refs' => ['pr_url' => 'https://github.com/o/r/pull/9']]);
 
-    prDetail($item)->assertSeeHtml('href="https://github.com/o/r/pull/9"')->assertSee(__('feedback-board::feedback-board.destinations.pull_request'));
+    prDetail($item)->assertSeeHtml('href="https://github.com/o/r/pull/9"')->assertSee(__('feedback-board::feedback-board.destinations.pull_request'))->assertSeeText('https://github.com/o/r/pull/9');
 });
 
 it('does not show a pull request twice when the runner block has it', function () {

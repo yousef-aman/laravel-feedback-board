@@ -35,8 +35,9 @@
 
                     <div class="fb-field">
                         <span class="fb-label">{{ $t('keys') }}</span>
-                        @forelse ($keys as $key)
+                        @if ($keys->isNotEmpty())
                             <ul class="fb-agents__keys">
+                                @foreach ($keys as $key)
                                 <li class="fb-agents__key" wire:key="agent-key-{{ $key->id }}">
                                     <span dir="auto">{{ $key->name }}</span>
                                     <span class="fb-muted">
@@ -50,10 +51,11 @@
                                     </span>
                                     <button type="button" class="fb-btn fb-btn--sm" wire:click="revoke({{ $key->id }})" wire:confirm="{{ $t('revoke_confirm') }}">{{ $t('revoke') }}</button>
                                 </li>
+                                @endforeach
                             </ul>
-                        @empty
+                        @else
                             <p class="fb-muted">{{ $t('none') }}</p>
-                        @endforelse
+                        @endif
                     </div>
 
                     <div><button type="button" class="fb-btn fb-btn--sm" wire:click="close">{{ $t('close') }}</button></div>
