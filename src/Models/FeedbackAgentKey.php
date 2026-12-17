@@ -46,7 +46,7 @@ final class FeedbackAgentKey extends Model
         });
     }
 
-    public static function findByPlain(string $plain): ?self
+    public static function findByPlain(#[\SensitiveParameter] string $plain): ?self
     {
         if (strlen($plain) !== strlen(self::PREFIX) + self::RANDOM_LENGTH || ! str_starts_with($plain, self::PREFIX)) {
             return null;

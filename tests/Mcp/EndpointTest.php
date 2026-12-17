@@ -1,11 +1,12 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\{Exceptions, Route, Schema};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\Mcp\Fixtures\Outsider;
 
-function mcpCall(string $header, ?string $name = null)
+function mcpCall(#[\SensitiveParameter] string $header)
 {
     $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => (object) []];
     $headers = [
@@ -20,7 +21,7 @@ function mcpCall(string $header, ?string $name = null)
     return test()->postJson(route('feedback-board.mcp'), $body, $headers);
 }
 
-function mcpPost(string $plain)
+function mcpPost(#[\SensitiveParameter] string $plain)
 {
     return mcpCall('Bearer '.$plain);
 }
@@ -109,4 +110,28 @@ it('reports an error while checking a key and still answers 401', function () {
     mcpPost($plain)->assertStatus(401)->assertExactJson(['message' => 'Unauthenticated.']);
 
     Exceptions::assertReportedCount(1);
+});
+
+it('keeps the key out of the trace of an exception reported during the check', function () {
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop');
+    Schema::drop('feedback_agent_keys');
+    Exceptions::fake();
+
+    $previous = ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        mcpPost($plain)->assertStatus(401)->assertExactJson(['message' => 'Unauthenticated.']);
+    } finally {
+        ini_set('zend.exception_ignore_args', $previous);
+    }
+
+    Exceptions::assertReported(function (QueryException $e) use ($plain) {
+        for ($seen = $e; $seen !== null; $seen = $seen->getPrevious()) {
+            if (str_contains(json_encode(array_map(fn ($frame) => array_map(fn ($arg) => is_scalar($arg) ? $arg : null, $frame['args'] ?? []), $seen->getTrace())), $plain)) {
+                return false;
+            }
+        }
+
+        return true;
+    });
 });
