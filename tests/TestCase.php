@@ -31,6 +31,11 @@ class TestCase extends Orchestra
         ]);
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         $app['config']->set('feedback-board.ai.lock_store', 'array');
+
+        // Parallel processes share Testbench's skeleton, so each compiles views into its own folder.
+        if (isset($_SERVER['TEST_TOKEN'])) {
+            $app['config']->set('view.compiled', sys_get_temp_dir().'/feedback-board-tests/views-'.$_SERVER['TEST_TOKEN']);
+        }
     }
 
     protected function defineDatabaseMigrations(): void

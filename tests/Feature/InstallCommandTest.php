@@ -4,15 +4,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use YousefAman\FeedbackBoard\FeedbackBoardServiceProvider;
 
-// The command publishes into the Testbench skeleton, which every test app shares:
-// a stale config/feedback-board.php there would be loaded by later tests.
-// Not safe under `pest --parallel` (the suite does not use it).
-function removePublishedInstallFiles(): void
-{
-    File::delete(config_path('feedback-board.php'));
-    File::delete(publishedFeedbackMigrations());
-}
-
 function publishedFeedbackMigrations(): array
 {
     $files = [
@@ -24,8 +15,20 @@ function publishedFeedbackMigrations(): array
     return $files;
 }
 
-beforeEach(fn () => removePublishedInstallFiles());
-afterEach(fn () => removePublishedInstallFiles());
+// Published into a folder of this process, not into Testbench's skeleton, which every test app
+// (and every parallel process) loads its config from.
+beforeEach(function () {
+    $this->installRoot = sys_get_temp_dir().'/feedback-board-install-'.getmypid();
+    File::deleteDirectory($this->installRoot);
+    File::ensureDirectoryExists($this->installRoot.'/config');
+    File::ensureDirectoryExists($this->installRoot.'/database/migrations');
+
+    $this->app->useConfigPath($this->installRoot.'/config');
+    $this->app->useDatabasePath($this->installRoot.'/database');
+    $this->app->register(FeedbackBoardServiceProvider::class, force: true);
+});
+
+afterEach(fn () => File::deleteDirectory($this->installRoot));
 
 it('publishes the config and the six migrations, then prints the next steps', function () {
     $this->artisan('feedback-board:install')
