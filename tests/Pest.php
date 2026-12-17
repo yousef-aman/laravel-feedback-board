@@ -9,6 +9,9 @@ uses(YousefAman\FeedbackBoard\Tests\Guards\GuardsTestCase::class)->in('Guards');
 // One panel with Filament tenancy; see tests/Tenancy/TenancyTestCase.php.
 uses(YousefAman\FeedbackBoard\Tests\Tenancy\TenancyTestCase::class)->in('Tenancy');
 
+// The MCP endpoint; skips without laravel/mcp. See tests/Mcp/McpTestCase.php.
+uses(YousefAman\FeedbackBoard\Tests\Mcp\McpTestCase::class)->in('Mcp');
+
 // FeedbackDetailTest asserts that Livewire::test() throws an HttpException when a
 // non-developer opens the detail panel (mount calls abort_unless). Livewire v3's test
 // framework normally converts abort() to a 403 response (not a throw), so we apply

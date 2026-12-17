@@ -220,8 +220,8 @@
                         @if (($runner['diff'] ?? null) !== null)
                             <details class="fb-details"><summary>{{ __('feedback-board::feedback-board.runner.diff') }}</summary><pre class="fb-pre">{{ $runner['diff'] }}</pre></details>
                         @endif
-                        @if (($runner['pr_url'] ?? null) !== null)
-                            <a class="fb-link" href="{{ $runner['pr_url'] }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ $runner['pr_url'] }}</a>
+                        @if ($runnerPrUrl !== null)
+                            <a class="fb-link" href="{{ $runnerPrUrl }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ $runnerPrUrl }}</a>
                         @endif
 
                         @if (\YousefAman\FeedbackBoard\Runner\Support\RunnerState::canDispatch($runner))
@@ -237,6 +237,9 @@
             <div wire:key="deliveries-{{ $item->id }}" @if ($githubPending) wire:poll.5s @endif>
                 @if ($githubIssue)
                     <p><a class="fb-link" href="{{ $githubIssue['url'] }}" target="_blank" rel="noopener noreferrer">{{ __('feedback-board::feedback-board.destinations.github_issue', ['number' => $githubIssue['number']]) }}</a></p>
+                @endif
+                @if ($pullRequest)
+                    <p>{{ __('feedback-board::feedback-board.destinations.pull_request') }}: <a class="fb-link" href="{{ $pullRequest }}" target="_blank" rel="noopener noreferrer" dir="ltr" style="overflow-wrap:anywhere">{{ $pullRequest }}</a></p>
                 @endif
                 @foreach ($deliveryProblems as $problem)
                     <p class="fb-notice fb-notice--warning" @if ($problem['at']) title="{{ $problem['at'] }}" @endif>{{ $problem['text'] }} <span class="fb-muted">({{ $problem['when'] }})</span></p>

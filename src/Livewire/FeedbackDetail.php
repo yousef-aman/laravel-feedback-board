@@ -15,6 +15,7 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
+use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\{DeveloperReads, Person, Time, Ui};
 
@@ -147,6 +148,8 @@ class FeedbackDetail extends Component
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'canGithub' => $this->canSendToGithub(),
             'githubIssue' => $this->githubIssue(),
+            'pullRequest' => $this->pullRequest(),
+            'runnerPrUrl' => $this->runnerPrUrl(),
             'githubPending' => $pending = $this->githubPending(),
             'githubQueued' => $pending, // the name a card view published from a pre-release reads
             'deliveryProblems' => $this->deliveryProblems(skipGithub: $pending),
@@ -226,6 +229,26 @@ class FeedbackDetail extends Component
         $number = $ref['issue_number'] ?? null;
 
         return $url !== null && (is_int($number) || is_string($number)) ? ['number' => $number, 'url' => $url] : null;
+    }
+
+    /** The pull request address the runner block prints, or null when that block shows none. */
+    private function runnerPrUrl(): ?string
+    {
+        $runner = ($this->item->ai_state ?? [])['runner'] ?? null;
+
+        if (! RunnerGate::configured() || ! config('feedback-board.ingest.enabled') || ($runner['status'] ?? null) === null) {
+            return null;
+        }
+
+        return $runner['pr_url'] ?? null;
+    }
+
+    /** The linked pull request, unless the runner block already shows the same address. */
+    private function pullRequest(): ?string
+    {
+        $url = Ui::safeUrl(($this->item->external_refs ?? [])['pr_url'] ?? null);
+
+        return $url !== null && $url === $this->runnerPrUrl() ? null : $url;
     }
 
     /** Sent to GitHub from here, and neither the issue nor a failure recorded since has come back. */

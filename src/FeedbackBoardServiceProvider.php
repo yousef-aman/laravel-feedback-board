@@ -7,6 +7,7 @@ namespace YousefAman\FeedbackBoard;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use YousefAman\FeedbackBoard\Console\Commands\AgentKeyCommand;
 
 class FeedbackBoardServiceProvider extends PackageServiceProvider
 {
@@ -15,6 +16,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $package
             ->name('feedback-board')
             ->hasConfigFile()
+            ->hasCommand(AgentKeyCommand::class)
             ->hasMigrations([
                 'create_feedback_items_table',
                 'create_feedback_comments_table',
@@ -22,6 +24,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'create_feedback_activities_table',
                 'update_feedback_items_add_reporter_columns',
                 'create_feedback_reads_table',
+                'create_feedback_agent_keys_table',
             ])
             ->hasTranslations()
             ->hasViews()
@@ -119,6 +122,13 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
 
+        if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
+            \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
+                ->by('feedback-board-mcp:'.$request->attributes->get(\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey::ATTRIBUTE)?->getKey()));
+
+            $this->loadRoutesFrom(__DIR__.'/../routes/mcp.php');
+        }
+
         // Livewire 4 resolves "namespace::name" through registered class namespaces only;
         // Livewire 3 has no addNamespace() and resolves the explicit registrations below.
         if (method_exists(app('livewire'), 'addNamespace')) {
@@ -130,6 +140,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Livewire\Livewire::component('feedback-board::feedback-item-modal', \YousefAman\FeedbackBoard\Livewire\FeedbackItemModal::class);
         \Livewire\Livewire::component('feedback-board::feedback-kanban', \YousefAman\FeedbackBoard\Livewire\FeedbackKanban::class);
         \Livewire\Livewire::component('feedback-board::feedback-detail', \YousefAman\FeedbackBoard\Livewire\FeedbackDetail::class);
+        \Livewire\Livewire::component('feedback-board::agent-keys', \YousefAman\FeedbackBoard\Livewire\AgentKeys::class);
         // anonymous components in resources/views/components are auto-registered via ->hasViews('feedback-board')
 
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so

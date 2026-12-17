@@ -183,6 +183,33 @@ class FeedbackBoard
     }
 
     /**
+     * @internal Guards a key's owner may be authenticated on: the developer guards, or every guard (default first) in implicit mode.
+     *
+     * @return list<string>
+     */
+    public function agentGuards(): array
+    {
+        return $this->developerGuards() ?? array_values(array_unique([
+            (string) config('auth.defaults.guard'),
+            ...array_keys((array) config('auth.guards', [])),
+        ]));
+    }
+
+    /** @internal The first agent guard whose provider model the user is an instance of. */
+    public function agentGuardFor(Authenticatable $user): ?string
+    {
+        foreach ($this->agentGuards() as $guard) {
+            $model = $this->providerModel($guard);
+
+            if ($model !== null && $user instanceof $model) {
+                return $guard;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Answers through the feedback-board.report gate, so Gate::before/after hooks apply. A guest
      * (null) is never a reporter.
      */
