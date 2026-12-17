@@ -15,7 +15,7 @@ use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 
 class AgentKeys extends Component
 {
-    public bool $open = false;
+    public bool $showing = false;
 
     public string $name = '';
 
@@ -25,12 +25,12 @@ class AgentKeys extends Component
     public function open(): void
     {
         $this->owner();
-        $this->open = true;
+        $this->showing = true;
     }
 
     public function close(): void
     {
-        $this->open = false;
+        $this->showing = false;
         $this->name = '';
     }
 
@@ -61,7 +61,7 @@ class AgentKeys extends Component
         $user = FeedbackBoard::user();
         $allowed = $user !== null && $this->allowed($user);
         $connection = AgentAccess::connectionName();
-        $url = $allowed && $this->open ? AgentAccess::url() : '';
+        $url = $allowed && $this->showing ? AgentAccess::url() : '';
 
         $command = $json = null;
         if ($this->plain !== null) {
@@ -74,7 +74,7 @@ class AgentKeys extends Component
 
         return view('feedback-board::livewire.agent-keys', [
             'allowed' => $allowed,
-            'keys' => $allowed && $this->open ? FeedbackAgentKey::ownedBy($user)->get() : collect(),
+            'keys' => $allowed && $this->showing ? FeedbackAgentKey::ownedBy($user)->get() : collect(),
             'plain' => $this->plain,
             'command' => $command,
             'json' => $json,

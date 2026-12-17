@@ -3,7 +3,7 @@
     @if ($allowed)
         <button type="button" class="fb-btn fb-btn--sm" wire:click="open">{{ $t('connect') }}</button>
 
-        @if ($open)
+        @if ($showing)
             <div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close()">
                 <div class="fb-dialog__backdrop" wire:click="close"></div>
                 <div class="fb-dialog__panel fb-agents__panel" role="dialog" aria-modal="true" aria-labelledby="agent-keys-title" x-trap.noscroll="true">
