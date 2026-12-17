@@ -149,6 +149,7 @@ class FeedbackDetail extends Component
             'canGithub' => $this->canSendToGithub(),
             'githubIssue' => $this->githubIssue(),
             'pullRequest' => $this->pullRequest(),
+            'runnerPrUrl' => $this->runnerPrUrl(),
             'githubPending' => $pending = $this->githubPending(),
             'githubQueued' => $pending, // the name a card view published from a pre-release reads
             'deliveryProblems' => $this->deliveryProblems(skipGithub: $pending),
@@ -230,15 +231,24 @@ class FeedbackDetail extends Component
         return $url !== null && (is_int($number) || is_string($number)) ? ['number' => $number, 'url' => $url] : null;
     }
 
-    /** The linked pull request, unless the runner block is rendered and already shows the same address. */
+    /** The pull request address the runner block prints, or null when that block shows none. */
+    private function runnerPrUrl(): ?string
+    {
+        $runner = ($this->item->ai_state ?? [])['runner'] ?? null;
+
+        if (! RunnerGate::configured() || ! config('feedback-board.ingest.enabled') || ($runner['status'] ?? null) === null) {
+            return null;
+        }
+
+        return $runner['pr_url'] ?? null;
+    }
+
+    /** The linked pull request, unless the runner block already shows the same address. */
     private function pullRequest(): ?string
     {
         $url = Ui::safeUrl(($this->item->external_refs ?? [])['pr_url'] ?? null);
-        $runner = ($this->item->ai_state ?? [])['runner'] ?? null;
-        $runnerShowsIt = RunnerGate::configured() && config('feedback-board.ingest.enabled') && ($runner['status'] ?? null) !== null
-            && ($runner['pr_url'] ?? null) === $url;
 
-        return $runnerShowsIt ? null : $url;
+        return $url !== null && $url === $this->runnerPrUrl() ? null : $url;
     }
 
     /** Sent to GitHub from here, and neither the issue nor a failure recorded since has come back. */

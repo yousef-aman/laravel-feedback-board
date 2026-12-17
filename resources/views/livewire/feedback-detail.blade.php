@@ -220,8 +220,8 @@
                         @if (($runner['diff'] ?? null) !== null)
                             <details class="fb-details"><summary>{{ __('feedback-board::feedback-board.runner.diff') }}</summary><pre class="fb-pre">{{ $runner['diff'] }}</pre></details>
                         @endif
-                        @if (($runner['pr_url'] ?? null) !== null)
-                            <a class="fb-link" href="{{ $runner['pr_url'] }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ $runner['pr_url'] }}</a>
+                        @if ($runnerPrUrl !== null)
+                            <a class="fb-link" href="{{ $runnerPrUrl }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ $runnerPrUrl }}</a>
                         @endif
 
                         @if (\YousefAman\FeedbackBoard\Runner\Support\RunnerState::canDispatch($runner))
