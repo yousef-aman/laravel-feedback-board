@@ -5,7 +5,7 @@ use YousefAman\FeedbackBoard\Livewire\FeedbackDetail;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
-function configureRunner(): void
+function configureRunnerForPrRow(): void
 {
     config()->set('feedback-board.runner.enabled', true);
     config()->set('feedback-board.runner.endpoint', 'https://runner.test/task');
@@ -30,7 +30,7 @@ it('shows the pull request link from external_refs', function () {
 });
 
 it('does not show a pull request twice when the runner block has it', function () {
-    configureRunner();
+    configureRunnerForPrRow();
     $item = FeedbackItem::factory()->create(['external_refs' => ['pr_url' => 'https://github.com/o/r/pull/9']]);
     $item->ai_state = ['runner' => ['status' => 'completed', 'task_id' => 'T', 'pr_url' => 'https://github.com/o/r/pull/9']];
     $item->save();
