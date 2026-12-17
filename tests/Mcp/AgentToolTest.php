@@ -5,8 +5,9 @@ use YousefAman\FeedbackBoard\Mcp\ToolError;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\Mcp\Fixtures\{ProbeServer, ProbeTool};
 
-beforeEach(fn () => ProbeTool::$throw = null);
-afterEach(fn () => ProbeTool::$throw = null);
+// The probe extends a laravel/mcp class, so it cannot be touched when that package is absent.
+beforeEach(fn () => class_exists(\Laravel\Mcp\Server::class) && ProbeTool::$throw = null);
+afterEach(fn () => class_exists(\Laravel\Mcp\Server::class) && ProbeTool::$throw = null);
 
 it('answers "42" like 42 and a tool error for 0, -1 and "abc"', function () {
     FeedbackItem::factory()->create(['id' => 42]);
