@@ -1,0 +1,85 @@
+<?php
+
+use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
+use YousefAman\FeedbackBoard\Mcp\Tools\ListReports;
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
+
+function listReports(array $args = [])
+{
+    return FeedbackBoardServer::actingAs(test()->developer())->tool(ListReports::class, $args);
+}
+
+it('lists open reports newest first by default', function () {
+    $old = FeedbackItem::factory()->create(['title' => 'Old open', 'status' => FeedbackStatus::New, 'created_at' => now()->subDay()]);
+    $new = FeedbackItem::factory()->create(['title' => 'New open', 'status' => FeedbackStatus::InProgress, 'created_at' => now()]);
+    FeedbackItem::factory()->create(['title' => 'Done one', 'status' => FeedbackStatus::Resolved]);
+    FeedbackItem::factory()->create(['title' => 'Shut one', 'status' => FeedbackStatus::Closed]);
+
+    listReports()->assertOk()
+        ->assertSee(['New open', 'Old open'])
+        ->assertDontSee(['Done one', 'Shut one'])
+        ->assertStructuredContentPath('reports.0.id', $new->id)
+        ->assertStructuredContentPath('reports.1.id', $old->id)
+        ->assertStructuredContentPath('page', 1)
+        ->assertStructuredContentPath('has_more', false);
+});
+
+it('describes each report', function () {
+    $item = FeedbackItem::factory()->create([
+        'title' => 'Crash', 'status' => FeedbackStatus::InReview, 'type' => FeedbackType::Bug,
+        'priority' => FeedbackPriority::High, 'meta' => ['context' => ['a' => 1]],
+    ]);
+    FeedbackComment::factory()->count(2)->create(['feedback_item_id' => $item->id]);
+
+    listReports()->assertSee("#{$item->id} · in_review · high · bug · Crash")
+        ->assertStructuredContentPaths([
+            'reports.0.title' => 'Crash',
+            'reports.0.type' => 'bug',
+            'reports.0.status' => 'in_review',
+            'reports.0.priority' => 'high',
+            'reports.0.comments' => 2,
+            'reports.0.attachments' => 0,
+            'reports.0.has_context' => true,
+        ]);
+});
+
+it('filters by status, type and priority', function () {
+    FeedbackItem::factory()->create(['title' => 'Match', 'status' => FeedbackStatus::Resolved, 'type' => FeedbackType::Bug, 'priority' => FeedbackPriority::High]);
+    FeedbackItem::factory()->create(['title' => 'Wrong status', 'status' => FeedbackStatus::New, 'type' => FeedbackType::Bug, 'priority' => FeedbackPriority::High]);
+    FeedbackItem::factory()->create(['title' => 'Wrong type', 'status' => FeedbackStatus::Resolved, 'type' => FeedbackType::Feature, 'priority' => FeedbackPriority::High]);
+    FeedbackItem::factory()->create(['title' => 'Wrong priority', 'status' => FeedbackStatus::Resolved, 'type' => FeedbackType::Bug, 'priority' => FeedbackPriority::Low]);
+
+    listReports(['status' => ['resolved', 'closed'], 'type' => 'bug', 'priority' => 'high'])
+        ->assertSee('Match')
+        ->assertDontSee(['Wrong status', 'Wrong type', 'Wrong priority'])
+        ->assertStructuredContentCount(1, 'reports');
+});
+
+it('pages with has_more', function () {
+    foreach ([3, 2, 1] as $days) {
+        FeedbackItem::factory()->create(['status' => FeedbackStatus::New, 'created_at' => now()->subDays($days)]);
+    }
+
+    listReports(['limit' => 2])->assertStructuredContentCount(2, 'reports')->assertStructuredContentPath('has_more', true);
+    listReports(['limit' => 2, 'page' => 2])->assertStructuredContentCount(1, 'reports')
+        ->assertStructuredContentPath('has_more', false)->assertStructuredContentPath('page', 2);
+});
+
+it('refuses a limit outside 1 to 50', function () {
+    listReports(['limit' => 0])->assertHasErrors();
+    listReports(['limit' => 51])->assertHasErrors();
+});
+
+it('refuses an unknown status, type or priority', function () {
+    listReports(['status' => ['nope']])->assertHasErrors();
+    listReports(['type' => 'nope'])->assertHasErrors();
+    listReports(['priority' => 'nope'])->assertHasErrors();
+});
+
+it('shows every report regardless of project', function () {
+    FeedbackItem::factory()->create(['title' => 'In A', 'project' => 'a']);
+    FeedbackItem::factory()->create(['title' => 'In B', 'project' => 'b']);
+
+    listReports()->assertSee(['In A', 'In B']);
+});
