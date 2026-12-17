@@ -134,7 +134,7 @@ final class CapturedError
         $function = (string) ($entry['function'] ?? '');
         $call = isset($entry['class']) ? self::className($entry['class']).($entry['type'] ?? '::').$function : $function;
 
-        // PHP names a closure after its file's full path: "{closure:/var/www/routes/web.php:12}".
+        // From PHP 8.4, a closure is named after its file's full path: "{closure:/var/www/routes/web.php:12}".
         return str_replace($root.DIRECTORY_SEPARATOR, '', $call);
     }
 

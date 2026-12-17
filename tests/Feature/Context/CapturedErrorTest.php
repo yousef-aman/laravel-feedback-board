@@ -91,7 +91,8 @@ it('makes the file in a closure\'s name relative', function () {
 
     $calls = collect(CapturedError::from($e, null, fbRoot())['frames'])->pluck('call')->implode(' ');
 
-    expect($calls)->toContain('{closure:')->not->toContain(fbRoot());
+    // From PHP 8.4 a closure's name carries its file and line; before that it is a bare {closure}.
+    expect($calls)->toContain(PHP_VERSION_ID >= 80400 ? '{closure:' : '{closure}')->not->toContain(fbRoot());
 });
 
 it('leaves file and frames out for an exception from outside the root', function () {
