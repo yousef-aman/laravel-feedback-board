@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Mcp;
 
 use Composer\InstalledVersions;
+use Illuminate\Support\Str;
 
 final class AgentAccess
 {
@@ -23,5 +24,27 @@ final class AgentAccess
         }
 
         return version_compare($version, '1.4.0.0', '>=') && version_compare($version, '2.0.0.0', '<');
+    }
+
+    public static function url(): string
+    {
+        $url = route('feedback-board.mcp');
+        $app = parse_url((string) config('app.url'));
+        $route = parse_url($url);
+
+        if (($route['scheme'] ?? '') !== 'http' || ($app['scheme'] ?? '') !== 'https' || ($app['host'] ?? null) !== ($route['host'] ?? '')) {
+            return $url;
+        }
+
+        $port = isset($app['port']) ? ':'.$app['port'] : '';
+
+        return 'https://'.$route['host'].$port.($route['path'] ?? '').(isset($route['query']) ? '?'.$route['query'] : '');
+    }
+
+    public static function connectionName(): string
+    {
+        $slug = Str::slug(preg_replace('/[^\x20-\x7E]/', '', (string) config('app.name')));
+
+        return $slug === '' ? 'feedback-board' : 'feedback-'.$slug;
     }
 }

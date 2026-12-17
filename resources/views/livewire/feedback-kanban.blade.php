@@ -2,16 +2,21 @@
      x-data x-on:dragover.prevent="">
     @include('feedback-board::partials.assets')
 
-    <div class="fb-filters" role="group" aria-label="{{ __('feedback-board::feedback-board.kanban.filter_label') }}">
-        @foreach ($filters as $filter)
-            <button type="button" @class(['fb-filter', 'fb-tint' => $filter['active']]) aria-pressed="{{ $filter['active'] ? 'true' : 'false' }}" wire:click="filterType('{{ $filter['value'] }}')">
-                @if ($filter['type'])
-                    <x-feedback-board::icon :name="$filter['type']->icon()" />
-                @endif
-                {{ $filter['label'] }}
-                <span class="fb-count">{{ $filter['count'] }}</span>
-            </button>
-        @endforeach
+    <div class="fb-kanban__bar">
+        <div class="fb-filters" role="group" aria-label="{{ __('feedback-board::feedback-board.kanban.filter_label') }}">
+            @foreach ($filters as $filter)
+                <button type="button" @class(['fb-filter', 'fb-tint' => $filter['active']]) aria-pressed="{{ $filter['active'] ? 'true' : 'false' }}" wire:click="filterType('{{ $filter['value'] }}')">
+                    @if ($filter['type'])
+                        <x-feedback-board::icon :name="$filter['type']->icon()" />
+                    @endif
+                    {{ $filter['label'] }}
+                    <span class="fb-count">{{ $filter['count'] }}</span>
+                </button>
+            @endforeach
+        </div>
+        @if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available())
+            @livewire('feedback-board::agent-keys')
+        @endif
     </div>
 
     <div class="fb-kanban__columns">

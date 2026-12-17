@@ -138,6 +138,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Livewire\Livewire::component('feedback-board::feedback-item-modal', \YousefAman\FeedbackBoard\Livewire\FeedbackItemModal::class);
         \Livewire\Livewire::component('feedback-board::feedback-kanban', \YousefAman\FeedbackBoard\Livewire\FeedbackKanban::class);
         \Livewire\Livewire::component('feedback-board::feedback-detail', \YousefAman\FeedbackBoard\Livewire\FeedbackDetail::class);
+        \Livewire\Livewire::component('feedback-board::agent-keys', \YousefAman\FeedbackBoard\Livewire\AgentKeys::class);
         // anonymous components in resources/views/components are auto-registered via ->hasViews('feedback-board')
 
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so

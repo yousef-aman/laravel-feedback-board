@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
-use YousefAman\FeedbackBoard\Livewire\{FeedbackDetail, FeedbackForm, FeedbackItemModal, FeedbackKanban, MyReportsBoard};
+use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, FeedbackKanban, MyReportsBoard};
 use YousefAman\FeedbackBoard\Support\Ui;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -16,6 +16,7 @@ it('resolves every feedback-board:: component name on the installed Livewire maj
     ['feedback-item-modal', FeedbackItemModal::class],
     ['feedback-kanban', FeedbackKanban::class],
     ['feedback-detail', FeedbackDetail::class],
+    ['agent-keys', AgentKeys::class],
 ]);
 
 it('renders the launcher with the nested feedback form for an authenticated user', function () {
