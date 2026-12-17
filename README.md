@@ -343,7 +343,7 @@ Each new report records where it came from, so a developer (or a coding agent) c
 
 Only developers see it, in the card dialog. It travels in the runner task, in a `context` key. It never reaches reporters, AI triage, the webhook, Slack, GitHub issues or e-mail.
 
-The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it.
+The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it. If a proxy serves your app under a path prefix that it strips (for example, `/billing/orders` reaches Laravel as `/orders`), configure Laravel's trusted proxies so the prefix is read from the `X-Forwarded-Prefix` header; otherwise the page may be matched to no route, or the wrong one.
 
 Set `FEEDBACK_BOARD_CONTEXT=false` to turn the whole context off, error capture included.
 

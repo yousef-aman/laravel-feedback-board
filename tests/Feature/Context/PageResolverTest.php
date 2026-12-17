@@ -96,9 +96,11 @@ it('ignores a fallback route', function () {
     expect(fbResolve('http://localhost/ctx/nothing'))->toBe(['path' => '/ctx/nothing']);
 });
 
-it('returns null for a non-http scheme, an empty or broken URL', function (?string $url) {
+it('returns null for a non-http scheme, a URL without a scheme, an empty or broken URL', function (?string $url) {
     expect(fbResolve($url))->toBeNull();
 })->with([
+    'ftp://localhost/ctx/invoice',
+    '//localhost/ctx/invoice',
     'javascript:alert(1)',
     '',
     null,
