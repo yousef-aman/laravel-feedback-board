@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Mcp;
 
 use Laravel\Mcp\Server;
-use YousefAman\FeedbackBoard\Mcp\Tools\{GetReport, ListReports};
+use YousefAman\FeedbackBoard\Mcp\Tools\{GetReport, GetReportImages, ListReports};
 
 final class FeedbackBoardServer extends Server
 {
@@ -19,5 +19,5 @@ final class FeedbackBoardServer extends Server
         This server can read reports, write internal notes only developers see, and link a pull request. It cannot reply to users or change a report's status, priority or assignee; tell the developer when that is needed.
         TEXT;
 
-    protected array $tools = [ListReports::class, GetReport::class];
+    protected array $tools = [ListReports::class, GetReport::class, GetReportImages::class];
 }
