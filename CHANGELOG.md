@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 
-- **Report context.** Each new report records the code behind the page it was sent from (route, handler class and method, file and line) and the app's version, environment and stack. When `FEEDBACK_BOARD_CAPTURE_ERRORS=true`, it also records the reported server errors the signed-in user hit in the last minutes, with URLs cut down and SQL removed. Developers see it in the card dialog, and the runner task carries it in a new `context` key. `FeedbackBoard::filterCapturedErrorsUsing()` changes or drops a captured error before a report takes it. The stored shape is described in `docs/report-context.md`.
+- **Report context.** Each new report records the code behind the page it was sent from (route, handler class and method, file and line) and the app's version, environment and stack. When `FEEDBACK_BOARD_CAPTURE_ERRORS=true`, it also records the reported server errors the signed-in user hit in the last minutes, with URLs cut down and SQL removed. Developers see it in the card dialog, and the runner task carries it in a new `context` key. `FeedbackBoard::filterCapturedErrorsUsing()` changes or drops a captured error before a report takes it. The stored shape is described in `docs/report-context.md`. New config keys: `context.enabled`, `context.app_version`, `context.errors.enabled`, `context.errors.window`, `context.errors.max`, `context.errors.store`.
 - **Connect your coding agent (MCP).** Off until you set `FEEDBACK_BOARD_MCP=true` and install `laravel/mcp`. Each developer creates a personal key under "Connect your agent" on the board (or with `php artisan feedback-board:agent-key`) and adds the server to their own coding agent. The agent can list and read reports with their code context and screenshots, write internal notes and link a pull request. It cannot reply to users or change a report's status, priority, type or assignee. The package ships no agent. A Laravel Boost guideline and a skill (`feedback-board-reports`) ship with it, and the tools are described in `docs/mcp.md`. New config keys: `mcp.enabled`, `mcp.rate_limit`, `mcp.max_images`, `mcp.max_image_kb`.
 
 ### Upgrading
@@ -89,7 +91,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yousef-aman/laravel-feedback-board/releases/tag/v1.0.0
