@@ -171,15 +171,7 @@ final class CapturedError
             return null;
         }
 
-        $scheme = strtolower($parts['scheme']);
-
-        if (! in_array($scheme, ['http', 'https'], true)) {
-            return null;
-        }
-
-        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
-
-        if (strtolower($parts['host']) !== strtolower($request->getHost()) || $port !== (int) $request->getPort()) {
+        if (! in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
             return null;
         }
 

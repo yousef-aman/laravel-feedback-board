@@ -85,6 +85,33 @@ it('expires after thirty minutes', function () {
     expect($buffer->recent($user, 60, 10))->toBe([]);
 });
 
+it('never returns an error older than thirty minutes, even while newer ones keep the key alive', function () {
+    $user = TestUser::create(['name' => 'A']);
+    $buffer = new ErrorBuffer;
+    $buffer->push($user, fbError('old'));
+
+    $this->travel(25)->minutes();
+    $buffer->push($user, fbError('new'));
+
+    $this->travel(10)->minutes();
+    expect(array_column($buffer->recent($user, 60, 10), 'message'))->toBe(['new']);
+});
+
+it('drops errors older than thirty minutes when it writes a new one', function () {
+    $user = TestUser::create(['name' => 'A']);
+    $key = 'feedback-board:errors:'.sha1($user->getMorphClass().'|'.$user->getKey());
+    $buffer = new ErrorBuffer;
+    $buffer->push($user, fbError('old'));
+
+    $this->travel(25)->minutes();
+    $buffer->push($user, fbError('middle'));
+
+    $this->travel(10)->minutes();
+    $buffer->push($user, fbError('new'));
+
+    expect(array_column(Cache::store('array')->get($key), 'message'))->toBe(['new', 'middle']);
+});
+
 it('ignores anything else stored under its key', function () {
     $user = TestUser::create(['name' => 'A']);
     $key = 'feedback-board:errors:'.sha1($user->getMorphClass().'|'.$user->getKey());

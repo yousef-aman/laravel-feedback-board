@@ -20,34 +20,38 @@ final class ErrorBuffer
     public function push(Model $user, array $error): void
     {
         $key = $this->key($user);
-        $stored = $this->cache()->get($key);
-        $errors = is_array($stored) && array_is_list($stored) ? $stored : [];
+        $kept = $this->since($this->cache()->get($key), now()->subSeconds(self::TTL));
 
         // No lock: two errors written at the same instant may lose one.
-        $this->cache()->put($key, array_slice([$error, ...$errors], 0, self::KEEP), self::TTL);
+        $this->cache()->put($key, array_slice([$error, ...$kept], 0, self::KEEP), self::TTL);
     }
 
     /** @return list<array<string, mixed>> newest first */
     public function recent(Model $user, int $minutes, int $max): array
     {
-        $stored = $this->cache()->get($this->key($user));
+        $since = now()->subSeconds(min($minutes * 60, self::TTL));
 
+        return array_slice($this->since($this->cache()->get($this->key($user)), $since), 0, max(0, $max));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function since(mixed $stored, Carbon $since): array
+    {
         if (! is_array($stored) || ! array_is_list($stored)) {
             return [];
         }
 
-        $since = now()->subMinutes($minutes);
-        $recent = [];
+        $kept = [];
 
         foreach ($stored as $error) {
             $at = is_array($error) ? $this->time($error['at'] ?? null) : null;
 
             if ($at !== null && $at->gte($since)) {
-                $recent[] = $error;
+                $kept[] = $error;
             }
         }
 
-        return array_slice($recent, 0, max(0, $max));
+        return $kept;
     }
 
     private function time(mixed $value): ?Carbon

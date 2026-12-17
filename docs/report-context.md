@@ -50,7 +50,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 |---|---|---|---|
 | `v` | integer | server | Contract version. Always `1` for now. |
 | `page` | object | server | The page the report was sent from. |
-| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header); the server keeps only its path, and only when the URL's scheme is `http` or `https` and its host and port are the app's own. |
+| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header); the server keeps only its path, and only when the URL's scheme is `http` or `https`. Its host and port are not compared with the request's, because behind a proxy they may differ. The URL, with its own scheme and host, is matched only against the app's own routes, so route domains still apply. |
 | `page.route` | object | server | The route that URL matches. |
 | `page.route.name` | string | server | The route name, when it has one. |
 | `page.route.uri` | string | server | The route's URI pattern, for example `orders/{order}`. |
@@ -83,7 +83,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 | `errors[].request.method` | string | server | The HTTP method. |
 | `errors[].request.path` | string | browser | The path of the URL the user requested, without query string. |
 | `errors[].request.route` | string | server | The route name, when it has one. |
-| `errors[].request.page` | string | browser | For a Livewire update request, the path of the page it came from, taken from the `Referer` header when that is on the app's own host. |
+| `errors[].request.page` | string | browser | For a Livewire update request, the path of the page it came from, taken from the `Referer` header when that is an `http` or `https` URL. |
 
 ## Rules
 

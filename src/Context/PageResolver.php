@@ -42,12 +42,9 @@ final class PageResolver
             return null;
         }
 
+        // Not compared with the request's: behind a proxy they differ from what the browser sees.
         $host = strtolower($parts['host']);
         $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
-
-        if ($host !== strtolower($current->getHost()) || $port !== (int) $current->getPort()) {
-            return null;
-        }
 
         $path = $this->pathWithoutBase($parts['path'] ?? '/', $current->getBasePath());
         $page = ['path' => $path];

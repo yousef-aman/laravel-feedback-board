@@ -124,7 +124,11 @@ it('adds the page of a Livewire update request', function () {
 
     expect(CapturedError::from(fbThrown(), $update('http://localhost/admin/orders/15/edit?tab=1'), fbRoot())['request']['page'])
         ->toBe('/admin/orders/15/edit')
-        ->and(CapturedError::from(fbThrown(), $update('http://evil.test/admin/orders/15/edit'), fbRoot())['request'])
+        ->and(CapturedError::from(fbThrown(), $update('https://app.test:8443/admin/orders'), fbRoot())['request']['page'])
+        ->toBe('/admin/orders')
+        ->and(CapturedError::from(fbThrown(), $update('ftp://localhost/admin/orders'), fbRoot())['request'])
+        ->not->toHaveKey('page')
+        ->and(CapturedError::from(fbThrown(), $update('//localhost/admin/orders'), fbRoot())['request'])
         ->not->toHaveKey('page');
 });
 
