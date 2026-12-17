@@ -67,7 +67,7 @@ class AgentKeys extends Component
 
         $command = $json = null;
         if ($this->plain !== null) {
-            $command = "claude mcp add --transport http {$connection} {$url} --header \"Authorization: Bearer {$this->plain}\"";
+            $command = AgentAccess::claudeCommand($url, $this->plain);
             $json = json_encode(
                 ['mcpServers' => [$connection => ['type' => 'http', 'url' => $url, 'headers' => ['Authorization' => 'Bearer '.$this->plain]]]],
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,

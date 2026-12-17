@@ -47,4 +47,9 @@ final class AgentAccess
 
         return $slug === '' ? 'feedback-board' : 'feedback-'.$slug;
     }
+
+    public static function claudeCommand(string $url, string $plain): string
+    {
+        return 'claude mcp add --transport http '.self::connectionName()." {$url} --header \"Authorization: Bearer {$plain}\"";
+    }
 }

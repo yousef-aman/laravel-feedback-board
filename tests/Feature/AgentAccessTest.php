@@ -14,3 +14,9 @@ it('shows no Connect button while the server is off', function () {
 
     expect($html)->not->toContain(__('feedback-board::feedback-board.agents.connect'));
 });
+
+it('explains what the server needs when it is off', function () {
+    $this->artisan('feedback-board:agent-key', ['user' => 1])
+        ->expectsOutputToContain('The MCP server needs laravel/mcp ^1.4 (composer require laravel/mcp) and FEEDBACK_BOARD_MCP=true.')
+        ->assertExitCode(1);
+});

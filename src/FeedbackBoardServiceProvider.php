@@ -7,6 +7,7 @@ namespace YousefAman\FeedbackBoard;
 use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use YousefAman\FeedbackBoard\Console\Commands\AgentKeyCommand;
 
 class FeedbackBoardServiceProvider extends PackageServiceProvider
 {
@@ -15,6 +16,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $package
             ->name('feedback-board')
             ->hasConfigFile()
+            ->hasCommand(AgentKeyCommand::class)
             ->hasMigrations([
                 'create_feedback_items_table',
                 'create_feedback_comments_table',
