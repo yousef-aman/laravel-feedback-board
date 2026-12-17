@@ -2333,6 +2333,37 @@
     overflow-wrap: anywhere;
 }
 
+.fb-context-errors {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.fb-context-errors__item {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.fb-context-errors__item p,
+.fb-context-errors__item li {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.fb-context-errors__when,
+.fb-context-errors__frames {
+    color: var(--_fb-text-muted);
+}
+
+.fb-context-errors__frames {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
 .fb-triage,
 .fb-runner {
     display: grid;

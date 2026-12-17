@@ -11,7 +11,8 @@ final class RunnerTaskPayload
     /**
      * Curated whitelist — the raw model is never serialized. Unlike WebhookPayload,
      * this excludes ALL reporter_* fields (a code runner has no need for reporter PII).
-     * title/description/triage.summary are reporter-authored free text sent verbatim.
+     * title/description/triage.summary are reporter-authored free text sent verbatim, and a
+     * captured error message in the context is free text too, which can quote data.
      *
      * @return array<string, mixed>
      */
@@ -39,6 +40,11 @@ final class RunnerTaskPayload
                 'suggested_priority' => $triage['suggested_priority'] ?? null,
                 'summary' => $triage['summary'] ?? null,
             ];
+        }
+
+        $context = $item->context();
+        if ($context !== null) {
+            $env['context'] = $context;
         }
 
         $callback = ['item_id' => $item->id, 'task_id' => $taskId];

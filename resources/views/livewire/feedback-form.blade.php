@@ -104,7 +104,7 @@
 
                 <div class="fb-context-note">
                     <x-feedback-board::icon name="information-circle" />
-                    <p>{{ __('feedback-board::feedback-board.form.context') }} <span class="fb-context-note__url" dir="ltr">{{ $pageUrl }}</span></p>
+                    <p>{{ $contextNote }} <span class="fb-context-note__url" dir="ltr">{{ $pageUrl }}</span></p>
                 </div>
             </div>
 

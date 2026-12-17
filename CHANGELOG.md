@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Report context.** Each new report records the code behind the page it was sent from (route, handler class and method, file and line) and the app's version, environment and stack. When `FEEDBACK_BOARD_CAPTURE_ERRORS=true`, it also records the reported server errors the signed-in user hit in the last minutes, with URLs cut down and SQL removed. Developers see it in the card dialog, and the runner task carries it in a new `context` key. `FeedbackBoard::filterCapturedErrorsUsing()` changes or drops a captured error before a report takes it. The stored shape is described in `docs/report-context.md`.
+
+### Upgrading
+
+- No migration, and no change is required.
+- New reports record the page's code location by default. Set `FEEDBACK_BOARD_CONTEXT=false` to turn that off.
+- A runner receives a new `context` key in the task, when the report has one.
+- Error capture is off until you set `FEEDBACK_BOARD_CAPTURE_ERRORS=true`. When it is on, set `FEEDBACK_BOARD_CONTEXT_STORE` to a cache store that does not live in the database.
+
 ## [1.0.2] - 2026-10-21
 
 ### Changed

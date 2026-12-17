@@ -124,6 +124,30 @@
                 </details>
             @endif
 
+            @if ($contextErrors !== [])
+                <details class="fb-details fb-tech">
+                    <summary>{{ __('feedback-board::feedback-board.board.context_errors', ['count' => count($contextErrors)]) }}</summary>
+                    <div class="fb-context-errors">
+                    @foreach ($contextErrors as $error)
+                        <div class="fb-context-errors__item">
+                            <p><strong dir="ltr">{{ $error['class'] }}</strong>@if ($error['when'] !== null) <small class="fb-context-errors__when" dir="auto">{{ $error['when'] }}</small>@endif</p>
+                            <p dir="auto">{{ $error['message'] }}</p>
+                            @if ($error['location'] !== null)
+                                <p dir="ltr">{{ $error['location'] }}</p>
+                            @endif
+                            @if ($error['frames'] !== [])
+                                <ul class="fb-context-errors__frames" dir="ltr">
+                                    @foreach ($error['frames'] as $frame)
+                                        <li>{{ $frame }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    @endforeach
+                    </div>
+                </details>
+            @endif
+
             @php($triage = $item->ai_state['triage'] ?? null)
             @if ($triage)
                 <div class="fb-panel fb-triage" wire:key="triage-{{ $item->id }}"
@@ -168,7 +192,7 @@
                         <p class="fb-notice fb-notice--warning">{{ __('feedback-board::feedback-board.runner.ingest_disabled') }}</p>
                     @elseif (($runner['status'] ?? null) === null)
                         <div class="fb-actions">
-                            <button type="button" class="fb-btn fb-btn--sm" wire:click="dispatchToRunner" wire:confirm="{{ __('feedback-board::feedback-board.runner.send_confirm') }}">{{ __('feedback-board::feedback-board.runner.send') }}</button>
+                            <button type="button" class="fb-btn fb-btn--sm" wire:click="dispatchToRunner" wire:confirm="{{ __($item->context() !== null ? 'feedback-board::feedback-board.runner.send_confirm_context' : 'feedback-board::feedback-board.runner.send_confirm') }}">{{ __('feedback-board::feedback-board.runner.send') }}</button>
                         </div>
                     @else
                         @if (in_array($runner['status'], ['dispatched','running'], true))

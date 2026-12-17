@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Collection;
+use Illuminate\Support\{Arr, Carbon, Collection};
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{ApplyTriageSuggestion, AssignFeedback, DispatchToRunner, ReplyToFeedback, RequestTriage, SendItemToGithub, SetPriority, TransitionStatus};
@@ -143,6 +143,7 @@ class FeedbackDetail extends Component
             'reporterName' => $this->item->reporterLabel(),
             'assigneeName' => $this->item->assignee_id !== null ? Person::name($this->item->assignee, $this->item->assignee_id) : null,
             'context' => $this->context(),
+            'contextErrors' => $this->contextErrors(),
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'canGithub' => $this->canSendToGithub(),
             'githubIssue' => $this->githubIssue(),
@@ -300,6 +301,109 @@ class FeedbackDetail extends Component
             ];
         }
 
+        $context = $this->item->context() ?? [];
+        $route = Arr::get($context, 'page.route.name');
+        $route = is_string($route) && $route !== '' ? $route : Arr::get($context, 'page.route.uri');
+        $handler = Arr::get($context, 'page.handler');
+
+        $extra = [
+            'route' => $route,
+            'code' => is_array($handler) ? $this->codeLocation($handler) : null,
+            'app_version' => Arr::get($context, 'app.version'),
+        ];
+
+        foreach ($extra as $label => $value) {
+            if (is_string($value) && trim($value) !== '') {
+                $rows[] = ['label' => __('feedback-board::feedback-board.board.'.$label), 'value' => $value, 'href' => null];
+            }
+        }
+
         return $rows;
+    }
+
+    private function codeLocation(array $handler): ?string
+    {
+        $file = $handler['file'] ?? null;
+
+        if (is_string($file) && $file !== '') {
+            return $file.(is_int($handler['line'] ?? null) ? ':'.$handler['line'] : '');
+        }
+
+        $class = $handler['class'] ?? null;
+
+        if (! is_string($class) || $class === '') {
+            return null;
+        }
+
+        $method = $handler['method'] ?? null;
+
+        return $class.(is_string($method) && $method !== '' ? '@'.$method : '');
+    }
+
+    /** @return list<array{class: string, message: string, location: ?string, when: ?string, frames: list<string>}> */
+    private function contextErrors(): array
+    {
+        $errors = $this->item->context()['errors'] ?? [];
+        $out = [];
+
+        foreach (is_array($errors) ? $errors : [] as $error) {
+            if (! is_array($error) || ! is_string($error['class'] ?? null)) {
+                continue;
+            }
+
+            $out[] = [
+                'class' => $error['class'],
+                'message' => is_string($error['message'] ?? null) ? $error['message'] : '',
+                'location' => $this->fileAndLine($error),
+                'when' => $this->errorTime($error['at'] ?? null),
+                'frames' => $this->frameLines($error['frames'] ?? null),
+            ];
+        }
+
+        return $out;
+    }
+
+    private function fileAndLine(array $entry): ?string
+    {
+        $file = $entry['file'] ?? null;
+
+        if (! is_string($file) || $file === '') {
+            return null;
+        }
+
+        return $file.(is_int($entry['line'] ?? null) ? ':'.$entry['line'] : '');
+    }
+
+    private function errorTime(mixed $at): ?string
+    {
+        if (! is_string($at) || $at === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($at)->diffForHumans($this->item->created_at);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** @return list<string> */
+    private function frameLines(mixed $frames): array
+    {
+        $lines = [];
+
+        foreach (is_array($frames) ? $frames : [] as $frame) {
+            if (! is_array($frame)) {
+                continue;
+            }
+
+            $line = trim(($this->fileAndLine($frame) ?? '').'  '.(is_string($frame['call'] ?? null) ? $frame['call'] : ''));
+
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        return $lines;
     }
 }

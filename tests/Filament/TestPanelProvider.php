@@ -10,6 +10,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use YousefAman\FeedbackBoard\Filament\FeedbackBoardPlugin;
+use YousefAman\FeedbackBoard\Tests\Filament\Fixtures\OrdersPage;
 
 class TestPanelProvider extends PanelProvider
 {
@@ -20,6 +21,7 @@ class TestPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->plugin(FeedbackBoardPlugin::make())
+            ->pages([OrdersPage::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

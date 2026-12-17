@@ -39,6 +39,8 @@ class FeedbackBoard
 
     protected ?Closure $reportLinks = null;
 
+    protected ?Closure $capturedErrorFilter = null;
+
     /** @var array<string, true> problems already reported by this instance */
     private array $reported = [];
 
@@ -71,6 +73,43 @@ class FeedbackBoard
     public function linkReportsUsing(callable $callback): void
     {
         $this->reportLinks = Closure::fromCallable($callback);
+    }
+
+    /** @param  callable(array<string, mixed>): ?array<string, mixed>  $callback  changes a captured error, or drops it with null */
+    public function filterCapturedErrorsUsing(callable $callback): void
+    {
+        $this->capturedErrorFilter = Closure::fromCallable($callback);
+    }
+
+    /**
+     * @internal
+     *
+     * @param  array<string, mixed>  $error
+     * @return array<string, mixed>|null
+     */
+    public function filterCapturedError(array $error): ?array
+    {
+        if ($this->capturedErrorFilter === null) {
+            return $error;
+        }
+
+        try {
+            $result = ($this->capturedErrorFilter)($error);
+        } catch (Throwable $e) {
+            $this->reportOnce('captured-error-filter', $e);
+
+            return null;
+        }
+
+        if ($result === null || is_array($result)) {
+            return $result;
+        }
+
+        $this->reportOnce('captured-error-filter', new UnexpectedValueException(
+            'The captured-error filter returned '.get_debug_type($result).'; it must return an array or null. The error was dropped.'
+        ));
+
+        return null;
     }
 
     /**
@@ -245,6 +284,24 @@ class FeedbackBoard
     public function recognisedUsers(): array
     {
         return iterator_to_array($this->signedIn(), false);
+    }
+
+    /**
+     * @internal The first recognised user a guard has already loaded; it never loads one. Error capture
+     * runs inside the host's error handling, where a query could add a second failure.
+     */
+    public function loadedUser(): ?Model
+    {
+        foreach ($this->candidateGuards() as $guard) {
+            $auth = Auth::guard($guard);
+            $user = $auth->hasUser() ? $auth->user() : null;
+
+            if ($user instanceof Model) {
+                return $user;
+            }
+        }
+
+        return null;
     }
 
     /**

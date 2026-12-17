@@ -19,6 +19,7 @@ return [
         'remove_file' => 'Remove :name',
         'uploading' => 'Uploading…',
         'context' => 'We attach the page you were on and your browser automatically, so we can find the problem faster.',
+        'context_with_errors' => 'We attach the page you were on, your browser and any recent errors on our side automatically, so we can find the problem faster.',
         'submit' => 'Send report', 'cancel' => 'Cancel', 'view_reports' => 'My previous reports',
         'sent_title' => 'We received your report',
         'sent_ref' => 'Report number',
@@ -66,6 +67,7 @@ return [
         'empty_column' => 'No items', 'status' => 'Status', 'priority' => 'Priority',
         'no_priority' => 'No priority', 'assignee' => 'Assignee', 'unassigned' => 'Unassigned',
         'context' => 'Technical context', 'page_url' => 'Page', 'browser' => 'Browser', 'locale' => 'Language',
+        'route' => 'Route', 'code' => 'Code', 'app_version' => 'App version', 'context_errors' => 'Server errors (:count)',
     ],
     'role' => ['reporter' => 'Reporter', 'developer' => 'Support team', 'ai' => 'AI assistant'],
     'activity' => [
@@ -132,6 +134,7 @@ return [
         'send' => 'Send to agent',
         'resend' => 'Re-send to agent',
         'send_confirm' => 'Send this report to the agent? It reads the title and description, and may open a pull request.',
+        'send_confirm_context' => 'Send this report to the agent? It reads the title, the description and the technical context, and may open a pull request.',
         'resend_confirm' => 'Send this report to the agent again? A new run starts, and may open another pull request.',
         'status' => 'Status',
         'dispatched' => 'Dispatched to agent',
