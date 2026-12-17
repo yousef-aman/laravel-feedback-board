@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\{Cache, Schema};
 use Livewire\Livewire;
 use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackKanban};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
@@ -129,4 +129,20 @@ it('renders right to left in Arabic with the key left to right', function () {
         ->and($html)->toContain('اربط وكيل البرمجة')
         ->and($html)->toMatch('/<code[^>]*dir="ltr"|dir="ltr"[^>]*>\s*<code/')
         ->and($html)->toMatch('/dir="ltr"[^>]*>fbk_/');
+});
+
+it('answers a busy lock with the try again message and creates no key', function () {
+    $dev = $this->developer();
+    $lock = Cache::store(config('feedback-board.destinations.lock_store'))
+        ->lock('feedback-board:agent-keys:'.$dev->getMorphClass().':'.$dev->getKey(), 10);
+    expect($lock->get())->toBeTrue();
+
+    Livewire::actingAs($dev)->test(AgentKeys::class)->call('open')
+        ->set('name', 'laptop')->call('create')
+        ->assertHasErrors(['name'])
+        ->assertSee(__('feedback-board::feedback-board.agents.busy'))
+        ->assertSet('plain', null);
+
+    $lock->release();
+    expect(FeedbackAgentKey::count())->toBe(0);
 });
