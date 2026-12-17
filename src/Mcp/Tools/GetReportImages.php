@@ -33,7 +33,7 @@ final class GetReportImages extends AgentTool
         $result = ReportImages::page(
             $item,
             $page,
-            (int) config('feedback-board.mcp.max_images', 4),
+            max(1, (int) config('feedback-board.mcp.max_images', 4)),
             (int) config('feedback-board.mcp.max_image_kb', 3072),
         );
 
@@ -46,7 +46,7 @@ final class GetReportImages extends AgentTool
                 'comment_id' => $image['comment_id'],
             ], $result['images']),
             'skipped' => $result['skipped'],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         return Response::make([
             Response::text($summary),

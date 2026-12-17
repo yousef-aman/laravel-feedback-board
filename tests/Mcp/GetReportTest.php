@@ -30,3 +30,13 @@ it('pages the thread and refuses a bad page or id', function () {
     getReport(['id' => $item->id, 'thread_page' => 0])->assertHasErrors();
     getReport(['id' => 999999])->assertHasErrors(['Report 999999 was not found.']);
 });
+
+it('answers the generic tool error for a description that is not valid UTF-8', function () {
+    \Illuminate\Support\Facades\Exceptions::fake();
+    $item = FeedbackItem::factory()->create();
+    \Illuminate\Support\Facades\DB::table('feedback_items')->where('id', $item->id)->update(['description' => "bad \xB1\x31 bytes"]);
+
+    getReport(['id' => $item->id])
+        ->assertHasErrors(['The tool failed; the error was reported to the app.'])
+        ->assertDontSee(ReportPresenter::PREAMBLE);
+});

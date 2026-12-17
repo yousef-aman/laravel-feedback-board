@@ -45,7 +45,7 @@ final class ListReports extends AgentTool
 
         $limit = (int) ($data['limit'] ?? 20);
         $page = (int) ($data['page'] ?? 1);
-        $statuses = $data['status'] ?? array_column(FeedbackStatus::openCases(), 'value');
+        $statuses = ($data['status'] ?? []) ?: array_column(FeedbackStatus::openCases(), 'value');
 
         $items = FeedbackItem::query()
             ->withCount(['comments', 'attachments'])
@@ -67,7 +67,13 @@ final class ListReports extends AgentTool
             return "#{$item->id} · {$item->status->value} · {$priority} · {$item->type->value} · {$item->title}";
         });
 
-        return Response::make(Response::text($lines->implode("\n")))->withStructuredContent([
+        $text = $lines->isEmpty() ? 'No reports.' : $lines->implode("\n");
+
+        if ($hasMore) {
+            $text .= "\nMore on page ".($page + 1).'.';
+        }
+
+        return Response::make(Response::text($text))->withStructuredContent([
             'reports' => $items->map(fn (FeedbackItem $item) => [
                 'id' => $item->id,
                 'title' => $item->title,

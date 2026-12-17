@@ -32,7 +32,7 @@ final class GetReport extends AgentTool
 
         $json = json_encode(
             ReportPresenter::present($item, $page),
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR,
         );
 
         return Response::text(ReportPresenter::PREAMBLE."\n\n".$json);

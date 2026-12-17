@@ -83,3 +83,21 @@ it('shows every report regardless of project', function () {
 
     listReports()->assertSee(['In A', 'In B']);
 });
+
+it('says so in the text when there are no reports', function () {
+    listReports()->assertOk()->assertSee('No reports.');
+});
+
+it('ends the text with the next page when more follow', function () {
+    FeedbackItem::factory()->count(3)->create(['status' => FeedbackStatus::New]);
+
+    listReports(['limit' => 2])->assertSee('More on page 2.')->assertStructuredContentPath('has_more', true);
+    listReports(['limit' => 2, 'page' => 2])->assertDontSee('More on page')->assertStructuredContentPath('has_more', false);
+});
+
+it('treats an empty status list as the default open list', function () {
+    FeedbackItem::factory()->create(['title' => 'Open one', 'status' => FeedbackStatus::New]);
+    FeedbackItem::factory()->create(['title' => 'Done one', 'status' => FeedbackStatus::Resolved]);
+
+    listReports(['status' => []])->assertSee('Open one')->assertDontSee('Done one');
+});

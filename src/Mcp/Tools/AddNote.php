@@ -9,11 +9,13 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\{Description, Name};
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use YousefAman\FeedbackBoard\Actions\ReplyToFeedback;
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
 
 #[Name('add_note')]
 #[Description("Write an internal note on a report; only the app's developers see it.")]
+#[IsDestructive(false)]
 final class AddNote extends AgentTool
 {
     private static function max(): int

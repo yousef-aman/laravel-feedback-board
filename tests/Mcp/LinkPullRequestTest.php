@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus};
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Tools\LinkPullRequest;
@@ -31,6 +32,7 @@ it('refuses an unsafe address', function () {
 });
 
 it('answers a busy error while the github lock is held', function () {
+    Sleep::fake(syncWithCarbon: true);
     $item = FeedbackItem::factory()->create();
     $lock = Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:github:'.$item->id, 10);
     expect($lock->get())->toBeTrue();

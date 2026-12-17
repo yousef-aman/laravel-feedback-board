@@ -2,6 +2,7 @@
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\{Cache, DB};
+use Illuminate\Support\Sleep;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -86,6 +87,7 @@ it('counts an owner\'s keys without an ORDER BY, which PostgreSQL rejects in an 
 });
 
 it('fails with a lock timeout while another request holds the owner\'s lock', function () {
+    Sleep::fake(syncWithCarbon: true);
     $user = agentOwner();
     $lock = Cache::store(config('feedback-board.destinations.lock_store'))
         ->lock('feedback-board:agent-keys:'.$user->getMorphClass().':'.$user->getKey(), 10);
