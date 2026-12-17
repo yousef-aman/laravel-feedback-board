@@ -43,7 +43,7 @@ final class AgentAccess
 
     public static function connectionName(): string
     {
-        $slug = Str::slug(preg_replace('/[^\x20-\x7E]/', '', (string) config('app.name')));
+        $slug = Str::slug((string) config('app.name'));
 
         return $slug === '' ? 'feedback-board' : 'feedback-'.$slug;
     }

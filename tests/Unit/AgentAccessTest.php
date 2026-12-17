@@ -15,6 +15,7 @@ it('names the connection after the app', function (string $appName, string $expe
     expect(AgentAccess::connectionName())->toBe($expected);
 })->with([
     ['My Shop', 'feedback-my-shop'],
+    ['متجر الرياض', 'feedback-mtgr-alryad'],
     ['', 'feedback-board'],
-    ['متجر', 'feedback-board'],
+    ['!!!', 'feedback-board'],
 ]);
