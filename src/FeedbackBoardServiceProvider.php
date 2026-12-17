@@ -120,6 +120,13 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
 
+        if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
+            \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
+                ->by('feedback-board-mcp:'.$request->attributes->get('feedback-board.agent_key')?->getKey()));
+
+            $this->loadRoutesFrom(__DIR__.'/../routes/mcp.php');
+        }
+
         // Livewire 4 resolves "namespace::name" through registered class namespaces only;
         // Livewire 3 has no addNamespace() and resolves the explicit registrations below.
         if (method_exists(app('livewire'), 'addNamespace')) {
