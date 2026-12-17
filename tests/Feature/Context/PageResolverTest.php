@@ -96,20 +96,22 @@ it('ignores a fallback route', function () {
     expect(fbResolve('http://localhost/ctx/nothing'))->toBe(['path' => '/ctx/nothing']);
 });
 
-it('returns null for another host, another port, a non-http scheme, an empty or broken URL', function (?string $url) {
+it('returns null for a non-http scheme, an empty or broken URL', function (?string $url) {
     expect(fbResolve($url))->toBeNull();
 })->with([
-    'http://evil.test/ctx/invoice',
-    'http://localhost:8080/ctx/invoice',
     'javascript:alert(1)',
     '',
     null,
     'http://',
 ]);
 
-it('treats the default port and letter case as the same host', function () {
-    $current = Request::create('https://app.test/livewire/update', 'POST');
-    expect(fbResolve('https://APP.test:443/ctx/invoice', $current)['handler']['kind'])->toBe('controller');
+it('resolves a page whose scheme, host or port differ from the request\'s, as behind a proxy', function () {
+    $behindTls = Request::create('http://localhost/livewire/update', 'POST');
+    $hostRewritten = Request::create('http://127.0.0.1:8000/livewire/update', 'POST');
+
+    expect(fbResolve('https://localhost/ctx/invoice', $behindTls)['handler']['class'])->toBe(ShowInvoice::class)
+        ->and(fbResolve('https://APP.test/ctx/invoice', $hostRewritten)['handler']['class'])->toBe(ShowInvoice::class)
+        ->and(fbResolve('https://shop.localhost/ctx/domain', $hostRewritten)['handler']['class'])->toBe(OrdersController::class);
 });
 
 it('strips the base path of an app in a subdirectory', function () {
