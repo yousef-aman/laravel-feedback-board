@@ -15,6 +15,7 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
+use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\{DeveloperReads, Person, Time, Ui};
 
@@ -229,12 +230,15 @@ class FeedbackDetail extends Component
         return $url !== null && (is_int($number) || is_string($number)) ? ['number' => $number, 'url' => $url] : null;
     }
 
-    /** The linked pull request, unless the runner block above already shows the same address. */
+    /** The linked pull request, unless the runner block is rendered and already shows the same address. */
     private function pullRequest(): ?string
     {
         $url = Ui::safeUrl(($this->item->external_refs ?? [])['pr_url'] ?? null);
+        $runner = ($this->item->ai_state ?? [])['runner'] ?? null;
+        $runnerShowsIt = RunnerGate::configured() && config('feedback-board.ingest.enabled') && ($runner['status'] ?? null) !== null
+            && ($runner['pr_url'] ?? null) === $url;
 
-        return $url !== null && $url !== (($this->item->ai_state ?? [])['runner']['pr_url'] ?? null) ? $url : null;
+        return $runnerShowsIt ? null : $url;
     }
 
     /** Sent to GitHub from here, and neither the issue nor a failure recorded since has come back. */
