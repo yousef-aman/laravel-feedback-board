@@ -91,6 +91,7 @@ return [
         'failed' => 'Delivery to :destination failed: :reason',
         'failed_when' => ':event, :time',
         'github_issue' => 'GitHub issue #:number',
+        'pull_request' => 'Pull request',
         'events' => ['created' => 'New report', 'replied' => 'Reply', 'status_changed' => 'Status change'],
         'slack' => ['number' => 'Report #:id', 'status_change' => ':from → :to'],
         'reasons' => [

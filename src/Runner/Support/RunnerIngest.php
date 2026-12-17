@@ -6,6 +6,7 @@ namespace YousefAman\FeedbackBoard\Runner\Support;
 
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Support\{ExternalRefs, PullRequestUrl};
 
 final class RunnerIngest
 {
@@ -61,7 +62,7 @@ final class RunnerIngest
         $taskId = (string) $data['task_id'];
         $analysis = isset($data['analysis']) && $data['analysis'] !== '' ? (string) $data['analysis'] : null;
         $diff = isset($data['diff']) && $data['diff'] !== '' ? (string) $data['diff'] : null;
-        $prUrl = self::safePrUrl($data['pr_url'] ?? null);
+        $prUrl = PullRequestUrl::safe($data['pr_url'] ?? null);
 
         $mismatch = false;
         $rejected = false;       // runner-reported failed: no content write
@@ -130,39 +131,10 @@ final class RunnerIngest
         }
     }
 
-    /** Validate a PR URL: https only, real host, NO userinfo. Returns null if unsafe. */
-    private static function safePrUrl(mixed $value): ?string
-    {
-        if (! is_string($value) || $value === '') {
-            return null;
-        }
-        $parts = parse_url($value);
-        if ($parts === false) {
-            return null;
-        }
-        $scheme = strtolower($parts['scheme'] ?? '');
-        $host = $parts['host'] ?? '';
-        if ($scheme !== 'https' || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
-            return null;
-        }
-
-        return $value;
-    }
-
     private static function writePrRef(int $id, string $prUrl): void
     {
-        $store = config('feedback-board.destinations.lock_store');
-
         try {
-            \Illuminate\Support\Facades\Cache::store($store)->lock('feedback-board:github:'.$id, 10)->block(8, function () use ($id, $prUrl) {
-                $fresh = FeedbackItem::find($id);
-                if ($fresh === null) {
-                    return;
-                }
-                $fresh->forceFill([
-                    'external_refs' => array_merge($fresh->external_refs ?? [], ['pr_url' => $prUrl]),
-                ])->save();
-            });
+            ExternalRefs::put($id, 'pr_url', $prUrl);
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
             // best-effort: ai_state.runner.pr_url is the source of truth;
             // external_refs.pr_url mirror skipped — never 503 the runner over a lock timeout.

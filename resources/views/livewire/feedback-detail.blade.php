@@ -238,6 +238,9 @@
                 @if ($githubIssue)
                     <p><a class="fb-link" href="{{ $githubIssue['url'] }}" target="_blank" rel="noopener noreferrer">{{ __('feedback-board::feedback-board.destinations.github_issue', ['number' => $githubIssue['number']]) }}</a></p>
                 @endif
+                @if ($pullRequest)
+                    <p><a class="fb-link" href="{{ $pullRequest }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ __('feedback-board::feedback-board.destinations.pull_request') }}</a></p>
+                @endif
                 @foreach ($deliveryProblems as $problem)
                     <p class="fb-notice fb-notice--warning" @if ($problem['at']) title="{{ $problem['at'] }}" @endif>{{ $problem['text'] }} <span class="fb-muted">({{ $problem['when'] }})</span></p>
                 @endforeach

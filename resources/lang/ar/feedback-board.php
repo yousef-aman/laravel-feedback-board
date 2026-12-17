@@ -91,6 +91,7 @@ return [
         'failed' => 'تعذّر الإرسال إلى :destination: :reason',
         'failed_when' => ':event، :time',
         'github_issue' => 'الـ issue رقم :number على GitHub',
+        'pull_request' => 'طلب الدمج',
         'events' => ['created' => 'بلاغ جديد', 'replied' => 'رد', 'status_changed' => 'تغيير الحالة'],
         'slack' => ['number' => 'البلاغ رقم :id', 'status_change' => 'من :from إلى :to'],
         'reasons' => [

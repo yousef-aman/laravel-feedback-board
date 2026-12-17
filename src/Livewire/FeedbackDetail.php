@@ -147,6 +147,7 @@ class FeedbackDetail extends Component
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'canGithub' => $this->canSendToGithub(),
             'githubIssue' => $this->githubIssue(),
+            'pullRequest' => $this->pullRequest(),
             'githubPending' => $pending = $this->githubPending(),
             'githubQueued' => $pending, // the name a card view published from a pre-release reads
             'deliveryProblems' => $this->deliveryProblems(skipGithub: $pending),
@@ -226,6 +227,14 @@ class FeedbackDetail extends Component
         $number = $ref['issue_number'] ?? null;
 
         return $url !== null && (is_int($number) || is_string($number)) ? ['number' => $number, 'url' => $url] : null;
+    }
+
+    /** The linked pull request, unless the runner block above already shows the same address. */
+    private function pullRequest(): ?string
+    {
+        $url = Ui::safeUrl(($this->item->external_refs ?? [])['pr_url'] ?? null);
+
+        return $url !== null && $url !== (($this->item->ai_state ?? [])['runner']['pr_url'] ?? null) ? $url : null;
     }
 
     /** Sent to GitHub from here, and neither the issue nor a failure recorded since has come back. */
