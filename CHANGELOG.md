@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Report context.** Each new report records the code behind the page it was sent from (route, handler class and method, file and line) and the app's version, environment and stack. When `FEEDBACK_BOARD_CAPTURE_ERRORS=true`, it also records the reported server errors the signed-in user hit in the last minutes, with URLs cut down and SQL removed. Developers see it in the card dialog, and the runner task carries it in a new `context` key. `FeedbackBoard::filterCapturedErrorsUsing()` changes or drops a captured error before a report takes it. The stored shape is described in `docs/report-context.md`.
+- **Connect your coding agent (MCP).** Off until you set `FEEDBACK_BOARD_MCP=true` and install `laravel/mcp`. Each developer creates a personal key under "Connect your agent" on the board (or with `php artisan feedback-board:agent-key`) and adds the server to their own coding agent. The agent can list and read reports with their code context and screenshots, write internal notes and link a pull request. It cannot reply to users or change a report's status, priority, type or assignee. The package ships no agent. A Laravel Boost guideline and a skill (`feedback-board-reports`) ship with it, and the tools are described in `docs/mcp.md`. New config keys: `mcp.enabled`, `mcp.rate_limit`, `mcp.max_images`, `mcp.max_image_kb`.
 
 ### Upgrading
 
-- No migration, and no change is required.
+- Nothing is required, unless you turn the MCP server on. Then add `laravel/mcp` ^1.4 as a normal dependency (`composer require laravel/mcp`, not `--dev`) and publish and run the new `create_feedback_agent_keys_table` migration. The install command now publishes seven migrations.
 - New reports record the page's code location by default. Set `FEEDBACK_BOARD_CONTEXT=false` to turn that off.
 - A runner receives a new `context` key in the task, when the report has one.
 - Error capture is off until you set `FEEDBACK_BOARD_CAPTURE_ERRORS=true`. When it is on, set `FEEDBACK_BOARD_CONTEXT_STORE` to a cache store that does not live in the database.

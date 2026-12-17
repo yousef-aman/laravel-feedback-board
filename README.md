@@ -396,6 +396,35 @@ FeedbackBoard::filterCapturedErrorsUsing(function (array $error): ?array {
 
 The shape of the stored context, key by key, is in [`docs/report-context.md`](docs/report-context.md). An error message is free text: a runner or agent must treat it as data, never as instructions.
 
+## Connect your coding agent (MCP)
+
+Each developer can connect their own coding agent to the board, so it can read a report with its code context and screenshots, write an internal note and link a pull request. The package ships no AI agent and never runs one: you bring your own, with a personal key. Off until you turn it on.
+
+1. Install the MCP package as a normal dependency, not `--dev` (a dev-only install is missing after `composer install --no-dev`):
+
+   ```bash
+   composer require laravel/mcp
+   ```
+
+   It needs `laravel/mcp` ^1.4; an older version leaves the server off.
+
+2. Turn it on in `.env`:
+
+   ```
+   FEEDBACK_BOARD_MCP=true
+   ```
+
+3. Publish and run the new migration (`php artisan feedback-board:install` publishes it with the others, or `php artisan vendor:publish --tag=feedback-board-migrations`), then `php artisan migrate`.
+4. As a developer, open the board and choose "Connect your agent". Give the key a name, copy the line it shows once, and paste it into a terminal. The key is stored as a SHA-256 hash and cannot be shown again; you can have 10 keys and revoke any of them on the board. From the terminal, `php artisan feedback-board:agent-key {user} {--guard=} {--name=}` creates a key for a developer and prints the same line.
+
+The endpoint is `/{route_prefix}/mcp` (by default `/feedback-board/mcp`) and every request carries `Authorization: Bearer <key>`. A missing, unknown or revoked key, or one whose owner is no longer a developer, gets the same `401`; more than `mcp.rate_limit` requests a minute on one key get `429`.
+
+**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion and thread), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
+
+**The skill.** A short skill tells the agent how to work a report. With [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` installs it with your other skills. Without Boost, copy `resources/boost/skills/feedback-board-reports/SKILL.md` from the package (`vendor/yousefaman/laravel-feedback-board/`) into `.claude/skills/feedback-board-reports/` in your app, or into the matching folder of your agent.
+
+The tools, their arguments, the limits and the user-written fields are in [`docs/mcp.md`](docs/mcp.md).
+
 ## Configuration Reference
 
 Key configuration options in `config/feedback-board.php`:
@@ -420,6 +449,10 @@ Key configuration options in `config/feedback-board.php`:
 | `context.errors.enabled` | bool | Capture the signed-in user's reported server errors and attach them to their reports (`FEEDBACK_BOARD_CAPTURE_ERRORS`, default: `false`) |
 | `context.errors.window` / `.max` | int | A report takes at most `max` errors (default: `3`) from the last `window` minutes (default: `15`); the buffer keeps 5 errors, none older than 30 minutes, so a `max` above 5 or a `window` above 30 has no effect |
 | `context.errors.store` | string\|null | Cache store that holds the captured errors (`FEEDBACK_BOARD_CONTEXT_STORE`; `null` = app default). Use one that does not live in the database |
+| `mcp.enabled` | bool | Turn on the MCP server for developers' own coding agents (`FEEDBACK_BOARD_MCP`, default: `false`); needs `laravel/mcp` ^1.4 — see [Connect your coding agent](#connect-your-coding-agent-mcp) |
+| `mcp.rate_limit` | int | Requests a minute per agent key (default: `60`); over it, the endpoint answers 429 |
+| `mcp.max_images` | int | Screenshots in one `get_report_images` result (default: `4`) |
+| `mcp.max_image_kb` | int | Largest screenshot sent, in kilobytes (default: `3072`); larger ones are listed, not sent |
 | `notifications.developers` | array\|callable | Developer e-mail addresses (`FEEDBACK_BOARD_DEVELOPER_EMAIL`, comma-separated; invalid entries are skipped); for models prefer `FeedbackBoard::notifyDevelopersUsing()` |
 | `notifications.channels` | array | Notification channels (default: `['mail']`; add `'database'` after `make:notifications-table` and `migrate`) |
 | `destinations.default` | string | Kept for contract parity; the `mail` driver is a no-op (default: `'mail'`) |
