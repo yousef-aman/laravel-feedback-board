@@ -32,6 +32,9 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
       - run: composer require "laravel/framework:${{ matrix.laravel }}" "livewire/livewire:${{ matrix.livewire }}" --no-update --no-interaction
+      # laravel/mcp 1.x needs a newer Laravel than the 12.0 floor, so that lane runs without it.
+      - if: matrix.stability == 'prefer-lowest'
+        run: composer remove --dev laravel/mcp --no-update --no-interaction
       - if: matrix.stability == 'prefer-stable'
         run: composer update --prefer-stable --prefer-dist --no-interaction
       # Composer >= 2.9 skips versions with known advisories by default, which would hide the declared floors.

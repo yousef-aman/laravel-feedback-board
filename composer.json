@@ -20,10 +20,12 @@
         "orchestra/testbench": "^10.0 || ^11.0",
         "pestphp/pest": "^3.0 || ^4.0",
         "pestphp/pest-plugin-laravel": "^3.0 || ^4.0",
-        "filament/filament": "^4.0 || ^5.0"
+        "filament/filament": "^4.0 || ^5.0",
+        "laravel/mcp": "^1.4"
     },
     "suggest": {
-        "filament/filament": "^4.0 || ^5.0 — developer Kanban page, resource and database notifications"
+        "filament/filament": "^4.0 || ^5.0 — developer Kanban page, resource and database notifications",
+        "laravel/mcp": "^1.4 — an MCP server your developers' coding agents connect to (FEEDBACK_BOARD_MCP=true)"
     },
     "autoload": { "psr-4": { "YousefAman\\FeedbackBoard\\": "src/", "YousefAman\\FeedbackBoard\\Database\\Factories\\": "database/factories/" } },
     "autoload-dev": { "psr-4": { "YousefAman\\FeedbackBoard\\Tests\\": "tests/" } },
