@@ -1,6 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\{Cache, DB};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -69,4 +70,31 @@ it("lists an owner's keys newest first, and nobody else's", function () {
 
 it('is not available while turned off', function () {
     expect(AgentAccess::available())->toBeFalse();
+});
+
+it('counts an owner\'s keys without an ORDER BY, which PostgreSQL rejects in an aggregate', function () {
+    $queries = [];
+    DB::listen(function ($q) use (&$queries) { $queries[] = $q->sql; });
+
+    FeedbackAgentKey::issue(agentOwner(), 'laptop');
+
+    $counts = array_filter($queries, fn ($sql) => str_contains($sql, 'count(*)'));
+    expect($counts)->not->toBeEmpty();
+    foreach ($counts as $sql) {
+        expect($sql)->not->toContain('order by');
+    }
+});
+
+it('fails with a lock timeout while another request holds the owner\'s lock', function () {
+    $user = agentOwner();
+    $lock = Cache::store(config('feedback-board.destinations.lock_store'))
+        ->lock('feedback-board:agent-keys:'.$user->getMorphClass().':'.$user->getKey(), 10);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        expect(fn () => FeedbackAgentKey::issue($user, 'blocked'))->toThrow(LockTimeoutException::class)
+            ->and(FeedbackAgentKey::ownedBy($user)->count())->toBe(0);
+    } finally {
+        $lock->release();
+    }
 });

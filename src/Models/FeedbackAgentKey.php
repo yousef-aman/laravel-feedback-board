@@ -7,6 +7,7 @@ namespace YousefAman\FeedbackBoard\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 final class FeedbackAgentKey extends Model
@@ -24,19 +25,25 @@ final class FeedbackAgentKey extends Model
     /** @return array{key: self, plain: string} */
     public static function issue(Model $owner, string $name): array
     {
-        if (self::ownedBy($owner)->count() >= self::MAX_PER_OWNER) {
-            throw new \LengthException('An owner can have at most '.self::MAX_PER_OWNER.' agent keys.');
-        }
+        $lock = Cache::store(config('feedback-board.destinations.lock_store'))
+            ->lock('feedback-board:agent-keys:'.$owner->getMorphClass().':'.$owner->getKey(), 10);
 
-        $plain = self::PREFIX.Str::random(self::RANDOM_LENGTH);
-        $key = self::create([
-            'owner_type' => $owner->getMorphClass(),
-            'owner_id' => $owner->getKey(),
-            'name' => $name,
-            'key_hash' => hash('sha256', $plain),
-        ]);
+        return $lock->block(5, function () use ($owner, $name) {
+            // reorder(): PostgreSQL rejects an ORDER BY column in a bare aggregate.
+            if (self::ownedBy($owner)->reorder()->count() >= self::MAX_PER_OWNER) {
+                throw new \LengthException('An owner can have at most '.self::MAX_PER_OWNER.' agent keys.');
+            }
 
-        return ['key' => $key, 'plain' => $plain];
+            $plain = self::PREFIX.Str::random(self::RANDOM_LENGTH);
+            $key = self::create([
+                'owner_type' => $owner->getMorphClass(),
+                'owner_id' => $owner->getKey(),
+                'name' => $name,
+                'key_hash' => hash('sha256', $plain),
+            ]);
+
+            return ['key' => $key, 'plain' => $plain];
+        });
     }
 
     public static function findByPlain(string $plain): ?self
