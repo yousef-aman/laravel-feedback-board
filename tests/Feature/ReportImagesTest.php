@@ -111,3 +111,23 @@ it('leaves out files that are not images', function () {
 
     expect($page['images'])->toBe([])->and($page['skipped'])->toBe([])->and($page['has_more'])->toBeFalse();
 });
+
+it('reads no file of an earlier page when asked for a later one', function () {
+    $item = FeedbackItem::factory()->create();
+    $attachments = array_map(fn ($i) => putImage($item, "i$i.png"), range(1, 5));
+
+    $read = [];
+    $spy = Mockery::mock(Storage::disk('local'))->makePartial();
+    $spy->shouldReceive('get')->andReturnUsing(function ($path) use (&$read) {
+        $read[] = $path;
+
+        return 'bytes';
+    });
+    Storage::set('local', $spy);
+
+    $page = ReportImages::page($item, 2, 2, 3072);
+
+    expect(array_column($page['images'], 'attachment_id'))->toBe([$attachments[2]->id, $attachments[3]->id])
+        ->and($read)->toBe(['t/i3.png', 't/i4.png'])
+        ->and($page['has_more'])->toBeTrue();
+});

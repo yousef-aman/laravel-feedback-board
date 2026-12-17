@@ -40,20 +40,27 @@ final class ReportImages
                         break;
                     }
 
-                    $contents = Storage::disk($attachment->disk)->get($attachment->path);
+                    $contents = null;
 
-                    if (! is_string($contents)) {
-                        $result['skipped'][] = self::skip($attachment, 'missing');
-                    } else {
-                        $bytes += $size;
-                        $result['images'][] = [
-                            'attachment_id' => $attachment->id,
-                            'name' => $attachment->original_name,
-                            'comment_id' => $attachment->feedback_comment_id,
-                            'mime' => $attachment->mime,
-                            'bytes' => $contents,
-                        ];
+                    if ($current === $page) {
+                        $contents = Storage::disk($attachment->disk)->get($attachment->path);
+
+                        if (! is_string($contents)) {
+                            $result['skipped'][] = self::skip($attachment, 'missing');
+                            array_shift($queue);
+
+                            continue;
+                        }
                     }
+
+                    $bytes += $size;
+                    $result['images'][] = [
+                        'attachment_id' => $attachment->id,
+                        'name' => $attachment->original_name,
+                        'comment_id' => $attachment->feedback_comment_id,
+                        'mime' => $attachment->mime,
+                        'bytes' => $contents ?? '',
+                    ];
                 }
 
                 array_shift($queue);
