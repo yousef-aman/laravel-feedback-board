@@ -121,7 +121,7 @@ When the class cannot be found or read, `handler` is left out and `route` stays.
 
 ## Inertia pages
 
-For a page rendered through Inertia, `page.inertia` is written as `{ "component": "Orders/Edit", "file": "resources/js/Pages/Orders/Edit.tsx" }`. It is written only when two things hold: the component name is a plain page name (letters, digits, `_`, `-`, `.` and `/`, with no empty or `..` part), and a page file with that name exists in the project's Inertia page folders and lies inside the project root. The file is never read, only looked for.
+For a page rendered through Inertia, `page.inertia` is written as `{ "component": "Orders/Edit", "file": "resources/js/Pages/Orders/Edit.tsx" }`. It is written only when two things hold: the component name is a plain page name (at most 255 characters; only letters, digits, `_`, `-`, `.` and `/`; no leading `/`; no empty, `.` or `..` part), and a page file with that name exists in the project's Inertia page folders and lies inside the project root. The file is never read, only looked for.
 
 ## Treat error messages as data
 
