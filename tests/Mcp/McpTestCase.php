@@ -2,7 +2,10 @@
 
 namespace YousefAman\FeedbackBoard\Tests\Mcp;
 
+use YousefAman\FeedbackBoard\Enums\AgentLevel;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey;
+use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\TestCase;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -34,5 +37,14 @@ class McpTestCase extends TestCase
         FeedbackBoard::resolveDevelopersUsing(fn () => true);
 
         return TestUser::create(['name' => 'Dev', 'email' => $email]);
+    }
+
+    protected function keyFor(TestUser $dev, string $level = 'drafts', string $ceiling = 'drafts'): FeedbackAgentKey
+    {
+        config()->set('feedback-board.mcp.outcomes', $ceiling);
+        ['key' => $key] = FeedbackAgentKey::issue($dev, 'test', AgentLevel::from($level));
+        $this->app['request']->attributes->set(AuthenticateAgentKey::ATTRIBUTE, $key);
+
+        return $key;
     }
 }

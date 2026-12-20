@@ -243,6 +243,13 @@ return [
         'copy' => 'Copy',
         'copied' => 'Copied',
         'close' => 'Close',
+        'level' => 'What this key may do',
+        'level_notes' => 'Notes',
+        'level_notes_hint' => 'Reads reports, writes internal notes, links a pull request.',
+        'level_drafts' => 'Drafts',
+        'level_drafts_hint' => 'Also prepares the reply that ends a report; a developer sends it from the board.',
+        'level_send' => 'Send',
+        'level_send_hint' => "Also sends it after you approve it in Claude Code's prompt.",
     ],
     'standalone' => ['back' => 'Back to the app'],
 ];

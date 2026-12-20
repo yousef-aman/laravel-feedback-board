@@ -77,6 +77,9 @@ return [
         'rate_limit' => 60,      // requests a minute per key
         'max_images' => 4,       // screenshots in one get_report_images result
         'max_image_kb' => 3072,  // larger images are listed, not sent
+        // The most any key may do: 'off', 'drafts' or 'send'. Each key's own level can only be lower.
+        'outcomes' => env('FEEDBACK_BOARD_MCP_OUTCOMES', 'off'),
+        'reply_max_chars' => 2000,
     ],
 
     'notifications' => [

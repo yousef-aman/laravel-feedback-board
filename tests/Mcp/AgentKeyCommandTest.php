@@ -70,3 +70,43 @@ it('refuses an empty name and one over 60 characters', function (string $name) {
 
     expect(FeedbackAgentKey::query()->count())->toBe(0);
 })->with(['empty' => '', 'too long' => str_repeat('a', 61)]);
+
+it('stores the level asked for, up to the ceiling', function () {
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    $dev = $this->developer();
+
+    expect(Artisan::call('feedback-board:agent-key', ['user' => $dev->getKey(), '--level' => 'drafts']))->toBe(0)
+        ->and(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('drafts');
+});
+
+it('stores notes when no level is given', function () {
+    $dev = $this->developer();
+    Artisan::call('feedback-board:agent-key', ['user' => $dev->getKey()]);
+
+    expect(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('notes');
+});
+
+it('refuses a level above the ceiling', function () {
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    $dev = $this->developer();
+
+    $this->artisan('feedback-board:agent-key', ['user' => $dev->getKey(), '--level' => 'send'])
+        ->expectsOutputToContain('ceiling (drafts)')
+        ->assertExitCode(1);
+
+    expect(FeedbackAgentKey::query()->count())->toBe(0);
+});
+
+it('refuses a level above an off ceiling', function () {
+    $dev = $this->developer();
+
+    $this->artisan('feedback-board:agent-key', ['user' => $dev->getKey(), '--level' => 'drafts'])->assertExitCode(1);
+});
+
+it('refuses an unknown level', function () {
+    $dev = $this->developer();
+
+    $this->artisan('feedback-board:agent-key', ['user' => $dev->getKey(), '--level' => 'x'])
+        ->expectsOutputToContain('The level must be notes, drafts or send.')
+        ->assertExitCode(1);
+});

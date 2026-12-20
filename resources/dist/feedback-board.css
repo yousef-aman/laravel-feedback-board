@@ -2742,3 +2742,10 @@
     justify-content: space-between;
     gap: 0.5rem;
 }
+
+.fb-agents__level {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+}

@@ -243,6 +243,13 @@ return [
         'copy' => 'انسخ',
         'copied' => 'نُسخ',
         'close' => 'إغلاق',
+        'level' => 'ماذا يستطيع هذا المفتاح',
+        'level_notes' => 'ملاحظات',
+        'level_notes_hint' => 'يقرأ البلاغات ويكتب ملاحظات داخلية ويربط pull request.',
+        'level_drafts' => 'مسودات',
+        'level_drafts_hint' => 'يجهّز أيضًا الرد الذي ينهي البلاغ، ويرسله مطوّر من اللوحة.',
+        'level_send' => 'إرسال',
+        'level_send_hint' => 'يرسله أيضًا بعد موافقتك عليه في نافذة Claude Code.',
     ],
     'standalone' => ['back' => 'العودة إلى التطبيق'],
 ];

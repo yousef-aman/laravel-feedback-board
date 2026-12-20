@@ -165,3 +165,46 @@ it('answers a busy lock with the try again message and creates no key', function
     $lock->release();
     expect(FeedbackAgentKey::count())->toBe(0);
 });
+
+it('shows no level field while the ceiling is off and creates a notes key', function () {
+    $component = Livewire::actingAs($this->developer())->test(AgentKeys::class)
+        ->call('open')
+        ->set('name', 'laptop')
+        ->call('create')
+        ->assertHasNoErrors();
+
+    expect($component->html())->not->toContain(__('feedback-board::feedback-board.agents.level'))
+        ->and(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('notes');
+});
+
+it('offers the levels up to the ceiling and stores the one picked', function () {
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    $t = fn (string $k) => __('feedback-board::feedback-board.agents.'.$k);
+
+    $component = Livewire::actingAs($this->developer())->test(AgentKeys::class)
+        ->call('open')
+        ->assertSee($t('level_notes'))
+        ->assertSee($t('level_drafts'))
+        ->assertDontSee($t('level_send_hint'))
+        ->set('name', 'laptop')
+        ->set('level', 'drafts')
+        ->call('create')
+        ->assertHasNoErrors();
+
+    expect(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('drafts')
+        ->and($component->get('level'))->toBe('notes')
+        ->and($component->html())->toContain($t('level_drafts'));
+});
+
+it('rejects a level above the ceiling', function () {
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+
+    Livewire::actingAs($this->developer())->test(AgentKeys::class)
+        ->call('open')
+        ->set('name', 'laptop')
+        ->set('level', 'send')
+        ->call('create')
+        ->assertHasErrors('level');
+
+    expect(FeedbackAgentKey::count())->toBe(0);
+});
