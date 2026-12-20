@@ -6,6 +6,12 @@ namespace YousefAman\FeedbackBoard\Support;
 
 final class ReplyText
 {
+    private const EDGE = '.:*_~-/\\';
+
+    private const URL_TAIL = '.,:;!?)]}>"\'`*_~»”،؛؟';
+
+    private const SCHEMES = 'javascript|data|vbscript|file|tel|sms|mailto|callto|intent|whatsapp|tg|skype';
+
     public static function clean(string $text): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", $text));
@@ -23,23 +29,41 @@ final class ReplyText
             return "The reply is too long: at most {$max} characters.";
         }
 
-        if (preg_match('/[\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $text) === 1) {
+        if (preg_match('/\p{Cf}/u', $text) === 1) {
             return 'The reply must be plain text without direction control characters.';
         }
 
-        return self::hasOutsideLink($text)
+        return self::hasOutsideLink(self::normalise($text))
             ? 'The reply must not contain links or addresses outside this app.'
             : null;
     }
 
+    private static function normalise(string $text): string
+    {
+        if (class_exists(\Normalizer::class)) {
+            $text = \Normalizer::normalize($text, \Normalizer::FORM_KC) ?: $text;
+        }
+
+        return strtr($text, ["\u{3002}" => '.', "\u{FF0E}" => '.', "\u{FF61}" => '.', "\u{06D4}" => '.', "\u{FF1A}" => ':']);
+    }
+
     private static function hasOutsideLink(string $text): bool
     {
-        $pieces = preg_split('/[\s\[\]()<>{}"\'`|,;!?،؛؟«»“”]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+            if (preg_match_all('/[a-z][a-z0-9+.\-]*:\/\/\S*/iu', $token, $urls) > 0) {
+                foreach ($urls[0] as $url) {
+                    if (! self::isAppUrl(rtrim($url, self::URL_TAIL))) {
+                        return true;
+                    }
+                }
+                $token = str_replace($urls[0], ' ', $token);
+            }
 
-        foreach ($pieces as $piece) {
-            $piece = trim($piece, '.:*_~-/\\');
-            if ($piece !== '' && self::pieceIsOutside($piece)) {
-                return true;
+            $pieces = preg_split('/[\s\[\]()<>{}"\'`|,;!?،؛؟«»“”]+/u', $token, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            foreach ($pieces as $piece) {
+                if (self::pieceIsOutside($piece)) {
+                    return true;
+                }
             }
         }
 
@@ -48,13 +72,13 @@ final class ReplyText
 
     private static function pieceIsOutside(string $piece): bool
     {
-        if (preg_match('/[a-z][a-z0-9+.\-]*:\/\/.*/i', $piece, $url) === 1) {
-            return ! self::isAppUrl($url[0]);
+        if (preg_match('/(?:^|[^\p{L}\p{N}])(?:'.self::SCHEMES.'):\S/iu', $piece) === 1) {
+            return true;
         }
 
         // "Note:evil.com" must not hide an address behind a colon.
         foreach (explode(':', $piece) as $part) {
-            if (self::looksLikeAddress($part)) {
+            if (self::looksLikeAddress(trim($part, self::EDGE))) {
                 return true;
             }
         }
@@ -64,11 +88,12 @@ final class ReplyText
 
     private static function looksLikeAddress(string $part): bool
     {
-        $part = trim($part, '.:*_~-/\\');
+        $label = '[\p{L}\p{N}\p{M}\-]+';
 
         return str_starts_with(strtolower($part), 'www.')
             || preg_match('/@[\p{L}\p{N}\-]+\.[\p{L}\p{N}]/u', $part) === 1
-            || preg_match('/^[\p{L}\p{N}\-]+(\.[\p{L}\p{N}\-]+)*\.([a-z]{2,}|[A-Z]{2,})(\/.*)?$/u', $part) === 1;
+            || preg_match('/^\d{1,3}(\.\d{1,3}){3}(\/.*)?$/', $part) === 1
+            || preg_match('/^'.$label.'(\.'.$label.')*\.([\p{L}\p{M}]{2,}|xn--[a-z0-9\-]+)(\/.*)?$/iu', $part) === 1;
     }
 
     private static function isAppUrl(string $url): bool
