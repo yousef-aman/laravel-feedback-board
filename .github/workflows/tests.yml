@@ -96,9 +96,10 @@ jobs:
           composer require "yousefaman/laravel-feedback-board:@dev" --no-interaction
           test ! -L vendor/yousefaman/laravel-feedback-board
           test ! -e vendor/yousefaman/laravel-feedback-board/package.json
+      # The kit tracks no package-lock.json, so there is no lock for npm ci and packages resolve fresh each run.
       - working-directory: kit
         run: |
-          npm ci
+          npm install
           npm install ./vendor/yousefaman/laravel-feedback-board/ui
       - working-directory: kit
         run: node ../package/tests/ui/starter-kit/add-button.mjs resources/js/layouts/app/app-sidebar-layout.tsx

@@ -101,7 +101,7 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 3. Render the button in your authenticated layout:
 
 ```tsx
-// the authenticated layout
+// your authenticated layout, for example resources/js/layouts/app/app-sidebar-layout.tsx in the React starter kit
 import { ReportButton } from '@yousefaman/feedback-board-ui/inertia'
 
 <ReportButton />
@@ -110,7 +110,7 @@ import { ReportButton } from '@yousefaman/feedback-board-ui/inertia'
 Notes:
 
 - `vendor/` must exist when your assets are built. Run `composer install` before `npm run build`, in CI and in deploys too.
-- Instead of `npm install`, you can use an alias. In `vite.config.ts`, import `path` and add this line to `resolve.alias`, and in `tsconfig.json`, add this entry to `compilerOptions.paths`:
+- Instead of `npm install`, you can use an alias. In `vite.config.ts`, import `path` and add this line under `resolve.alias`, creating `resolve` if your config has none. In `tsconfig.json`, add this entry to `compilerOptions.paths`:
 
   ```ts
   import path from 'node:path';
