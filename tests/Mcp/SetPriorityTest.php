@@ -65,3 +65,11 @@ it('is offered to a drafts key', function () {
     $this->keyFor($dev = $this->developer(), 'drafts');
     FeedbackBoardServer::actingAs($dev)->tools()->assertRegistered(SetReportPriority::class);
 });
+
+it('describes priority in its schema as the four values or null, and requires both arguments', function () {
+    $schema = (new SetReportPriority)->toArray()['inputSchema'];
+
+    expect($schema['properties']['priority']['enum'])->toBe(['low', 'medium', 'high', 'urgent', null])
+        ->and($schema['properties']['priority']['type'])->toContain('null')
+        ->and($schema['required'])->toContain('id', 'priority');
+});

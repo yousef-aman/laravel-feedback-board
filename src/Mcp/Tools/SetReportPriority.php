@@ -30,7 +30,7 @@ final class SetReportPriority extends AgentTool
     {
         return [
             'id' => $schema->integer()->min(1)->required()->description('The report id.'),
-            'priority' => $schema->string()->enum(array_column(FeedbackPriority::cases(), 'value'))->nullable()->required()->description('One of low, medium, high, urgent, or null to clear the priority. Always pass this argument.'),
+            'priority' => $schema->string()->enum([...array_column(FeedbackPriority::cases(), 'value'), null])->nullable()->required()->description('One of low, medium, high, urgent, or null to clear the priority. Always pass this argument.'),
         ];
     }
 
