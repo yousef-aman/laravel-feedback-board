@@ -14,13 +14,14 @@ A self-hosted, embeddable feedback widget for Laravel applications. Clients subm
 
 ## Positioning
 
-Feedback Board is self-hosted by design. Reports are captured inside the authenticated client's session (no third-party script, no external SaaS), stored in your own database, and processed through your own notification and AI pipelines. You own the data, the hosting, and the runner. Optional destination drivers (webhook, Slack, GitHub Issues), AI triage and an AI runner contract plug into the same pipeline. All of them are off until you enable them, and each one you enable sends data to the service it names (AI triage sends only a report's title and description to the model provider you choose — see [AI Triage](#ai-triage-level-a)). A multi-tenant developer hub is planned — see the [Roadmap](#roadmap).
+Feedback Board is self-hosted by design. Reports are captured inside the authenticated client's session (no third-party script, no external SaaS), stored in your own database, and processed through your own notification and AI pipelines. You own the data, the hosting, and the runner. Optional destination drivers (webhook, Slack, GitHub Issues), AI triage and an AI runner contract plug into the same pipeline. All of them are off until you enable them, and each one you enable sends data to the service it names (AI triage sends only a report's title and description to the model provider you choose — see [AI Triage](#ai-triage-level-a)). Receiving signed reports from another system is planned — see the [Roadmap](#roadmap).
 
 ## Requirements
 
 - PHP 8.2+ (8.3+ for Laravel 13)
 - Laravel 12 or 13
 - Livewire 3.8.3+ or 4.3.4+
+- React 18.2 or newer and Inertia 2 or 3, only for the React button (see [Inertia + React apps](#inertia--react-apps)); nothing changes for apps without them
 - Filament 4 or 5 (optional). Without it, "My reports" and the developer board are pages of the package itself; see [Link the pages](#5-link-the-pages)
 
 ## Installation
@@ -77,6 +78,53 @@ Add the `<x-feedback-board::launcher/>` Blade component to your authenticated la
 ```
 
 The launcher renders a floating button in the bottom corner of the page (bottom-right in left-to-right locales, bottom-left in right-to-left ones) that opens the report form in a panel sliding in from the side; reporters can add screenshots by picking, dropping or pasting them. It renders for a signed-in user who may report. A user who may not report but has earlier reports gets a "My reports" link in its place, and a guest gets nothing, so a layout that also serves a login page needs no check of its own. See [Choosing who can report](#choosing-who-can-report), and [Reporters on another guard](#reporters-on-another-guard) when reporters sign in with a guard other than the default. Its styles load automatically — there is nothing to build, publish or link (see [Styling & theming](#styling--theming)).
+
+#### Inertia + React apps
+
+The Blade launcher renders once per full page load. An Inertia app moves between pages without a full page load, so the launcher does not follow those visits. The package ships a React button for your layout instead, which knows the page the reporter is on. It sends reports through a [JSON API](docs/report-api.md).
+
+1. Link the package's UI into your app:
+
+```bash
+npm install ./vendor/yousefaman/laravel-feedback-board/ui
+```
+
+2. Share the config as an Inertia prop:
+
+```php
+// app/Http/Middleware/HandleInertiaRequests.php, inside share()
+'feedbackBoard' => fn () => FeedbackBoard::reportConfig(),
+```
+
+3. Render the button in your authenticated layout:
+
+```tsx
+// the authenticated layout
+import { ReportButton } from '@yousefaman/feedback-board-ui/inertia'
+
+<ReportButton />
+```
+
+Notes:
+
+- `vendor/` must exist when your assets are built. Run `composer install` before `npm run build`, in CI and in deploys too.
+- Instead of `npm install`, you can use an alias. In `vite.config.ts`, add this line to `resolve.alias`, and in `tsconfig.json`, add this entry to `compilerOptions.paths`:
+
+  ```ts
+  '@yousefaman/feedback-board-ui':
+    path.resolve(__dirname,
+      'vendor/yousefaman/laravel-feedback-board/ui'),
+  ```
+
+  ```json
+  "@yousefaman/feedback-board-ui/*": [
+    "./vendor/yousefaman/laravel-feedback-board/ui/*"
+  ]
+  ```
+- If the package is installed as a symlink (for example with a Composer `path` repository), add `resolve.dedupe: ['react', 'react-dom', '@inertiajs/react']` to your Vite config, so the button and your app use one copy of React.
+- If the button does not show, check the `share` line, and that the prop is named `feedbackBoard`. The prop is `null` for a user who may not report and has no reports, and then nothing is rendered.
+
+The button needs no stylesheet from you: it loads the package's own. The API behind it is described in [`docs/report-api.md`](docs/report-api.md).
 
 ### 2. Tell the package who your developers are
 
@@ -344,6 +392,10 @@ Each new report records where it came from, so a developer (or a coding agent) c
 Only developers see it, in the card dialog. It travels in the runner task, in a `context` key. It never reaches reporters, AI triage, the webhook, Slack, GitHub issues or e-mail.
 
 The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it. If a proxy serves your app under a path prefix that it strips (for example, `/billing/orders` reaches Laravel as `/orders`), configure Laravel's trusted proxies so the prefix is read from the `X-Forwarded-Prefix` header; otherwise the page may be matched to no route, or the wrong one.
+
+The React button does not depend on the `Referer` header: it sends the Inertia page's own URL, so a `Referrer-Policy` does not affect its reports.
+
+Reports sent from the React button also record the Inertia page file (`page.inertia`, see [`docs/report-context.md`](docs/report-context.md#inertia-pages)).
 
 Set `FEEDBACK_BOARD_CONTEXT=false` to turn the whole context off, error capture included.
 
@@ -681,9 +733,9 @@ Reference implementations:
 
 Shipped in 1.0: destination drivers (signed webhook, Slack, GitHub Issues), in-app AI triage (Level A) and the AI runner contract (Level B/C).
 
-Planned for 1.1:
+Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps.
 
-- **Multi-tenant developer hub** — one dashboard that aggregates reports from several client applications.
+Planned: receiving signed reports from another system, and Filament Neo support once Neo reaches beta.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
 

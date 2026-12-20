@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A React report button for Inertia apps.** The Blade launcher renders once per full page load, so an Inertia app gets a React button instead. Link the package's `ui/` folder with `npm install ./vendor/yousefaman/laravel-feedback-board/ui`, share `FeedbackBoard::reportConfig()` as the Inertia prop `feedbackBoard`, and render `<ReportButton />` from `@yousefaman/feedback-board-ui/inertia` in your layout. It needs React 18.2 or newer and Inertia 2 or 3. The steps are in the README, under "Inertia + React apps".
+- **Report API.** Two JSON routes under `{route_prefix}/api/v1` create a report and add files to it, with the same checks and storage as the report form. The URL the config document gives for creating a report carries a signed guard and locale, so a report is filed as the right user and in the right language. The contract is described in `docs/report-api.md`. New config key: `api.rate_limit`.
+- **`page.inertia` in the report context.** A report sent from an Inertia page records the page's component name and its file, when that file exists in the project. The stored shape is described in `docs/report-context.md`.
+
+### Upgrading
+
+- Nothing is required.
+- An agent connected over MCP now sees `context.page.inertia` and one new user-written field, `context.page.inertia.component`.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
