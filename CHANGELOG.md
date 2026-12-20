@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-20
+
 ### Added
 
 - **A React report button for Inertia apps.** The Blade launcher renders once per full page load, so an Inertia app gets a React button instead. Link the package's `ui/` folder with `npm install ./vendor/yousefaman/laravel-feedback-board/ui`, share `FeedbackBoard::reportConfig()` as the Inertia prop `feedbackBoard`, and render `<ReportButton />` from `@yousefaman/feedback-board-ui/inertia` in your layout. It needs React 18.2 or newer and Inertia 2 or 3. The steps are in the README, under "Inertia + React apps".
@@ -102,7 +104,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.0...v1.0.1
