@@ -1,0 +1,19 @@
+{
+    "name": "@yousefaman/feedback-board-ui",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "files": ["core", "react", "inertia"],
+    "exports": {
+        "./core": "./core/index.ts",
+        "./react": "./react/index.ts",
+        "./inertia": "./inertia/index.tsx"
+    },
+    "peerDependencies": {
+        "@inertiajs/react": "^2.0.0 || ^3.0.0",
+        "react": "^18.2.0 || ^19.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@inertiajs/react": { "optional": true }
+    }
+}

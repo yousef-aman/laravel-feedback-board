@@ -29,16 +29,16 @@ function archivedFiles(): array
 
 it('ships every tracked file the package needs at runtime', function () {
     $runtime = packagingGit(['git', 'ls-tree', '-r', '--name-only', 'HEAD', '--',
-        'src', 'config', 'database', 'resources', 'routes', 'docs/runner-contract.md', 'docs/examples',
+        'src', 'config', 'database', 'resources', 'routes', 'ui', 'docs/runner-contract.md', 'docs/examples',
         'composer.json', 'LICENSE', 'README.md', 'CHANGELOG.md',
     ]);
 
-    expect($runtime)->toContain('resources/dist/feedback-board.css', 'docs/runner-contract.md', 'resources/boost/guidelines/core.blade.php', 'resources/boost/skills/feedback-board-reports/SKILL.md')
+    expect($runtime)->toContain('resources/dist/feedback-board.css', 'docs/runner-contract.md', 'resources/boost/guidelines/core.blade.php', 'resources/boost/skills/feedback-board-reports/SKILL.md', 'ui/package.json', 'ui/core/index.ts')
         ->and(array_values(array_diff($runtime, archivedFiles())))->toBe([]);
 });
 
 it('keeps development-only files out of the dist archive', function () {
-    $leaked = preg_grep('#^(tests/|\.github/|phpunit\.xml\.dist$|\.gitignore$|\.gitattributes$)#', archivedFiles());
+    $leaked = preg_grep('#^(tests/|\.github/|phpunit\.xml\.dist$|package\.json$|package-lock\.json$|tsconfig\.json$|vitest\.config\.ts$|\.gitignore$|\.gitattributes$)#', archivedFiles());
 
     expect(array_values($leaked))->toBe([]);
 });
