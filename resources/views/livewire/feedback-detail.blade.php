@@ -305,6 +305,8 @@
                 @endif
             </form>
 
+            @include('feedback-board::partials.prepared-reply')
+
             <div class="fb-feed">
                 @forelse ($feed as $entry)
                     @if ($entry['kind'] === 'comment')
@@ -319,6 +321,9 @@
                                     <span @class(['fb-role', 'fb-role--team fb-tint' => $comment->author_role !== \YousefAman\FeedbackBoard\Enums\AuthorRole::Reporter])>{{ $comment->author_role->label() }}</span>
                                     @if ($comment->created_at)
                                         <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ $comment->created_at->diffForHumans() }}</time>
+                                    @endif
+                                    @if (($sent = $sentReplies->get($comment->id)) !== null)
+                                        <span class="fb-muted">{{ __('feedback-board::feedback-board.outcomes.written_by', ['name' => \YousefAman\FeedbackBoard\Support\Person::name($sent->preparedBy, $sent->prepared_by_id), 'key' => $sent->agent_key_name]) }}</span>
                                     @endif
                                     @if ($comment->is_internal)
                                         <span class="fb-lock-tag"><x-feedback-board::icon name="lock-closed" />{{ __('feedback-board::feedback-board.detail.internal_tag') }}</span>

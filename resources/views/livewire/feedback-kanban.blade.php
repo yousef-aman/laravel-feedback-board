@@ -62,6 +62,9 @@
                                         <span class="fb-badge fb-badge--{{ $item->priority->color() }} fb-card__prio">{{ $item->priority->label() }}</span>
                                     @endif
                                     <span class="fb-card__type"><x-feedback-board::icon :name="$item->type->icon()" />{{ $item->type->label() }}</span>
+                                    @if ($item->has_prepared_reply ?? false)
+                                        <span class="fb-badge fb-badge--info fb-card__prio">{{ __('feedback-board::feedback-board.outcomes.ready') }}</span>
+                                    @endif
                                 </div>
                                 <p class="fb-card__title" dir="auto">{{ $item->title }}</p>
                                 <div class="fb-card__foot">

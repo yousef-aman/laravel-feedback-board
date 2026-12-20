@@ -13,6 +13,7 @@ use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
@@ -115,6 +116,7 @@ class FeedbackKanban extends Component
                 'comments as internal_count' => fn (Builder $comments) => $comments->where('is_internal', true),
                 'attachments',
             ])
+            ->when(AgentAccess::outcomesOn(), fn (Builder $query) => $query->withExists(['preparedReplies as has_prepared_reply' => fn (Builder $replies) => $replies->active()]))
             ->latest()
             ->orderByDesc('id');
 

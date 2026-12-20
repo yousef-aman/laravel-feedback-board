@@ -278,3 +278,49 @@ it('ignores a link to a card that does not exist or is not a number', function (
         ->assertSet('report', null)
         ->assertDontSeeLivewire('feedback-board::feedback-detail');
 })->with(['missing' => '999', 'text' => 'abc', 'zero' => '0', 'negative' => '-1']);
+
+it('shows a chip on a card with an active prepared reply', function () {
+    onCeiling('drafts');
+    prepare($with = openReport(), 'Fixed.');
+
+    $board = Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class);
+
+    $board->assertSee('Reply ready');
+    expect(substr_count($board->html(), 'Reply ready'))->toBe(1);
+});
+
+it('keeps the board query count the same for one and for five cards with a prepared reply', function () {
+    onCeiling('drafts');
+    $dev = outcomeDeveloper('me@x.com');
+    $key = draftsKey($dev);
+
+    $queries = function () use ($dev): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        Livewire::actingAs($dev)->test(FeedbackKanban::class)->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    Livewire::actingAs($dev)->test(FeedbackKanban::class); // writes the baseline
+    prepare(openReport(), 'One.', $key);
+    $one = $queries();
+    foreach (range(1, 4) as $i) {
+        $item = FeedbackItem::factory()->create();
+        prepare($item, 'More '.$i, $key);
+    }
+
+    expect($queries())->toBe($one);
+});
+
+it('shows no chip and makes no extra query with the ceiling off', function () {
+    onCeiling('off');
+    openReport();
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class)->assertDontSee('Reply ready');
+
+    expect(collect(DB::getQueryLog())->pluck('query')->filter(fn ($q) => str_contains($q, 'feedback_prepared_replies')))->toBeEmpty();
+});
