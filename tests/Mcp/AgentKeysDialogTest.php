@@ -166,6 +166,13 @@ it('answers a busy lock with the try again message and creates no key', function
     expect(FeedbackAgentKey::count())->toBe(0);
 });
 
+function agentKeyRows(string $html): string
+{
+    preg_match_all('/<li[^>]*fb-agents__key.*?<\/li>/s', $html, $m);
+
+    return implode("\n", $m[0]);
+}
+
 it('shows no level field while the ceiling is off and creates a notes key', function () {
     $component = Livewire::actingAs($this->developer())->test(AgentKeys::class)
         ->call('open')
@@ -174,7 +181,8 @@ it('shows no level field while the ceiling is off and creates a notes key', func
         ->assertHasNoErrors();
 
     expect($component->html())->not->toContain(__('feedback-board::feedback-board.agents.level'))
-        ->and(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('notes');
+        ->and(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('notes')
+        ->and(agentKeyRows($component->html()))->not->toContain(__('feedback-board::feedback-board.agents.level_notes'));
 });
 
 it('offers the levels up to the ceiling and stores the one picked', function () {
@@ -193,7 +201,7 @@ it('offers the levels up to the ceiling and stores the one picked', function () 
 
     expect(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('drafts')
         ->and($component->get('level'))->toBe('notes')
-        ->and($component->html())->toContain($t('level_drafts'));
+        ->and(agentKeyRows($component->html()))->toContain($t('level_drafts'));
 });
 
 it('rejects a level above the ceiling', function () {
