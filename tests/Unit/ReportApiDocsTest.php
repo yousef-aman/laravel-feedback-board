@@ -30,6 +30,15 @@ it('shows the three set-up steps in the README', function () {
     }
 });
 
+it('gives the README snippets of the React button the imports they need', function () {
+    $readme = file_get_contents(__DIR__.'/../../README.md');
+    $start = strpos($readme, '#### Inertia + React apps');
+    $section = substr($readme, $start, strpos($readme, '### 2. Tell the package', $start) - $start);
+
+    expect($section)->toContain("use YousefAman\\FeedbackBoard\\Facades\\FeedbackBoard;\n\n'feedbackBoard' => fn () => FeedbackBoard::reportConfig(),")
+        ->and($section)->toContain("import path from 'node:path';");
+});
+
 it('no longer promises the hub', function () {
     $readme = file_get_contents(__DIR__.'/../../README.md');
 

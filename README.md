@@ -92,7 +92,9 @@ npm install ./vendor/yousefaman/laravel-feedback-board/ui
 2. Share the config as an Inertia prop:
 
 ```php
-// app/Http/Middleware/HandleInertiaRequests.php, inside share()
+// app/Http/Middleware/HandleInertiaRequests.php: the import at the top, the line inside share()
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
 'feedbackBoard' => fn () => FeedbackBoard::reportConfig(),
 ```
 
@@ -108,9 +110,11 @@ import { ReportButton } from '@yousefaman/feedback-board-ui/inertia'
 Notes:
 
 - `vendor/` must exist when your assets are built. Run `composer install` before `npm run build`, in CI and in deploys too.
-- Instead of `npm install`, you can use an alias. In `vite.config.ts`, add this line to `resolve.alias`, and in `tsconfig.json`, add this entry to `compilerOptions.paths`:
+- Instead of `npm install`, you can use an alias. In `vite.config.ts`, import `path` and add this line to `resolve.alias`, and in `tsconfig.json`, add this entry to `compilerOptions.paths`:
 
   ```ts
+  import path from 'node:path';
+
   '@yousefaman/feedback-board-ui':
     path.resolve(__dirname,
       'vendor/yousefaman/laravel-feedback-board/ui'),
