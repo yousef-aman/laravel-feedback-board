@@ -140,6 +140,28 @@ describe('ReportPanel', () => {
         expect(send).toHaveBeenCalledTimes(1)
     })
 
+    it('creates one report when a submit lands before the sent state renders', async () => {
+        holdStates()
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        await fillTitle(user, dialog)
+        await user.click(sendButton(dialog))
+        const form = dialog.querySelector('form')
+        if (form === null) throw new Error('No form.')
+
+        emit({ step: 'sent', report: createdReport(), failed: [] })
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+        await act(async () => {})
+
+        expect(send).toHaveBeenCalledTimes(1)
+        expect(within(dialog).getByRole('status')).toBeDefined()
+
+        await user.click(within(dialog).getByRole('button', { name: 'New report' }))
+        await fillTitle(user, dialog, 'Another one')
+        await user.click(sendButton(dialog))
+        expect(send).toHaveBeenCalledTimes(2)
+    })
+
     it('cannot be closed while sending', async () => {
         holdStates({ step: 'sending' })
         const user = userEvent.setup()
@@ -247,6 +269,9 @@ describe('ReportPanel', () => {
         expect(title.value).toBe('Save does nothing')
         expect(listedNames()).toEqual(['a.png'])
         expect(sendButton(dialog).disabled).toBe(false)
+
+        await user.click(sendButton(dialog))
+        expect(send).toHaveBeenCalledTimes(2)
     })
 
     it.each([

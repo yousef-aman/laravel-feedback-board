@@ -124,6 +124,20 @@ describe('ReportButton', () => {
         expect(document.documentElement.style.overflow).toBe('')
     })
 
+    it('returns focus to the launcher when clicking it did not focus it', async () => {
+        const user = userEvent.setup()
+        render(<ReportButton config={formConfig()} />)
+        fireEvent.load(stylesheetLink())
+        // Safari and Firefox on macOS do not focus a clicked button; fireEvent.click does not either.
+        expect(document.activeElement).toBe(document.body)
+        fireEvent.click(launcher())
+        expect(screen.getByRole('dialog')).toBeDefined()
+
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('dialog')).toBeNull()
+        expect(document.activeElement).toBe(launcher())
+    })
+
     it('closes on the backdrop and on Cancel, and keeps the draft', async () => {
         const user = userEvent.setup()
         const dialog = await openForm(user)
@@ -161,5 +175,9 @@ describe('ReportButton', () => {
 
         expect(screen.queryByText('We received your report')).toBeNull()
         expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' }).value).toBe('')
+
+        await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Another one')
+        await user.click(screen.getByRole('button', { name: 'Send report' }))
+        expect(send).toHaveBeenCalledTimes(2)
     })
 })

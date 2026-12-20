@@ -43,8 +43,11 @@ function ReportsLink({ config }: { config: ReportsConfig }): ReactElement | null
 function FormLauncher({ config, page }: { config: FormConfig; page: Page }): ReactElement | null {
     const ready = useStylesheet(config.urls.stylesheet)
     const uid = useId()
+    const launcher = useRef<HTMLButtonElement>(null)
     const panel = useRef<HTMLDivElement>(null)
     const sending = useRef(false)
+    // Unlike `sending`, held after 'sent' until a fresh form shows, so a submit queued before that render cannot resend the old draft.
+    const sendLock = useRef(false)
     const nextFileId = useRef(0)
     const [open, setOpen] = useState(false)
     const [context, setContext] = useState<ReportInput['page']>({ url: '' })
@@ -56,10 +59,15 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
     const close = useCallback(() => {
         if (!sending.current) setOpen(false)
     }, [])
-    useDialog(open, close, panel)
+    useDialog(open, close, panel, launcher)
+
+    function startOver(): void {
+        sendLock.current = false
+        setSendState(null)
+    }
 
     function show(): void {
-        if (sendState?.step === 'sent') setSendState(null)
+        if (sendState?.step === 'sent') startOver()
         setContext(pageContext(page))
         setOpen(true)
     }
@@ -96,12 +104,14 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
     }
 
     function submit(): void {
-        if (sending.current) return
+        if (sendLock.current) return
+        sendLock.current = true
         sending.current = true
 
         const input: ReportInput = { type: draft.type, title: draft.title, description: draft.description, page: context }
         void sendReport(config, input, draft.files.map((entry) => entry.file), (next) => {
             if (next.step === 'sent' || next.step === 'failed') sending.current = false
+            if (next.step === 'failed') sendLock.current = false
             if (next.step === 'sent') {
                 setDraft(emptyDraft(config))
                 setNotices([])
@@ -114,7 +124,7 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
 
     return (
         <div className="fb-scope" data-fb-theme={config.theme} dir={config.dir}>
-            <button type="button" className="fb-launcher" onClick={show} aria-haspopup="dialog" aria-expanded={open}>
+            <button ref={launcher} type="button" className="fb-launcher" onClick={show} aria-haspopup="dialog" aria-expanded={open}>
                 <Icon name="chat-bubble-oval-left-ellipsis" className="fb-launcher__icon" />
                 <span className="fb-launcher__label">{config.strings.launcher}</span>
             </button>
@@ -134,7 +144,7 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
                             onRemove={removeFile}
                             onSubmit={submit}
                             onClose={close}
-                            onNew={() => setSendState(null)}
+                            onNew={startOver}
                         />
                     </div>
                 </div>
