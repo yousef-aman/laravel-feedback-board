@@ -12,9 +12,9 @@ use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 
 class ReplyToFeedback
 {
-    public function handle(FeedbackItem $item, string $body, ?Model $author, AuthorRole $role, bool $isInternal = false): FeedbackComment
+    public function handle(FeedbackItem $item, string $body, ?Model $author, AuthorRole $role, bool $isInternal = false, bool $notifyReporter = true): FeedbackComment
     {
-        return DB::transaction(function () use ($item, $body, $author, $role, $isInternal) {
+        return DB::transaction(function () use ($item, $body, $author, $role, $isInternal, $notifyReporter) {
             $comment = $item->comments()->create([
                 'author_type' => $author?->getMorphClass(),
                 'author_id' => $author?->getKey(),
@@ -35,7 +35,7 @@ class ReplyToFeedback
                 'properties' => ['is_internal' => $isInternal],
             ]);
 
-            FeedbackReplied::dispatch($comment);
+            FeedbackReplied::dispatch($comment, $notifyReporter);
 
             return $comment;
         });

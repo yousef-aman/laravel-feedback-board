@@ -7,14 +7,14 @@ namespace YousefAman\FeedbackBoard\Notifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
-use YousefAman\FeedbackBoard\Support\MailLayout;
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
 
 class FeedbackResolvedNotification extends Notification
 {
     use Queueable;
 
-    public function __construct(public FeedbackItem $item) {}
+    public function __construct(public FeedbackItem $item, public ?FeedbackComment $reply = null) {}
 
     public function via(object $notifiable): array
     {
@@ -27,9 +27,18 @@ class FeedbackResolvedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::message($this->item, 'reporter', $notifiable)
+        $mail = MailLayout::message($this->item, 'reporter', $notifiable)
             ->subject(__('feedback-board::feedback-board.mail.resolved_subject', ['title' => $this->item->title]))
             ->line(__('feedback-board::feedback-board.mail.resolved_line'));
+
+        return $this->reply === null ? $mail : $mail->line($this->replyLine($this->reply));
+    }
+
+    private function replyLine(FeedbackComment $reply): string
+    {
+        $body = trim((string) $reply->body);
+
+        return $body !== '' ? MailText::line($body) : __('feedback-board::feedback-board.mail.reply_images');
     }
 
     public function toArray(object $notifiable): array
@@ -38,7 +47,7 @@ class FeedbackResolvedNotification extends Notification
             __('feedback-board::feedback-board.mail.resolved_subject', ['title' => e($this->item->title)]),
             $this->item,
             'reporter',
-            ['feedback_item_id' => $this->item->id, 'kind' => 'resolved'],
+            ['feedback_item_id' => $this->item->id, 'kind' => 'resolved'] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id]),
             $notifiable,
         );
     }

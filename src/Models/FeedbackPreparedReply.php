@@ -72,7 +72,7 @@ class FeedbackPreparedReply extends Model
         return $count;
     }
 
-    private function resetToDraft(): void
+    public function resetToDraft(): void
     {
         $this->forceFill([
             'state' => PreparedReplyState::Draft,

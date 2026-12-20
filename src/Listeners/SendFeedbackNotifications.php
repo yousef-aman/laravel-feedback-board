@@ -41,6 +41,10 @@ class SendFeedbackNotifications
             return;
         }
 
+        if (! $event->notifyReporter) {
+            return;
+        }
+
         $this->sendAfterCommit(fn () => $comment->item->reporter?->notify(new FeedbackRepliedNotification($comment)));
     }
 
@@ -51,9 +55,9 @@ class SendFeedbackNotifications
     public function onStatusChanged(FeedbackStatusChanged $event): void
     {
         $notification = match (true) {
-            $event->to === FeedbackStatus::Resolved => new FeedbackResolvedNotification($event->item),
+            $event->to === FeedbackStatus::Resolved => new FeedbackResolvedNotification($event->item, $event->reply),
             in_array($event->to, [FeedbackStatus::Closed, FeedbackStatus::Declined], true) && $event->from->isOpen()
-                => new FeedbackClosedNotification($event->item, $event->to),
+                => new FeedbackClosedNotification($event->item, $event->to, $event->reply),
             default => null,
         };
 
