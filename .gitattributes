@@ -3,8 +3,12 @@
 /.gitattributes     export-ignore
 /.github            export-ignore
 /.gitignore         export-ignore
+/package-lock.json  export-ignore
+/package.json       export-ignore
 /phpunit.xml.dist   export-ignore
 /tests              export-ignore
+/tsconfig.json      export-ignore
+/vitest.config.ts   export-ignore
 
 # Shell scripts keep LF endings: the reference workflow pins post-back.sh by its SHA-256.
 *.sh text eol=lf

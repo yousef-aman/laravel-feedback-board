@@ -16,7 +16,7 @@ final class ReportContext
     private bool $reported = false;
 
     /** @return array<string, mixed>|null */
-    public function collect(?string $url, ?Model $user, Request $current): ?array
+    public function collect(?string $url, ?Model $user, Request $current, ?string $inertiaComponent = null): ?array
     {
         $this->reported = false;
 
@@ -33,6 +33,16 @@ final class ReportContext
         $context = ['v' => 1];
 
         $this->part($context, 'page', fn () => app(PageResolver::class)->resolve($url, $current));
+
+        if ($inertiaComponent !== null) {
+            $found = [];
+            $this->part($found, 'inertia', fn () => app(InertiaPage::class)->resolve($inertiaComponent));
+
+            if (isset($found['inertia'])) {
+                $context['page'] = [...($context['page'] ?? []), 'inertia' => $found['inertia']];
+            }
+        }
+
         $this->part($context, 'app', fn () => app(AppInfo::class)->collect());
 
         if ($user !== null) {

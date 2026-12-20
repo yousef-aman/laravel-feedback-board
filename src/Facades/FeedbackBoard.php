@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool isDeveloper(\Illuminate\Contracts\Auth\Authenticatable|null $user)
  * @method static bool canReport(\Illuminate\Contracts\Auth\Authenticatable|null $user)
  * @method static \Illuminate\Contracts\Auth\Authenticatable|null user()
+ * @method static array|null reportConfig()
  *
  * @see \YousefAman\FeedbackBoard\FeedbackBoard
  */

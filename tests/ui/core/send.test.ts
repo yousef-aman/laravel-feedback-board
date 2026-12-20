@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createReport, ReportApiError, uploadFile } from '../../../ui/core/client'
+import { sendReport } from '../../../ui/core/send'
+import type { SendState } from '../../../ui/core/send'
+import type { CreatedReport, FormConfig, ReportInput } from '../../../ui/core/types'
+
+vi.mock('../../../ui/core/client', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../ui/core/client')>()),
+    createReport: vi.fn(),
+    uploadFile: vi.fn(),
+}))
+
+const config = { urls: { reports: 'http://localhost/reports?sig=1' } } as FormConfig
+const input: ReportInput = { type: 'bug', title: 'T', description: 'D', page: { url: 'http://localhost/' } }
+const report: CreatedReport = { id: 7, url: 'http://localhost/r/7', attachments: { url: 'http://localhost/up?sig=2', max_files: 10, open_until: '2026-12-20T05:00:00+00:00' } }
+
+const create = vi.mocked(createReport)
+const upload = vi.mocked(uploadFile)
+const png = (name: string) => new File(['x'], name, { type: 'image/png' })
+
+function run(files: File[]): { states: SendState[]; done: Promise<void> } {
+    const states: SendState[] = []
+    return { states, done: sendReport(config, input, files, (state) => states.push(state)) }
+}
+
+beforeEach(() => {
+    vi.resetAllMocks()
+    create.mockResolvedValue(report)
+    upload.mockResolvedValue(undefined)
+})
+
+describe('sendReport', () => {
+    it('goes through sending and sent with no files', async () => {
+        const { states, done } = run([])
+        await done
+
+        expect(states).toEqual([{ step: 'sending' }, { step: 'sent', report, failed: [] }])
+        expect(create).toHaveBeenCalledWith(config.urls.reports, input)
+    })
+
+    it('uploads files one at a time, in order', async () => {
+        const settle: Array<() => void> = []
+        upload.mockImplementation(() => new Promise<void>((resolve) => settle.push(resolve)))
+        const { states, done } = run([png('a.png'), png('b.png')])
+
+        await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(1))
+        expect(states.at(-1)).toEqual({ step: 'uploading', current: 1, total: 2, percent: 0 })
+        settle[0]?.()
+        await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2))
+        expect(states.at(-1)).toEqual({ step: 'uploading', current: 2, total: 2, percent: 0 })
+        settle[1]?.()
+        await done
+
+        expect(upload.mock.calls.map((call) => call[1].name)).toEqual(['a.png', 'b.png'])
+        expect(states.at(-1)).toEqual({ step: 'sent', report, failed: [] })
+    })
+
+    it('reports the percent of the file being sent', async () => {
+        upload.mockImplementation((_url, _file, onProgress) => {
+            onProgress(55)
+            return Promise.resolve()
+        })
+        const { states, done } = run([png('a.png')])
+        await done
+
+        expect(states).toContainEqual({ step: 'uploading', current: 1, total: 1, percent: 55 })
+    })
+
+    it('names the files that failed and still sends the rest', async () => {
+        upload.mockImplementation((_url, file) => (file.name === 'b.png' ? Promise.reject(new ReportApiError('no', 422, {})) : Promise.resolve()))
+        const { states, done } = run([png('a.png'), png('b.png'), png('c.png')])
+        await done
+
+        expect(upload).toHaveBeenCalledTimes(3)
+        expect(states.at(-1)).toEqual({ step: 'sent', report, failed: ['b.png'] })
+    })
+
+    it('uploads to the URL the create answer gave', async () => {
+        const { done } = run([png('a.png')])
+        await done
+
+        expect(upload.mock.calls[0]?.[0]).toBe('http://localhost/up?sig=2')
+    })
+
+    it('reports a failed create with its status and errors, and uploads nothing', async () => {
+        create.mockRejectedValue(new ReportApiError('Invalid', 422, { title: ['Required'] }))
+        const { states, done } = run([png('a.png')])
+        await done
+
+        expect(states).toEqual([{ step: 'sending' }, { step: 'failed', status: 422, errors: { title: ['Required'] } }])
+        expect(upload).not.toHaveBeenCalled()
+    })
+
+    it('never rejects', async () => {
+        create.mockRejectedValue(new Error('boom'))
+        const { states, done } = run([])
+
+        await expect(done).resolves.toBeUndefined()
+        expect(states.at(-1)).toEqual({ step: 'failed', status: 0, errors: {} })
+    })
+})

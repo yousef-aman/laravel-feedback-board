@@ -58,6 +58,11 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
 
         $this->app->bind(
+            \YousefAman\FeedbackBoard\Context\InertiaPage::class,
+            fn () => new \YousefAman\FeedbackBoard\Context\InertiaPage(base_path()),
+        );
+
+        $this->app->bind(
             \YousefAman\FeedbackBoard\Context\AppInfo::class,
             fn () => new \YousefAman\FeedbackBoard\Context\AppInfo(base_path()),
         );
@@ -121,6 +126,20 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             \YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class,
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
+
+        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-attachments', function (\Illuminate\Http\Request $request) {
+            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(\YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE)
+                ->by('feedback-board-attachments:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
+        });
+
+        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-reports', function (\Illuminate\Http\Request $request) {
+            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.api.rate_limit', 10))
+                ->by('feedback-board-reports:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
+        });
 
         if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))

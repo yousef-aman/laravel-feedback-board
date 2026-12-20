@@ -20,6 +20,8 @@ use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
+use YousefAman\FeedbackBoard\Api\ReportConfig;
+use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Ui;
 use YousefAman\FeedbackBoard\Triage\TriageManager;
@@ -171,6 +173,16 @@ class FeedbackBoard
     public function user(): ?Authenticatable
     {
         return $this->resolveUser()['user'] ?? null;
+    }
+
+    /**
+     * The document an Inertia host shares as the `feedbackBoard` prop; null for a user with no access.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function reportConfig(): ?array
+    {
+        return ReportConfig::build($this);
     }
 
     /**
@@ -340,6 +352,12 @@ class FeedbackBoard
     public function candidateGuards(): array
     {
         $configured = $this->configuredGuards();
+        $pinned = request()->attributes->get(ReportPin::ATTRIBUTE);
+
+        if (is_string($pinned)) {
+            return $configured === null || in_array($pinned, $configured, true) ? [$pinned] : [];
+        }
+
         $panel = $this->currentPanel();
 
         if ($panel !== null) {

@@ -16,6 +16,7 @@ it('styles every static fb- class used in the package views', function () {
     $views = [
         ...glob(__DIR__.'/../../resources/views/*/*.blade.php'),
         ...glob(__DIR__.'/../../resources/views-filament/*/*.blade.php'),
+        ...glob(__DIR__.'/../../ui/*/*.{ts,tsx}', GLOB_BRACE),
     ];
     // Element ids and the launcher's browser event share the prefix but are not classes.
     $notClasses = ['fb-launcher-title', 'fb-drawer-title', 'fb-launcher-opened', 'fb-overlay-close', 'fb-launcher-panel', 'fb-open-report-form'];

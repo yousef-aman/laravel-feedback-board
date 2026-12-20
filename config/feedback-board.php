@@ -67,6 +67,10 @@ return [
         ],
     ],
 
+    'api' => [
+        'rate_limit' => 10, // reports a minute per user, through the report API
+    ],
+
     'mcp' => [
         // Needs `composer require laravel/mcp`. Developers create their keys on the board.
         'enabled' => env('FEEDBACK_BOARD_MCP', false),

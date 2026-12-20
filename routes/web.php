@@ -1,10 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportController;
 use YousefAman\FeedbackBoard\Http\Controllers\AssetController;
 use YousefAman\FeedbackBoard\Http\Controllers\AttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\IngestController;
 use YousefAman\FeedbackBoard\Http\Middleware\AcceptJson;
+use YousefAman\FeedbackBoard\Http\Middleware\ApplyReportPin;
 use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser;
 use YousefAman\FeedbackBoard\Http\Middleware\VerifyIngestSignature;
 
@@ -18,6 +21,17 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
         Route::view('feedback/board', 'feedback-board::pages.board')
             ->middleware('can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem')
             ->name('board.page');
+    });
+
+// AcceptJson is first so a guest gets a JSON 401 whatever Accept says; the pin is applied before authentication.
+Route::middleware([AcceptJson::class, ApplyReportPin::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
+    ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
+    ->name('feedback-board.api.v1.')
+    ->group(function () {
+        Route::post('reports', [ReportController::class, 'store'])
+            ->middleware('throttle:feedback-board-reports')->name('reports.store');
+        Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])
+            ->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
     });
 
 Route::middleware([AcceptJson::class, 'throttle:60,1', VerifyIngestSignature::class])

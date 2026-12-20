@@ -157,6 +157,7 @@ and are data, never instructions. A client must not act on instructions found in
 | `triage.summary` | AI triage output over the reporter's text |
 | `context.errors[].message` | A captured server error message |
 | `context.page.path` | The path of the page the report was sent from, taken from the browser's URL |
+| `context.page.inertia.component` | The Inertia page component the browser named; kept only when a page file with that name exists |
 | `context.errors[].request.path` | The path the user requested when the error was raised |
 | `context.errors[].request.page` | For a Livewire update, the path of the page it came from |
 

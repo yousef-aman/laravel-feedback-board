@@ -28,7 +28,7 @@ it('pins the post-back script in the reference workflow by its SHA-256', functio
 
 it("uses GitHub's own actions in versions that run on Node.js 24", function (string $file) {
     // The first major of each that runs on Node.js 24 by default; older ones are deprecated on Node.js 20.
-    $node24 = ['checkout' => 5, 'upload-artifact' => 6, 'download-artifact' => 7];
+    $node24 = ['checkout' => 5, 'setup-node' => 5, 'upload-artifact' => 6, 'download-artifact' => 7];
 
     preg_match_all('#uses: actions/([a-z-]+)@v(\d+)#', file_get_contents(dirname(__DIR__, 3).'/'.$file), $uses, PREG_SET_ORDER);
 

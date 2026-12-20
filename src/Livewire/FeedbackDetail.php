@@ -332,6 +332,7 @@ class FeedbackDetail extends Component
         $extra = [
             'route' => $route,
             'code' => is_array($handler) ? $this->codeLocation($handler) : null,
+            'frontend_file' => Arr::get($context, 'page.inertia.file'),
             'app_version' => Arr::get($context, 'app.version'),
         ];
 
