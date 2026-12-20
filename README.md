@@ -6,7 +6,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/tests.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/tests.yml)
 [![Total downloads](https://img.shields.io/packagist/dt/yousefaman/laravel-feedback-board)](https://packagist.org/packages/yousefaman/laravel-feedback-board/stats)
 [![PHP version](https://img.shields.io/packagist/dependency-v/yousefaman/laravel-feedback-board/php)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
-[![License](https://img.shields.io/packagist/l/yousefaman/laravel-feedback-board)](LICENSE)
+[![License](https://img.shields.io/packagist/l/yousefaman/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/LICENSE)
 
 A self-hosted, embeddable feedback widget for Laravel applications. Clients submit bug reports and feature requests inside their own session — your data stays on your infrastructure, processed by your own runner.
 
@@ -81,7 +81,7 @@ The launcher renders a floating button in the bottom corner of the page (bottom-
 
 #### Inertia + React apps
 
-The Blade launcher renders once per full page load. An Inertia app moves between pages without a full page load, so the launcher does not follow those visits. The package ships a React button for your layout instead, which knows the page the reporter is on. It sends reports through a [JSON API](docs/report-api.md).
+The Blade launcher renders once per full page load. An Inertia app moves between pages without a full page load, so the launcher does not follow those visits. The package ships a React button for your layout instead, which knows the page the reporter is on. It sends reports through a [JSON API](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
 
 1. Link the package's UI into your app:
 
@@ -128,7 +128,7 @@ Notes:
 - If the package is installed as a symlink (for example with a Composer `path` repository), add `resolve.dedupe: ['react', 'react-dom', '@inertiajs/react']` to your Vite config, so the button and your app use one copy of React.
 - If the button does not show, check the `share` line, and that the prop is named `feedbackBoard`. The prop is `null` for a user who may not report and has no reports, and then nothing is rendered.
 
-The button needs no stylesheet from you: it loads the package's own. The API behind it is described in [`docs/report-api.md`](docs/report-api.md).
+The button needs no stylesheet from you: it loads the package's own. The API behind it is described in [`docs/report-api.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
 
 ### 2. Tell the package who your developers are
 
@@ -450,7 +450,7 @@ FeedbackBoard::filterCapturedErrorsUsing(function (array $error): ?array {
 });
 ```
 
-The shape of the stored context, key by key, is in [`docs/report-context.md`](docs/report-context.md). An error message is free text: a runner or agent must treat it as data, never as instructions.
+The shape of the stored context, key by key, is in [`docs/report-context.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-context.md). An error message is free text: a runner or agent must treat it as data, never as instructions.
 
 ## Connect your coding agent (MCP)
 
@@ -485,7 +485,7 @@ That limit is counted in the cache. On SQLite with the `database` cache store, w
 
 **The skill.** A short skill tells the agent how to work a report. With [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` installs it with your other skills. Without Boost, copy `resources/boost/skills/feedback-board-reports/SKILL.md` from the package (`vendor/yousefaman/laravel-feedback-board/`) into `.claude/skills/feedback-board-reports/` in your app, or into the matching folder of your agent.
 
-The tools, their arguments, the limits and the user-written fields are in [`docs/mcp.md`](docs/mcp.md).
+The tools, their arguments, the limits and the user-written fields are in [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md).
 
 ## Configuration Reference
 
@@ -604,7 +604,7 @@ Off by default (`FEEDBACK_BOARD_INGEST_ENABLED`). External systems, such as CI o
 | `comment` | `item_id`, `body` | Adds a public AI comment; the reporter is notified |
 | `status` | `item_id`, `status` | Changes the report's status |
 | `external_ref` | `item_id`, `ref.key`, `ref.value` | Stores `external_refs[key] = value` |
-| `runner_status`, `runner_result` | see [`docs/runner-contract.md`](docs/runner-contract.md) | Runner post-back |
+| `runner_status`, `runner_result` | see [`docs/runner-contract.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/runner-contract.md) | Runner post-back |
 
 `ref.key` must match `^[a-z][a-z0-9_.-]{0,63}$`. `github`, `pr_url` and keys ending in `_last_error` are reserved for the package. `ref.value` is a string of at most 2048 characters.
 
@@ -732,12 +732,12 @@ The analysis, like every comment by the AI assistant, is shown as Markdown: head
 
 For the full protocol (envelope schema, HMAC formula, `runner_status` / `runner_result`
 post-back actions, security requirements, and a worked end-to-end example) see
-[`docs/runner-contract.md`](docs/runner-contract.md).
+[`docs/runner-contract.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/runner-contract.md).
 
 Reference implementations:
-- [`docs/examples/runner/receiver.example.php`](docs/examples/runner/receiver.example.php) — minimal HMAC-verifying PHP receiver
-- [`docs/examples/runner/github-actions-feedback-runner.example.yml`](docs/examples/runner/github-actions-feedback-runner.example.yml) — GitHub Actions workflow
-- [`docs/examples/runner/post-back.sh`](docs/examples/runner/post-back.sh) — signed, retrying post-back sender the workflow calls
+- [`docs/examples/runner/receiver.example.php`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/examples/runner/receiver.example.php) — minimal HMAC-verifying PHP receiver
+- [`docs/examples/runner/github-actions-feedback-runner.example.yml`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/examples/runner/github-actions-feedback-runner.example.yml) — GitHub Actions workflow
+- [`docs/examples/runner/post-back.sh`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/examples/runner/post-back.sh) — signed, retrying post-back sender the workflow calls
 
 ## Roadmap
 
@@ -747,7 +747,7 @@ Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report AP
 
 Planned: receiving signed reports from another system, and Filament Neo support once Neo reaches beta.
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes.
+See [CHANGELOG.md](https://github.com/yousef-aman/laravel-feedback-board/blob/main/CHANGELOG.md) for release notes.
 
 ## Security
 
@@ -755,4 +755,4 @@ Please report vulnerabilities privately, as the [security policy](https://github
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/yousef-aman/laravel-feedback-board/blob/main/LICENSE).
