@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\{Event, Exceptions, Route, URL};
-use YousefAman\FeedbackBoard\Context\{AppInfo, PageResolver, ReportContext};
+use YousefAman\FeedbackBoard\Context\{AppInfo, InertiaPage, PageResolver, ReportContext};
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
 use YousefAman\FeedbackBoard\Events\FeedbackItemCreated;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -159,4 +159,35 @@ it('keeps a sub-directory base path in its URLs', function () {
 
     expect($data['url'])->toStartWith('https://host.test/app/')
         ->and($data['attachments']['url'])->toStartWith('https://host.test/app/');
+});
+
+function apiInertiaRoot(): void
+{
+    $root = realpath(__DIR__.'/../../Fixtures/Context/inertia-app');
+    app()->bind(InertiaPage::class, fn () => new InertiaPage($root));
+}
+
+it('records the Inertia page file', function () {
+    apiInertiaRoot();
+
+    apiCreate($this, ['page' => ['inertia' => ['component' => 'settings/profile']]])->assertCreated();
+
+    expect(FeedbackItem::sole()->context()['page']['inertia'])
+        ->toBe(['component' => 'settings/profile', 'file' => 'resources/js/pages/settings/profile.tsx']);
+});
+
+it('ignores an Inertia component with no file', function () {
+    apiInertiaRoot();
+
+    apiCreate($this, ['page' => ['inertia' => ['component' => 'nope/x']]])->assertCreated();
+
+    expect(FeedbackItem::sole()->context()['page'] ?? [])->not->toHaveKey('inertia');
+});
+
+it('keeps the Inertia page when the URL matches no route', function () {
+    apiInertiaRoot();
+
+    apiCreate($this, ['page' => ['url' => 'https://x.test/none', 'inertia' => ['component' => 'settings/profile']]])->assertCreated();
+
+    expect(FeedbackItem::sole()->context()['page']['inertia']['component'])->toBe('settings/profile');
 });

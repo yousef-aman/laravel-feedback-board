@@ -58,6 +58,11 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
 
         $this->app->bind(
+            \YousefAman\FeedbackBoard\Context\InertiaPage::class,
+            fn () => new \YousefAman\FeedbackBoard\Context\InertiaPage(base_path()),
+        );
+
+        $this->app->bind(
             \YousefAman\FeedbackBoard\Context\AppInfo::class,
             fn () => new \YousefAman\FeedbackBoard\Context\AppInfo(base_path()),
         );

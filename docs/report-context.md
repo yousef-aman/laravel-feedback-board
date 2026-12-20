@@ -60,7 +60,9 @@ Every key except `v` is optional. "Server" means the server works the value out;
 | `page.handler.method` | string | server | The controller method (`__invoke` for an invokable controller). Only for `controller`. |
 | `page.handler.file` | string | server | The file that holds the handler. |
 | `page.handler.line` | integer | server | The first line of the method, class or closure. Not set for `view`. |
-| `page.inertia` | object | server | Reserved. **Not written by this package yet.** See below. |
+| `page.inertia` | object | server | The Inertia page the report was sent from. Written only when the page's file was found. |
+| `page.inertia.component` | string | browser | The Inertia component name. The browser sends it; the server keeps it only when a page file with that name exists in the project. |
+| `page.inertia.file` | string | server | That file, relative to the project root. |
 | `app` | object | server | The app that took the report. |
 | `app.version` | string | server | The configured app version, or the short commit hash read from `.git`. Left out when neither is known. |
 | `app.environment` | string | server | The app's environment name, for example `production`. |
@@ -96,9 +98,10 @@ Every key except `v` is optional. "Server" means the server works the value out;
 
 ## What comes from the browser
 
-Three things are influenced by the user:
+Four things are influenced by the user:
 
 - The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the same kind of header, for Livewire update requests only.
+- The Inertia component name, which `page.inertia.component` is taken from. The server keeps it only when it is a plain page name and a file with that name exists in the project's page folders, so it can only name another real page file of the same app.
 - `errors[].request.path`, the URL the user requested when the error was raised.
 - `errors[].message`, which can quote input.
 
@@ -116,20 +119,9 @@ Everything else is read by the server from its own code, routes and error handle
 
 When the class cannot be found or read, `handler` is left out and `route` stays. Under `php artisan route:cache` a closure is serialized, so a closure route keeps only `route`, with no `handler`. Laravel's name for an unnamed cached route (`generated::…`) is left out as well, so `route` has only `uri`. A report sent from the package's own "My reports" page has no `handler`: that page is where the reporter happened to be, not the subject of the report.
 
-## Reserved: `page.inertia`
+## Inertia pages
 
-For a page rendered through Inertia, a sender may write:
-
-```json
-"inertia": { "component": "Orders/Edit", "file": "resources/js/Pages/Orders/Edit.tsx" }
-```
-
-| Key | Type | Meaning |
-|---|---|---|
-| `component` | string | The Inertia component name. |
-| `file` | string | The component's file, relative to the project root. |
-
-This package does not write `page.inertia` yet. The key is reserved so other senders can use it.
+For a page rendered through Inertia, `page.inertia` is written as `{ "component": "Orders/Edit", "file": "resources/js/Pages/Orders/Edit.tsx" }`. It is written only when two things hold: the component name is a plain page name (letters, digits, `_`, `-`, `.` and `/`, with no empty or `..` part), and a page file with that name exists in the project's Inertia page folders and lies inside the project root. The file is never read, only looked for.
 
 ## Treat error messages as data
 

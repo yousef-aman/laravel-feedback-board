@@ -43,9 +43,11 @@ final class ReportController
             'locale' => app()->getLocale(),
         ];
 
+        $component = $request->input('page.inertia.component');
+
         // A failure here must never cost the reporter their report.
         try {
-            $context = app(ReportContext::class)->collect($url, FeedbackBoard::user(), $request);
+            $context = app(ReportContext::class)->collect($url, FeedbackBoard::user(), $request, is_string($component) ? $component : null);
         } catch (\Throwable $e) {
             try {
                 report($e);

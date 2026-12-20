@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
 use YousefAman\FeedbackBoard\Context\AppInfo;
 use YousefAman\FeedbackBoard\Context\ErrorBuffer;
+use YousefAman\FeedbackBoard\Context\InertiaPage;
 use YousefAman\FeedbackBoard\Context\PageResolver;
 use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -160,4 +161,29 @@ it('drops errors that cannot be encoded', function () {
 
     expect($context)->not->toHaveKey('errors')
         ->and(json_encode($context))->not->toBeFalse();
+});
+
+it('keeps the route part when the Inertia lookup throws, and the reverse', function () {
+    Exceptions::fake();
+    $root = realpath(__DIR__.'/../../Fixtures/Context/inertia-app');
+    $reports = app(ReportContext::class);
+
+    app()->bind(InertiaPage::class, fn () => throw new RuntimeException('down'));
+    $context = $reports->collect($this->url, null, $this->current, 'settings/profile');
+    expect($context['page']['handler']['class'])->toBe(OrdersController::class)
+        ->and($context['page'])->not->toHaveKey('inertia');
+
+    app()->bind(InertiaPage::class, fn () => new InertiaPage($root));
+    app()->bind(PageResolver::class, fn () => throw new RuntimeException('down'));
+    $context = $reports->collect($this->url, null, $this->current, 'settings/profile');
+    expect($context['page'])->toBe(['inertia' => ['component' => 'settings/profile', 'file' => 'resources/js/pages/settings/profile.tsx']])
+        ->and($context)->toHaveKey('app');
+});
+
+it('leaves the form\'s three-argument call unchanged', function () {
+    app()->bind(InertiaPage::class, fn () => new InertiaPage(realpath(__DIR__.'/../../Fixtures/Context/inertia-app')));
+
+    $context = app(ReportContext::class)->collect($this->url, null, $this->current);
+
+    expect($context['page'])->not->toHaveKey('inertia');
 });

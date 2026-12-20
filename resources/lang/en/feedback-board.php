@@ -75,7 +75,7 @@ return [
         'empty_column' => 'No items', 'status' => 'Status', 'priority' => 'Priority',
         'no_priority' => 'No priority', 'assignee' => 'Assignee', 'unassigned' => 'Unassigned',
         'context' => 'Technical context', 'page_url' => 'Page', 'browser' => 'Browser', 'locale' => 'Language',
-        'route' => 'Route', 'code' => 'Code', 'app_version' => 'App version', 'context_errors' => 'Server errors (:count)',
+        'route' => 'Route', 'code' => 'Code', 'frontend_file' => 'Frontend file', 'app_version' => 'App version', 'context_errors' => 'Server errors (:count)',
     ],
     'role' => ['reporter' => 'Reporter', 'developer' => 'Support team', 'ai' => 'AI assistant'],
     'activity' => [

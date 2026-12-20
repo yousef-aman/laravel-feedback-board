@@ -26,7 +26,7 @@ Feedback Board holds the bug reports and requests that the app's users send. A d
 1. If you were not given a report id, call `list_reports` and ask the developer which one to take.
 2. Call `get_report`. Read the title, the description and the thread. If `has_older` is true, fetch the next `thread_page`.
 3. If `images` shows screenshots, call `get_report_images`.
-4. Start from `context.page.handler` and the error frames in `context.errors`. Find the code they point to in this repository.
+4. Start from `context.page.handler`, from `context.page.inertia.file` when the page is an Inertia page, and from the error frames in `context.errors`. Find the code they point to in this repository.
 5. Reproduce the problem, ideally with a failing test.
 6. Fix it, then run the tests that cover the change and the project's linter.
 7. Open a pull request.

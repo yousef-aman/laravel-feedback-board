@@ -105,3 +105,10 @@ it('renders the errors in a styled block with code values left-to-right and no l
         ->and($block)->toContain('dir="auto">5 minutes before')
         ->and($block)->not->toContain('<a ');
 });
+
+it('shows the frontend file to a developer', function () {
+    $item = fbContextItem(['page' => ['inertia' => ['component' => 'Orders/Edit', 'file' => 'resources/js/Pages/Orders/Edit.tsx']]]);
+
+    Livewire::actingAs($this->developer)->test(FeedbackDetail::class, ['item' => $item])
+        ->assertSee('Frontend file')->assertSee('resources/js/Pages/Orders/Edit.tsx');
+});

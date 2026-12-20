@@ -144,3 +144,7 @@ it('returns an empty thread for a report without comments and past the last page
     expect($empty['comments'])->toBe([])->and($empty['comments_total'])->toBe(0)->and($empty['has_older'])->toBeFalse()
         ->and($past['comments'])->toBe([])->and($past['has_older'])->toBeFalse()->and($past['comments_total'])->toBe(2);
 });
+
+it('lists the Inertia component as user-written', function () {
+    expect(ReportPresenter::USER_WRITTEN)->toContain('context.page.inertia.component');
+});
