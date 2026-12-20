@@ -17,9 +17,15 @@ if (lines.some((line) => line.includes('@yousefaman/feedback-board-ui'))) {
     fail(`${file} already imports the package`);
 }
 
-const lastImport = lines.findLastIndex((line) => /^import\s/.test(line));
-if (lastImport === -1) {
+const lastImportStart = lines.findLastIndex((line) => /^import[\s'"{]/.test(line));
+if (lastImportStart === -1) {
     fail(`no import line in ${file}`);
+}
+
+const endsImport = (line) => /(\bfrom\s+|^import\s+)['"][^'"]+['"]\s*;?\s*(\/\/.*)?$/.test(line);
+const lastImport = lines.findIndex((line, i) => i >= lastImportStart && endsImport(line));
+if (lastImport === -1) {
+    fail(`cannot find the end of the import at line ${lastImportStart + 1} of ${file}`);
 }
 
 const children = lines.findIndex((line) => line.includes('{children}'));
