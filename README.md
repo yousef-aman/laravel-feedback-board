@@ -456,6 +456,10 @@ The shape of the stored context, key by key, is in [`docs/report-context.md`](do
 
 Each developer can connect their own coding agent to the board, so it can read a report with its code context and screenshots, write an internal note and link a pull request. The package ships no AI agent and never runs one: you bring your own, with a personal key. Off until you turn it on.
 
+A one-minute demo: a user reports a bug from the React button, then Claude Code reads the report, fixes the code, leaves a note and links a pull request.
+
+https://github.com/user-attachments/assets/5383964b-e801-4528-a365-ef2c24f24e13
+
 1. Install the MCP package as a normal dependency, not `--dev` (a dev-only install is missing after `composer install --no-dev`):
 
    ```bash
