@@ -19,6 +19,12 @@ vi.mock('../../../ui/core/client', async (importOriginal) => ({
 const send = vi.mocked(sendReport)
 const create = vi.mocked(createReport)
 const upload = vi.mocked(uploadFile)
+const scrolled: string[] = []
+// jsdom has no scrollIntoView.
+const scroll = vi.fn(function (this: Element, _options?: boolean | ScrollIntoViewOptions): void {
+    scrolled.push(this.textContent ?? '')
+})
+Element.prototype.scrollIntoView = scroll
 
 let emit: (state: SendState) => void = () => {}
 
@@ -52,9 +58,16 @@ function sendButton(dialog: HTMLElement): HTMLButtonElement {
     return within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Send report' })
 }
 
+function scrolledTo(): string[] {
+    for (const args of scroll.mock.calls) expect(args).toEqual([{ block: 'nearest' }])
+
+    return [...scrolled]
+}
+
 beforeEach(() => {
     document.head.innerHTML = ''
     vi.resetAllMocks()
+    scrolled.length = 0
     URL.createObjectURL = vi.fn((blob: Blob) => `blob:${blob instanceof File ? blob.name : 'blob'}`)
     URL.revokeObjectURL = vi.fn()
 })
@@ -198,6 +211,21 @@ describe('ReportPanel', () => {
         expect(listedNames()).toEqual([])
     })
 
+    it('keeps a file added before the sent state renders out of the next report', async () => {
+        holdStates()
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        await fillTitle(user, dialog)
+        await user.click(sendButton(dialog))
+
+        emit({ step: 'sent', report: createdReport(), failed: [] })
+        fireEvent.paste(within(dialog).getByRole('button', { name: 'Close' }), { clipboardData: { files: [file('late.png')], items: [], getData: () => '' } })
+        await act(async () => {})
+        await user.click(within(dialog).getByRole('button', { name: 'New report' }))
+
+        expect(listedNames()).toEqual([])
+    })
+
     it('names the attachments that failed', async () => {
         holdStates()
         const user = userEvent.setup()
@@ -276,6 +304,7 @@ describe('ReportPanel', () => {
 
     it.each([
         [419, 'Your session has expired. Reload the page and try again.'],
+        [401, 'Your session has expired. Reload the page and try again.'],
         [429, 'Too many reports in a short time. Wait a minute and try again.'],
         [500, 'The report could not be sent. Try again.'],
         [0, 'The report could not be sent. Try again.'],
@@ -294,6 +323,44 @@ describe('ReportPanel', () => {
         expect(alert.className).toBe('fb-error')
         expect(title.value).toBe('Save does nothing')
         expect(listedNames()).toEqual(['a.png'])
+    })
+
+    it('brings the progress line and the send error into view when they appear', async () => {
+        holdStates()
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        const title = await fillTitle(user, dialog)
+        await user.click(sendButton(dialog))
+        expect(scrolledTo()).toEqual([])
+
+        act(() => emit({ step: 'sending' }))
+        expect(scrolledTo()).toEqual(['Sending…'])
+
+        await user.type(title, '!')
+        act(() => emit({ step: 'uploading', current: 1, total: 2, percent: 50 }))
+        expect(scrolledTo()).toEqual(['Sending…'])
+
+        act(() => emit({ step: 'failed', status: 500, errors: {} }))
+        expect(scrolledTo()).toEqual(['Sending…', 'The report could not be sent. Try again.'])
+
+        await user.type(title, '!')
+        expect(scrolledTo()).toHaveLength(2)
+    })
+
+    it('brings the message for a refused file into view', async () => {
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        await user.upload(fileInput(dialog), [file('a.png')])
+        expect(scrolledTo()).toEqual([])
+
+        await user.upload(fileInput(dialog), [file('a.exe', 'application/octet-stream')])
+        expect(scrolledTo()).toEqual(['a.exe is not an allowed file type.'])
+
+        await fillTitle(user, dialog)
+        expect(scrolledTo()).toHaveLength(1)
+
+        await user.upload(fileInput(dialog), [file('b.exe', 'application/octet-stream'), file('big.png', 'image/png', 10 * 1024 * 1024 + 1)])
+        expect(scrolledTo()).toEqual(['a.exe is not an allowed file type.', 'big.png is larger than 10 MB.'])
     })
 
     it('adds picked, dropped and pasted files', async () => {

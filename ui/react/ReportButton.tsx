@@ -46,7 +46,7 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
     const launcher = useRef<HTMLButtonElement>(null)
     const panel = useRef<HTMLDivElement>(null)
     const sending = useRef(false)
-    // Unlike `sending`, held after 'sent' until a fresh form shows, so a submit queued before that render cannot resend the old draft.
+    // Unlike `sending`, held after 'sent' until a fresh form shows, so a submit or a file queued before that render is ignored.
     const sendLock = useRef(false)
     const nextFileId = useRef(0)
     const [open, setOpen] = useState(false)
@@ -77,7 +77,7 @@ function FormLauncher({ config, page }: { config: FormConfig; page: Page }): Rea
     }
 
     function addFiles(files: readonly File[]): void {
-        if (sending.current || sendState?.step === 'sent') return
+        if (sendLock.current) return
 
         const accepted: PickedFile[] = []
         const messages: string[] = []

@@ -38,7 +38,7 @@ function isIconName(name: string): name is IconName {
 }
 
 function failureText(strings: FormStrings, status: number): string {
-    if (status === 419) return strings.error_session
+    if (status === 419 || status === 401) return strings.error_session
     if (status === 429) return strings.error_rate_limited
 
     return strings.error_generic
@@ -118,6 +118,21 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
     let hint: string | null = null
     if (state?.step === 'sending') hint = strings.sending
     if (state?.step === 'uploading') hint = fill(strings.uploading_files, { current: state.current, total: state.total, percent: state.percent })
+    const hinting = hint !== null
+    const hintLine = useRef<HTMLParagraphElement>(null)
+    const errorLine = useRef<HTMLParagraphElement>(null)
+    const lastNotice = useRef<HTMLSpanElement>(null)
+
+    // The body scrolls while Send stays in the footer, so a line added at the body's end can be out of view.
+    useEffect(() => {
+        if (hinting) hintLine.current?.scrollIntoView({ block: 'nearest' })
+    }, [hinting])
+    useEffect(() => {
+        if (sendError !== null) errorLine.current?.scrollIntoView({ block: 'nearest' })
+    }, [sendError])
+    useEffect(() => {
+        if (notices.length > 0) lastNotice.current?.scrollIntoView({ block: 'nearest' })
+    }, [notices])
 
     function pasted(event: ClipboardEvent<HTMLDivElement>): void {
         const files = pastedFiles(event.clipboardData, event.target, new Date())
@@ -254,7 +269,7 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
                                 </ul>
                             )}
                             {notices.map((notice, index) => (
-                                <span key={index} className="fb-error">
+                                <span key={index} ref={index === notices.length - 1 ? lastNotice : undefined} className="fb-error">
                                     {notice}
                                 </span>
                             ))}
@@ -270,9 +285,13 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
                             </p>
                         </div>
 
-                        {hint !== null && <p className="fb-hint">{hint}</p>}
+                        {hint !== null && (
+                            <p ref={hintLine} className="fb-hint">
+                                {hint}
+                            </p>
+                        )}
                         {sendError !== null && (
-                            <p className="fb-error" role="alert">
+                            <p ref={errorLine} className="fb-error" role="alert">
                                 {sendError}
                             </p>
                         )}

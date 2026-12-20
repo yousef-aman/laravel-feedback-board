@@ -10,7 +10,7 @@ This page describes the API so you can call it from another front end. Its shape
 
 The API is not public. A request must come from a signed-in reporter, in the same session the package's pages use.
 
-- **Session.** The routes use your `route_middleware`, so the session, the guards in `auth.guards` and CSRF protection are the same as for the package's pages. Send the session cookie and the CSRF token (for example the `X-XSRF-TOKEN` header). Without a valid token the answer is `419`.
+- **Session.** The routes use your `route_middleware`, so the session, the guards in `auth.guards` and CSRF protection are the same as for the package's pages. Send the session cookie and the CSRF token (for example the `X-XSRF-TOKEN` header). Without a valid token the answer is `419`. On Laravel 13, a same-origin request from the browser passes the CSRF check by its origin, even without a valid token. So when the session has ended, expect `401` as well as `419`.
 - **Guards.** A client that sends to the URL from the [config document](#the-config-document) is handled as the user of one guard. See [The pinned guard and locale](#the-pinned-guard-and-locale).
 - **Ability.** The user must pass the `create` ability on the report model (the `feedback-board.report` gate). If not, the answer is `403`.
 - **Errors are JSON.** Every error from these routes is JSON, even when the request sent no `Accept` header. A guest gets a JSON `401`, not a redirect to the login page.
