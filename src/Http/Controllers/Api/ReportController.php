@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
+use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Enums\FeedbackType;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -68,7 +69,7 @@ final class ReportController
             'id' => $item->id,
             'url' => Ui::reportsUrl($item->id),
             'attachments' => [
-                'url' => route('feedback-board.api.v1.reports.attachments.store', $item),
+                'url' => route('feedback-board.api.v1.reports.attachments.store', [$item, ...ReportPin::carry($request)]),
                 'max_files' => $storage->maxFiles(),
                 'open_until' => $item->created_at->addMinutes(ReportAttachmentController::WINDOW_MINUTES)->toIso8601String(),
             ],

@@ -7,6 +7,7 @@ use YousefAman\FeedbackBoard\Http\Controllers\AssetController;
 use YousefAman\FeedbackBoard\Http\Controllers\AttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\IngestController;
 use YousefAman\FeedbackBoard\Http\Middleware\AcceptJson;
+use YousefAman\FeedbackBoard\Http\Middleware\ApplyReportPin;
 use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser;
 use YousefAman\FeedbackBoard\Http\Middleware\VerifyIngestSignature;
 
@@ -22,8 +23,8 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
             ->name('board.page');
     });
 
-// AcceptJson is first so a guest gets a JSON 401 whatever Accept says.
-Route::middleware([AcceptJson::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
+// AcceptJson is first so a guest gets a JSON 401 whatever Accept says; the pin is applied before authentication.
+Route::middleware([AcceptJson::class, ApplyReportPin::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
     ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
     ->name('feedback-board.api.v1.')
     ->group(function () {
