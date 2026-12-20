@@ -43,6 +43,10 @@ describe('files', () => {
         expect(humanSize(10485760, strings)).toBe('10 MB')
     })
 
+    it('does not match placeholder names found on the prototype', () => {
+        expect(fill(':constructor :name', { name: 'x' })).toBe(':constructor x')
+    })
+
     it('recognises the four image types', () => {
         expect(isImage(fileOf('a.png', 'image/png'))).toBe(true)
         expect(isImage(fileOf('a.svg', 'image/svg+xml'))).toBe(false)
@@ -61,12 +65,22 @@ describe('files', () => {
         expect(names).toEqual(['screenshot-20261220-040506.png', 'screenshot-20261220-040506-2.png', 'screenshot-20261220-040506-3.png'])
     })
 
+    it('numbers by the full name, so a png and a jpeg of one paste do not collide', () => {
+        const names = namePasted([fileOf('image.png', 'image/png'), fileOf('image.jpg', 'image/jpeg')], now).map((file) => file.name)
+
+        expect(names).toEqual(['screenshot-20261220-040506.png', 'screenshot-20261220-040506.jpg'])
+    })
+
     it('keeps the name of a pasted file that has one', () => {
         const diagram = fileOf('diagram.png', 'image/png')
         const pdf = fileOf('image.png', 'application/pdf')
 
-        expect(namePasted([diagram, pdf], now)).toEqual([diagram, pdf])
-        expect(namePasted([diagram], now)[0]).toBe(diagram)
+        const [first, second] = namePasted([diagram, pdf], now)
+
+        expect(first).toBe(diagram)
+        expect(second).toBe(pdf)
+        expect(second?.name).toBe('image.png')
+        expect(second?.type).toBe('application/pdf')
     })
 
     it('lets text win in a text field', () => {

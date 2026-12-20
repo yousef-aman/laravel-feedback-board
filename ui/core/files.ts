@@ -2,7 +2,7 @@ const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = { 'image/jpeg': 'jpg'
 const GENERIC_NAMES: readonly string[] = ['', 'image.png', 'image.jpg', 'image.jpeg', 'image.gif', 'image.webp']
 
 export function fill(template: string, values: Readonly<Record<string, string | number>>): string {
-    return template.replace(/:(\w+)/g, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match))
+    return template.replace(/:(\w+)/g, (match, key: string) => (Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match))
 }
 
 export function checkFile(file: File, limits: { max_kb: number; extensions: readonly string[] }): 'type' | 'too_large' | null {
@@ -24,7 +24,7 @@ export function humanSize(bytes: number, strings: { size_kb: string; size_mb: st
 }
 
 export function isImage(file: File): boolean {
-    return Object.hasOwn(IMAGE_EXTENSIONS, file.type)
+    return Object.prototype.hasOwnProperty.call(IMAGE_EXTENSIONS, file.type)
 }
 
 function stamp(now: Date): string {
@@ -40,11 +40,13 @@ export function namePasted(files: readonly File[], now: Date): File[] {
         const extension = IMAGE_EXTENSIONS[file.type]
         if (extension === undefined || !GENERIC_NAMES.includes(file.name)) return file
 
-        const base = `screenshot-${stamp(now)}`
-        const count = (used.get(base) ?? 0) + 1
-        used.set(base, count)
+        const name = `screenshot-${stamp(now)}.${extension}`
+        const count = (used.get(name) ?? 0) + 1
+        used.set(name, count)
+        if (count === 1) return new File([file], name, { type: file.type })
 
-        return new File([file], `${base}${count === 1 ? '' : `-${count}`}.${extension}`, { type: file.type })
+        const dot = name.lastIndexOf('.')
+        return new File([file], `${name.slice(0, dot)}-${count}${name.slice(dot)}`, { type: file.type })
     })
 }
 

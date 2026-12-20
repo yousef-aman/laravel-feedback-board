@@ -76,7 +76,6 @@ export function uploadFile(url: string, file: File, onProgress: (percent: number
     return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest()
         request.open('POST', url)
-        request.withCredentials = true
         for (const [name, value] of Object.entries(baseHeaders())) request.setRequestHeader(name, value)
 
         request.upload.onprogress = (event) => {
@@ -85,8 +84,13 @@ export function uploadFile(url: string, file: File, onProgress: (percent: number
         request.onerror = () => reject(new ReportApiError('Network error', 0))
         request.onload = () => {
             const body = parse(request.responseText)
-            if (request.status >= 200 && request.status < 300) resolve()
-            else reject(failureFrom(request.status, body))
+            if (request.status < 200 || request.status >= 300) return reject(failureFrom(request.status, body))
+            try {
+                dataOf(request.status, body)
+                resolve()
+            } catch (error) {
+                reject(error)
+            }
         }
 
         const form = new FormData()

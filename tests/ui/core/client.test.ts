@@ -165,7 +165,7 @@ describe('uploadFile', () => {
 
         expect(xhr.method).toBe('POST')
         expect(xhr.url).toBe('http://localhost/up?s=1')
-        expect(xhr.withCredentials).toBe(true)
+        expect(xhr.withCredentials).toBe(false)
         expect(xhr.headers).toEqual({ 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': 'tok' })
         const sent = (xhr.body as FormData).get('file') as File
         expect(sent.name).toBe('shot.png')
@@ -184,6 +184,13 @@ describe('uploadFile', () => {
         FakeXhr.last.onerror?.()
 
         expect((await failure(promise)).status).toBe(0)
+    })
+
+    it('rejects a success that is not the expected document', async () => {
+        const promise = uploadFile('http://localhost/up', new File(['x'], 'a.png'), () => undefined)
+        FakeXhr.last.finish(200, '<html>Sign in</html>')
+
+        expect((await failure(promise)).status).toBe(200)
     })
 
     it('survives an answer that is not JSON', async () => {
