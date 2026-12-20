@@ -1,4 +1,4 @@
-![Feedback Board: in-app bug reports with screenshots, AI triage, a developer Kanban board, pull requests from your own AI agent, and two-way replies, for Laravel with or without Filament](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png)
+![Feedback Board: in-app bug reports with screenshots, AI triage, a developer Kanban board, your own coding agent over MCP, a React button for Inertia apps, and two-way replies, for Laravel with or without Filament](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png)
 
 # Feedback Board
 
