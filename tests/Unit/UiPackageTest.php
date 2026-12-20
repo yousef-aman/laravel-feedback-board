@@ -19,6 +19,18 @@ it('ships the UI as a package with peer dependencies only', function () {
         ->and(uiRoot().'/core/index.ts')->toBeFile();
 });
 
+it('points every export at an index file in its own folder', function () {
+    $package = json_decode(file_get_contents(uiRoot().'/package.json'), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($package['exports'])->not->toBeEmpty();
+
+    foreach ($package['exports'] as $key => $target) {
+        expect($key)->toMatch('#^\./[a-z]+$#')
+            ->and($target)->toBeIn(["{$key}/index.ts", "{$key}/index.tsx"])
+            ->and(uiRoot().'/'.substr($target, 2))->toBeFile();
+    }
+});
+
 it('copies its icons from the PHP icon set', function () {
     preg_match_all("/^\s*'([a-z-]+)': '([^']+)',$/m", file_get_contents(uiRoot().'/core/icons.ts'), $found, PREG_SET_ORDER);
     $icons = array_column($found, 2, 1);
