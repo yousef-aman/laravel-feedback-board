@@ -93,3 +93,33 @@ it('runs no query on the table while the ceiling is off', function () {
 
     expect($item->fresh()->status)->toBe(FeedbackStatus::Resolved);
 });
+
+it('ends a terminal approval of a key revoked while the ceiling was off', function () {
+    $owner = outcomeDeveloper();
+    $key = draftsKey($owner);
+    $reply = approve(prepare(openReport(), 'a', $key), null, 'terminal');
+
+    onCeiling('off');
+    Livewire::actingAs($owner)->test(AgentKeys::class)->call('revoke', $key->id);
+    onCeiling('drafts');
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
+});
+
+it('does not resurrect a discarded reply when returning it to draft', function () {
+    $reply = approve(prepare(openReport(), 'a'), null, 'terminal');
+    app(DiscardOutcomeReply::class)->handle($reply);
+
+    $reply->returnToDraft();
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('leaves an approval alone that moved to the board before the key approvals were returned', function () {
+    $key = draftsKey();
+    $reply = approve(prepare(openReport(), 'a', $key), null, 'terminal');
+    FeedbackPreparedReply::whereKey($reply->id)->update(['approved_via' => 'board']);
+
+    expect(FeedbackPreparedReply::returnKeyApprovalsToDraft($key->id))->toBe(0)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Approved);
+});

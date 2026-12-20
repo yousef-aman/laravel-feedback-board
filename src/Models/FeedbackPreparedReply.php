@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Models;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
+use YousefAman\FeedbackBoard\Support\OutcomeReplyLock;
 
 class FeedbackPreparedReply extends Model
 {
@@ -38,6 +40,40 @@ class FeedbackPreparedReply extends Model
 
     public function returnToDraft(): void
     {
+        OutcomeReplyLock::run((int) $this->feedback_item_id, function (): void {
+            $this->refresh();
+            if ($this->state->isActive()) {
+                $this->resetToDraft();
+            }
+        });
+    }
+
+    public static function returnKeyApprovalsToDraft(int $keyId): int
+    {
+        $ids = self::active()->where('agent_key_id', $keyId)->where('approved_via', 'terminal')->pluck('id');
+        $count = 0;
+
+        foreach ($ids as $id) {
+            try {
+                $count += (int) OutcomeReplyLock::run((int) self::whereKey($id)->value('feedback_item_id'), function () use ($id): bool {
+                    $reply = self::find($id);
+                    if ($reply === null || ! $reply->state->isActive() || $reply->approved_via !== 'terminal') {
+                        return false;
+                    }
+                    $reply->resetToDraft();
+
+                    return true;
+                });
+            } catch (LockTimeoutException $e) {
+                report($e);
+            }
+        }
+
+        return $count;
+    }
+
+    private function resetToDraft(): void
+    {
         $this->forceFill([
             'state' => PreparedReplyState::Draft,
             'approved_by_type' => null,
@@ -45,16 +81,5 @@ class FeedbackPreparedReply extends Model
             'approved_via' => null,
             'approved_at' => null,
         ])->save();
-    }
-
-    public static function returnKeyApprovalsToDraft(int $keyId): int
-    {
-        $count = 0;
-        foreach (self::active()->where('agent_key_id', $keyId)->where('approved_via', 'terminal')->get() as $reply) {
-            $reply->returnToDraft();
-            $count++;
-        }
-
-        return $count;
     }
 }

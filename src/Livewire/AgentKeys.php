@@ -7,6 +7,7 @@ namespace YousefAman\FeedbackBoard\Livewire;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -63,7 +64,7 @@ class AgentKeys extends Component
     public function revoke(int $id): void
     {
         $owned = FeedbackAgentKey::ownedBy($this->owner())->whereKey($id);
-        if ($owned->delete() > 0 && AgentAccess::outcomesOn()) {
+        if ($owned->delete() > 0 && Schema::hasTable('feedback_prepared_replies')) {
             FeedbackPreparedReply::returnKeyApprovalsToDraft($id);
         }
     }
