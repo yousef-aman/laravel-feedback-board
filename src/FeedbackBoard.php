@@ -20,6 +20,7 @@ use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
+use YousefAman\FeedbackBoard\Api\ReportConfig;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Ui;
@@ -172,6 +173,16 @@ class FeedbackBoard
     public function user(): ?Authenticatable
     {
         return $this->resolveUser()['user'] ?? null;
+    }
+
+    /**
+     * The document an Inertia host shares as the `feedbackBoard` prop; null for a user with no access.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function reportConfig(): ?array
+    {
+        return ReportConfig::build($this);
     }
 
     /**

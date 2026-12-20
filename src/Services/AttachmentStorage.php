@@ -67,6 +67,16 @@ class AttachmentStorage
         ];
     }
 
+    /** The largest file the API can take, in KB: the smallest of max_kb, upload_max_filesize and post_max_size. */
+    public function directLimitKb(?string $uploadMax = null, ?string $postMax = null): int
+    {
+        $kb = (int) config('feedback-board.attachments.max_kb', 10240);
+        $upload = self::iniSizeToKb($uploadMax ?? (string) ini_get('upload_max_filesize'));
+        $post = self::iniSizeToKb($postMax ?? (string) ini_get('post_max_size'));
+
+        return min(array_filter([$kb, $upload, $post]) ?: [10240]);
+    }
+
     /** The `max:` kilobytes of Livewire's temporary-upload rules, if any. */
     private static function livewireUploadLimitKb(): ?int
     {

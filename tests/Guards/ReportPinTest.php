@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use YousefAman\FeedbackBoard\Api\ReportPin;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\Filament\FilamentTestUser;
 use YousefAman\FeedbackBoard\Tests\Guards\TestClient;
@@ -87,4 +89,21 @@ it('lets only the pinned guard\'s reporter add a file', function () {
     $this->nextRequest();
     $this->postJson(route('feedback-board.api.v1.reports.attachments.store', [$staffs, ...$query]), ['file' => UploadedFile::fake()->image('b.png')])
         ->assertForbidden();
+});
+
+it('pins the guard of the page the document was built on', function () {
+    $this->signIn($this->staff, 'web')->signIn($this->client, 'client');
+    Auth::shouldUse('client');
+
+    $url = FeedbackBoard::reportConfig()['urls']['reports'];
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($query['guard'])->toBe('client');
+
+    $this->nextRequest();
+    $this->postJson($url, ['type' => 'bug', 'title' => 'Save fails'])->assertCreated();
+
+    $item = FeedbackItem::sole();
+    expect($item->isReportedBy($this->client))->toBeTrue()
+        ->and($item->isReportedBy($this->staff))->toBeFalse();
 });
