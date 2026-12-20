@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportController;
 use YousefAman\FeedbackBoard\Http\Controllers\AssetController;
 use YousefAman\FeedbackBoard\Http\Controllers\AttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\IngestController;
@@ -26,6 +27,8 @@ Route::middleware([AcceptJson::class, ...AuthenticateFeedbackUser::ensureIn(conf
     ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
     ->name('feedback-board.api.v1.')
     ->group(function () {
+        Route::post('reports', [ReportController::class, 'store'])
+            ->middleware('throttle:feedback-board-reports')->name('reports.store');
         Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])
             ->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
     });
