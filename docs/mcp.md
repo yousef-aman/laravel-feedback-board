@@ -45,6 +45,12 @@ gets the same response: status `401`, body `{"message":"Unauthenticated."}`. It 
 which case it was. Over the rate limit the answer is `429`. The default limit is 60 requests a
 minute per key (`mcp.rate_limit`).
 
+The limit is counted in the cache store of Laravel's rate limiter: `cache.limiter`, or your
+default store when that key is not set. On SQLite with the `database` cache store, calls that
+arrive at the same moment can collide, and one of them answers `500` with `database is locked`
+in the log. Use a store outside the database, such as `file` or `redis`, for the cache or for
+the limiter alone.
+
 The key check runs first. A request without a valid key gets the 401 above, whatever its
 origin, headers or method (GET and DELETE included). With a valid key, the protocol checks of
 `laravel/mcp` itself (origin, headers, method) then answer as that package does, for example
