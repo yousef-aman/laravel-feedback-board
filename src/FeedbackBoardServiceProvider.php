@@ -26,6 +26,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'create_feedback_reads_table',
                 'create_feedback_agent_keys_table',
                 'update_feedback_agent_keys_add_level',
+                'create_feedback_prepared_replies_table',
             ])
             ->hasTranslations()
             ->hasViews()
@@ -100,6 +101,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\SendFeedbackNotifications::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\DispatchToDestinations::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\TriageNewFeedback::class);
+        \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\DiscardOutcomeReplyOnClose::class);
 
         // Registered always: CaptureErrors reads the config when an exception is reported.
         $this->callAfterResolving(\Illuminate\Contracts\Debug\ExceptionHandler::class, function ($handler): void {

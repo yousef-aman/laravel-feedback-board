@@ -13,7 +13,7 @@ use Livewire\Component;
 use YousefAman\FeedbackBoard\Enums\AgentLevel;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
+use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackPreparedReply};
 
 class AgentKeys extends Component
 {
@@ -62,7 +62,10 @@ class AgentKeys extends Component
 
     public function revoke(int $id): void
     {
-        FeedbackAgentKey::ownedBy($this->owner())->whereKey($id)->delete();
+        $owned = FeedbackAgentKey::ownedBy($this->owner())->whereKey($id);
+        if ($owned->delete() > 0 && AgentAccess::outcomesOn()) {
+            FeedbackPreparedReply::returnKeyApprovalsToDraft($id);
+        }
     }
 
     public function render(): View

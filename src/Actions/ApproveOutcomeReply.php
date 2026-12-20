@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YousefAman\FeedbackBoard\Actions;
+
+use Illuminate\Database\Eloquent\Model;
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
+use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
+
+class ApproveOutcomeReply
+{
+    public function __construct(private DiscardOutcomeReply $discard, private TransitionStatus $transition) {}
+
+    public function handle(FeedbackPreparedReply $reply, Model $approver, string $via): FeedbackPreparedReply
+    {
+        $item = OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $approver, $via) {
+            $fresh = FeedbackPreparedReply::findOrFail($reply->getKey());
+            if (! $fresh->state->isActive()) {
+                throw OutcomeReplyProblem::notActive();
+            }
+            $item = $fresh->item()->firstOrFail();
+            if (! $item->status->isOpen()) {
+                $this->discard->discard($fresh);
+
+                throw OutcomeReplyProblem::notOpen($item);
+            }
+
+            $fresh->forceFill([
+                'state' => PreparedReplyState::Approved,
+                'approved_by_type' => $approver->getMorphClass(),
+                'approved_by_id' => $approver->getKey(),
+                'approved_via' => $via,
+                'approved_at' => now(),
+            ])->save();
+            $reply->setRawAttributes($fresh->getAttributes(), true);
+
+            return $item;
+        });
+
+        // After the lock: destination deliveries run after commit and must not wait on it.
+        if ($reply->outcome === FeedbackStatus::Resolved && in_array($item->status, [FeedbackStatus::New, FeedbackStatus::InReview], true)) {
+            $this->transition->handle($item, FeedbackStatus::InProgress, $approver);
+        }
+
+        return $reply;
+    }
+}

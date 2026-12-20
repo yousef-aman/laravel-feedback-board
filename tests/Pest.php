@@ -2,6 +2,8 @@
 
 uses(YousefAman\FeedbackBoard\Tests\TestCase::class)->in('Feature', 'Unit', 'Smoke');
 
+require_once __DIR__.'/Feature/Outcomes/Helpers.php';
+
 // Filament smoke tests boot a real panel; see tests/Filament/FilamentTestCase.php.
 uses(YousefAman\FeedbackBoard\Tests\Filament\FilamentTestCase::class)->in('Filament');
 // Two panels on two guards; see tests/Guards/GuardsTestCase.php.

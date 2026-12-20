@@ -37,6 +37,8 @@ class FeedbackItem extends Model
     public function assignee(): MorphTo { return $this->morphTo(); }
     public function comments(): HasMany { return $this->hasMany(FeedbackComment::class); }
     public function attachments(): HasMany { return $this->hasMany(FeedbackAttachment::class); }
+    public function preparedReplies(): HasMany { return $this->hasMany(FeedbackPreparedReply::class); }
+    public function preparedReply(): HasOne { return $this->hasOne(FeedbackPreparedReply::class)->active()->latestOfMany(); }
     public function activities(): HasMany { return $this->hasMany(FeedbackActivity::class)->latest('created_at'); }
 
     public function context(): ?array
