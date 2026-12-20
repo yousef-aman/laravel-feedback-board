@@ -24,6 +24,9 @@
             </div>
         @else
             <p class="fb-prose" dir="auto">{{ $prepared->body }}</p>
+            @if ($prepared->hasImage())
+                <img src="{{ route('feedback-board.prepared-replies.image', $prepared) }}" alt="{{ __('feedback-board::feedback-board.outcomes.image_alt') }}" loading="lazy" style="max-width:12rem;max-height:9rem;border-radius:.375rem">
+            @endif
             <div class="fb-actions">
                 @if ($isApproved)
                     <button type="button" class="fb-btn fb-btn--primary fb-btn--sm" wire:click="sendPrepared" wire:confirm="{{ $confirm }}">{{ __('feedback-board::feedback-board.outcomes.live_send') }}</button>

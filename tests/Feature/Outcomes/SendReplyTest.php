@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\{Event, Notification};
+use Illuminate\Support\Facades\{Event, Notification, Storage};
 use YousefAman\FeedbackBoard\Actions\{ReplyToFeedback, SendOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Events\{FeedbackReplied, FeedbackStatusChanged};
@@ -166,3 +166,24 @@ it('keeps two notifications for a plain reply followed by a manual resolve', fun
     Notification::assertSentTo($item->reporter, FeedbackResolvedNotification::class,
         fn ($n) => ! str_contains(implode("\n", $n->toMail($item->reporter)->introLines), 'Looking.'));
 });
+
+it('becomes the comment attachment when the reply is sent', function () {
+    $reply = replyWithImage();
+    $item = $reply->item;
+    $path = $reply->image_path;
+    $dev = outcomeDeveloper('sender@x.com');
+
+    $comment = app(SendOutcomeReply::class)->handle(approve($reply, $dev), 'board');
+
+    $attachment = $comment->attachments()->sole();
+    expect($attachment->original_name)->toBe('after.png')
+        ->and($attachment->mime)->toBe('image/png')
+        ->and($attachment->path)->toBe($path)
+        ->and($attachment->disk)->toBe('local')
+        ->and($attachment->feedback_item_id)->toBe($item->id)
+        ->and($reply->fresh()->image_path)->toBeNull()
+        ->and(Storage::disk('local')->exists($path))->toBeTrue();
+
+    $this->actingAs($item->reporter)->get(route('feedback-board.attachments.show', $attachment))->assertOk();
+});
+

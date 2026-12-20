@@ -148,6 +148,8 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
                 ->by('feedback-board-mcp:'.$request->attributes->get(\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey::ATTRIBUTE)?->getKey()));
 
+            \Illuminate\Support\Facades\RateLimiter::for('feedback-board-fix-image', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('feedback-board-fix-image:'.$request->ip()));
+
             $this->loadRoutesFrom(__DIR__.'/../routes/mcp.php');
         }
 

@@ -1,7 +1,9 @@
 <?php
 
-use Illuminate\Support\Facades\{Gate, Notification, Schema};
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use Illuminate\Support\Facades\{Gate, Notification, Schema, Storage};
+use YousefAman\FeedbackBoard\Services\PendingFixImage;
 use YousefAman\FeedbackBoard\Actions\SendOutcomeReply;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -213,4 +215,38 @@ it('shows nothing and reads nothing about replies with the ceiling off', functio
 
     card($item)->assertOk()->assertDontSee('Reply ready')->assertDontSee('Written by');
     Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class)->assertOk()->assertDontSee('Reply ready');
+});
+
+it('shows the pending image through the developer route', function () {
+    $reply = replyWithImage();
+
+    card($reply->item)->assertSeeHtml('src="'.route('feedback-board.prepared-replies.image', $reply).'"')->assertSee('Screenshot attached to the reply');
+});
+
+it('shows no image when the reply has none', function () {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Fixed.');
+
+    card($item)->assertDontSee('Screenshot attached to the reply');
+});
+
+it('serves the pending image to a developer only', function () {
+    $reply = replyWithImage();
+    $url = route('feedback-board.prepared-replies.image', $reply);
+
+    $this->actingAs(outcomeDeveloper('me@x.com'))->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->actingAs($reply->item->reporter)->get($url)->assertForbidden();
+});
+
+it('answers 404 for a reply without an image or whose file is gone', function () {
+    [$reply] = replyWithUploadLink();
+    $url = route('feedback-board.prepared-replies.image', $reply);
+    $dev = outcomeDeveloper('me@x.com');
+
+    $this->actingAs($dev)->get($url)->assertNotFound();
+
+    PendingFixImage::store($reply, UploadedFile::fake()->image('after.png'));
+    Storage::disk('local')->delete($reply->fresh()->image_path);
+
+    $this->actingAs($dev)->get($url)->assertNotFound();
 });

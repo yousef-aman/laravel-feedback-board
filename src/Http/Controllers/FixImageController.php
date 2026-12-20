@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YousefAman\FeedbackBoard\Http\Controllers;
+
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\{JsonResponse, Request, Response, UploadedFile};
+use Illuminate\Support\Facades\{Storage, Validator};
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
+use YousefAman\FeedbackBoard\FeedbackBoard;
+use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
+use YousefAman\FeedbackBoard\Services\{AttachmentStorage, PendingFixImage};
+use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock};
+
+class FixImageController
+{
+    // No session and no key: the token is the only permission, so every refusal but a bad file is an empty 404.
+    public function store(Request $request, string $reply, AttachmentStorage $storage): Response|JsonResponse
+    {
+        $token = $request->query('token');
+        $row = ctype_digit($reply) ? FeedbackPreparedReply::find((int) $reply) : null;
+
+        if ($row === null || ! is_string($token) || $token === '' || ! self::allows($row, $token)) {
+            return self::refused();
+        }
+
+        $validator = Validator::make($request->all(), ['image' => ['required', ...$storage->imageRules()]]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()->get('image')], 422);
+        }
+
+        $file = $request->file('image');
+        if (! $file instanceof UploadedFile) {
+            return self::refused();
+        }
+
+        try {
+            $stored = OutcomeReplyLock::run((int) $row->feedback_item_id, function () use ($row, $token, $file): bool {
+                $fresh = FeedbackPreparedReply::find($row->getKey());
+                if ($fresh === null || ! self::allows($fresh, $token)) {
+                    return false;
+                }
+
+                PendingFixImage::store($fresh, $file);
+
+                return true;
+            });
+        } catch (LockTimeoutException) {
+            return response('', 503);
+        }
+
+        return $stored ? response()->json(['stored' => true]) : self::refused();
+    }
+
+    public function show(FeedbackPreparedReply $reply): StreamedResponse
+    {
+        abort_unless(FeedbackItemPolicy::isDeveloper(app(FeedbackBoard::class)->user()), 403);
+        abort_unless($reply->hasImage() && Images::matches($reply->image_mime, $reply->image_name), 404);
+
+        $disk = Storage::disk($reply->image_disk);
+        abort_unless($disk->exists($reply->image_path), 404);
+
+        return $disk->response($reply->image_path, $reply->image_name, [
+            ...AttachmentController::IMAGE_HEADERS,
+            'Content-Type' => strtolower((string) $reply->image_mime),
+        ]);
+    }
+
+    private static function allows(FeedbackPreparedReply $row, string $token): bool
+    {
+        return $row->state === PreparedReplyState::Draft
+            && $row->upload_token_hash !== null
+            && $row->upload_expires_at !== null
+            && $row->upload_expires_at->isFuture()
+            && hash_equals($row->upload_token_hash, hash('sha256', $token));
+    }
+
+    private static function refused(): Response
+    {
+        return response('', 404);
+    }
+}

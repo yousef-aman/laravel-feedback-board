@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Mcp;
 
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Contracts\Transport;
-use YousefAman\FeedbackBoard\Mcp\Tools\{AddNote, FinishReport, GetReport, GetReportImages, LinkPullRequest, ListReports, SetReportPriority};
+use YousefAman\FeedbackBoard\Mcp\Tools\{AddNote, AttachFixImage, FinishReport, GetReport, GetReportImages, LinkPullRequest, ListReports, SetReportPriority};
 
 final class FeedbackBoardServer extends Server
 {
@@ -20,7 +20,7 @@ final class FeedbackBoardServer extends Server
         This server can read reports, write internal notes only developers see, and link a pull request. It cannot reply to users or change a report's status, priority or assignee; tell the developer when that is needed.
         TEXT;
 
-    protected array $tools = [ListReports::class, GetReport::class, GetReportImages::class, AddNote::class, LinkPullRequest::class, FinishReport::class, SetReportPriority::class];
+    protected array $tools = [ListReports::class, GetReport::class, GetReportImages::class, AddNote::class, LinkPullRequest::class, FinishReport::class, SetReportPriority::class, AttachFixImage::class];
 
     public function __construct(Transport $transport)
     {

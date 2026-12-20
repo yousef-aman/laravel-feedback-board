@@ -1,10 +1,13 @@
 <?php
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\{Route, Storage};
 use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, PrepareOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{AgentLevel, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackItem, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Services\PendingFixImage;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
 function onCeiling(string $value): void
@@ -48,4 +51,25 @@ function prepare(FeedbackItem $item, string $body, ?FeedbackAgentKey $key = null
 function approve(FeedbackPreparedReply $reply, ?Model $by = null, string $via = 'board'): FeedbackPreparedReply
 {
     return app(ApproveOutcomeReply::class)->handle($reply, $by ?? outcomeDeveloper('approver@x.com'), $via);
+}
+
+function replyWithUploadLink(?FeedbackItem $item = null): array
+{
+    onCeiling('drafts');
+    Storage::fake('local');
+
+    $reply = prepare($item ?? openReport(), 'Fixed.');
+    $token = PendingFixImage::issueToken($reply);
+
+    $url = Route::has('feedback-board.mcp.fix-image') ? route('feedback-board.mcp.fix-image', $reply).'?token='.$token : '';
+
+    return [$reply, $url, $token];
+}
+
+function replyWithImage(): FeedbackPreparedReply
+{
+    [$reply] = replyWithUploadLink();
+    PendingFixImage::store($reply, UploadedFile::fake()->image('after.png'));
+
+    return $reply->fresh();
 }

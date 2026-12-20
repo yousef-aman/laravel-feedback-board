@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\{DB, Gate};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Services\PendingFixImage;
 use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
 
 class SendOutcomeReply
@@ -57,6 +58,7 @@ class SendOutcomeReply
                 $fresh->forceFill($columns)->save();
 
                 $comment = $this->replyTo->handle($item, (string) $fresh->body, $person, AuthorRole::Developer, false, false);
+                PendingFixImage::toAttachment($fresh, $comment);
                 $fresh->forceFill(['feedback_comment_id' => $comment->id])->save();
                 $this->transition->handle($item, $fresh->outcome, $person, $comment);
 

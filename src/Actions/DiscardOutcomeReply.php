@@ -6,6 +6,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Services\PendingFixImage;
 use YousefAman\FeedbackBoard\Support\OutcomeReplyLock;
 
 class DiscardOutcomeReply
@@ -25,5 +26,6 @@ class DiscardOutcomeReply
     public function discard(FeedbackPreparedReply $reply): void
     {
         $reply->forceFill(['state' => PreparedReplyState::Discarded])->save();
+        PendingFixImage::delete($reply);
     }
 }

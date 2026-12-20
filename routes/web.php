@@ -5,6 +5,7 @@ use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportController;
 use YousefAman\FeedbackBoard\Http\Controllers\AssetController;
 use YousefAman\FeedbackBoard\Http\Controllers\AttachmentController;
+use YousefAman\FeedbackBoard\Http\Controllers\FixImageController;
 use YousefAman\FeedbackBoard\Http\Controllers\IngestController;
 use YousefAman\FeedbackBoard\Http\Middleware\AcceptJson;
 use YousefAman\FeedbackBoard\Http\Middleware\ApplyReportPin;
@@ -17,6 +18,7 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
     ->name('feedback-board.')
     ->group(function () {
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+        Route::get('prepared-replies/{reply}/image', [FixImageController::class, 'show'])->name('prepared-replies.image');
         Route::view('feedback', 'feedback-board::pages.feedback')->name('page');
         Route::view('feedback/board', 'feedback-board::pages.board')
             ->middleware('can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem')
