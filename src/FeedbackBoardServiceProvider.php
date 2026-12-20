@@ -122,6 +122,13 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
 
+        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-attachments', function (\Illuminate\Http\Request $request) {
+            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(\YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE)
+                ->by('feedback-board-attachments:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
+        });
+
         if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
                 ->by('feedback-board-mcp:'.$request->attributes->get(\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey::ATTRIBUTE)?->getKey()));
