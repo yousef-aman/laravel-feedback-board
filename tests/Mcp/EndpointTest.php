@@ -145,3 +145,32 @@ it('checks the key before the protocol: a GET is 401 without a key and 405 with 
 
     $this->getJson(route('feedback-board.mcp'), ['Authorization' => 'Bearer '.$plain])->assertStatus(405);
 });
+
+it('marks finish_report as needing the person and lists only the old tools with the ceiling off', function () {
+    $owner = $this->developer();
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    ['plain' => $plain] = FeedbackAgentKey::issue($owner, 'laptop', \YousefAman\FeedbackBoard\Enums\AgentLevel::Drafts);
+
+    $tools = collect(mcpPost($plain)->assertOk()->json('result.tools'))->keyBy('name');
+
+    expect($tools->keys()->all())->toContain('finish_report')
+        ->and($tools['finish_report']['_meta']['anthropic/requiresUserInteraction'])->toBeTrue();
+    foreach (['list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request'] as $name) {
+        expect($tools[$name])->not->toHaveKey('_meta');
+    }
+
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    expect(collect(mcpPost($plain)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all())
+        ->toBe(['add_note', 'get_report', 'get_report_images', 'link_pull_request', 'list_reports']);
+});
+
+it('adds the outcome sentence to the server instructions only when the ceiling is on', function () {
+    $new = 'It can also prepare the reply that ends a report (finish_report); a person approves that reply before the reporter sees it. Use the outcomes declined and closed only when the developer asked for them.';
+    $instructions = fn () => app(\YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer::class, ['transport' => new \Laravel\Mcp\Server\Transport\FakeTransporter])->createContext()->instructions;
+
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    expect($instructions())->not->toContain('finish_report')->toContain("It cannot reply to users or change a report's status, priority or assignee");
+
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    expect($instructions())->toContain($new)->toContain("It cannot change a report's type or assignee.")->not->toContain('It cannot reply to users');
+});

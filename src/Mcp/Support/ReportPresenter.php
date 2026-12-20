@@ -6,6 +6,7 @@ namespace YousefAman\FeedbackBoard\Mcp\Support;
 
 use Illuminate\Support\Collection;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Support\Person;
 
@@ -46,6 +47,7 @@ final class ReportPresenter
             'triage' => self::triage($item),
             'context' => $item->context(),
             'links' => self::links($item),
+            'prepared_reply' => self::preparedReply($item),
         ];
 
         $data = array_filter($data, fn ($value) => $value !== null && $value !== '');
@@ -162,6 +164,23 @@ final class ReportPresenter
             'suggested_type' => $triage['suggested_type'] ?? null,
             'suggested_priority' => $triage['suggested_priority'] ?? null,
             'summary' => $triage['summary'] ?? null,
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function preparedReply(FeedbackItem $item): ?array
+    {
+        if (! AgentAccess::outcomesOn() || ($reply = $item->preparedReply) === null) {
+            return null;
+        }
+
+        return [
+            'outcome' => $reply->outcome->value,
+            'reply' => $reply->body,
+            'state' => $reply->state->value,
+            'commit' => $reply->commit_sha,
+            'has_image' => $reply->hasImage(),
+            'prepared_at' => $reply->created_at?->toIso8601String(),
         ];
     }
 

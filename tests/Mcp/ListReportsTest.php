@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Tools\ListReports;
@@ -100,4 +101,46 @@ it('treats an empty status list as the default open list', function () {
     FeedbackItem::factory()->create(['title' => 'Done one', 'status' => FeedbackStatus::Resolved]);
 
     listReports(['status' => []])->assertSee('Open one')->assertDontSee('Done one');
+});
+
+it('shows the prepared reply state of each report when outcomes are on', function () {
+    $this->keyFor($this->developer());
+    $draft = openReport();
+    $approved = openReport();
+    $none = openReport();
+    prepare($draft, 'One.');
+    approve(prepare($approved, 'Two.'));
+
+    $response = listReports()->assertOk();
+    $states = collect((fn () => $this->response->toArray()['result']['structuredContent']['reports'])->call($response))->pluck('prepared_reply', 'id');
+
+    expect($states->all())->toBe([$none->id => null, $approved->id => 'approved', $draft->id => 'draft']);
+});
+
+it('has no prepared_reply key with the ceiling off', function () {
+    $this->keyFor($this->developer(), 'drafts', 'off');
+    openReport();
+
+    $response = listReports()->assertOk();
+
+    expect((fn () => $this->response->toArray()['result']['structuredContent']['reports'][0])->call($response))->not->toHaveKey('prepared_reply');
+});
+
+it('does not run more queries for more reports', function () {
+    $this->keyFor($this->developer());
+    $count = function () {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        listReports()->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    prepare(openReport(), 'One.');
+    $few = $count();
+    foreach (range(1, 4) as $i) {
+        prepare(openReport(), "Reply {$i}.");
+    }
+
+    expect($count())->toBe($few);
 });
