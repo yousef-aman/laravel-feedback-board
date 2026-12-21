@@ -456,9 +456,10 @@ A reply reaches the reporter only after a person agreed to its exact words:
   key's effective level is `send` and the client is trusted. The server trusts the client name
   `claude-code` at version 2.1.353 or later, read from the client's own metadata on every call.
   Any other client, and an older Claude Code, gets drafts: the reply waits on the board. Claude
-  Code shows its approval prompt for `finish_report` and `release_reply` in every permission
-  mode tested with Claude Code 2.1.353 (default, accept edits, auto, and with permission
-  prompts skipped) and in the VS Code extension, with no "don't ask again" choice. In the VS Code extension the reply text
+  Code showed its approval prompt for `finish_report` in every permission mode tested with
+  Claude Code 2.1.353 (default, accept edits, auto, and with permission prompts skipped) and in
+  the VS Code extension, with no "don't ask again" choice. `release_reply` carries the same
+  flag. In the VS Code extension the reply text
   is folded under "Details": expand it to read the whole reply before you approve. A run with
   `claude -p` refuses the call.
 
@@ -471,8 +472,8 @@ The terminal path has two limits:
    extension, because they send the same client name.
 
 What such a bypass could still send is bounded by the reply rules: one short plain-text reply
-per report, no links outside the app, as an outcome only, and recorded on the card with how it
-was sent. `drafts` has none of these limits. **Use `drafts` unless you approve the commands
+per report, no links outside the app, as an outcome only. The developer thread names the agent
+and key that wrote the reply, and the stored row keeps how it was approved and sent. `drafts` has none of these limits. **Use `drafts` unless you approve the commands
 your agent runs.**
 
 An image is never approved in a terminal, where nobody can see it. A reply with an image is
