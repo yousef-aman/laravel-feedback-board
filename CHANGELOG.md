@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Ending a report over MCP.** Set `FEEDBACK_BOARD_MCP_OUTCOMES` to `drafts` or `send` (default `off`) and a connected agent can prepare the reply that ends a report with the new `finish_report` tool. Each key has a level, `notes`, `drafts` or `send`, chosen when it is created and never above the setting. A draft reaches nobody until a developer sends it from the board. At `send`, you can approve the words in Claude Code's prompt in your terminal (Claude Code 2.1.353 or later); any other client gets drafts. New config keys: `mcp.outcomes`, `mcp.reply_max_chars`. `release_reply` sends an approved reply once its fix is live. The contract stays `v1`; `get_report` and `list_reports` gain `prepared_reply`.
+- **A reply block on the card.** A prepared reply shows on the report's card with who wrote and approved it, and the buttons "Send now", "Approve, send when live", "Fix is live, send", "Edit" and "Discard". The board's card shows a "Reply ready" chip. The reporter gets one notification that carries the reply.
+- **An "after" screenshot on the reply.** `attach_fix_image` gives the agent a one-time upload command (valid for 10 minutes); the developer sees the image on the card before anything is sent.
+- **`set_priority`.** An agent with the level `drafts` or higher can set or clear a report's priority. Nothing is sent to the reporter.
+- **`feedback-board:release-replies`.** Sends the approved replies whose fix is live, for the end of a deploy script or the scheduler. It checks the pull request through GitHub when `destinations.github.token` is set, and the commit in the deployed code otherwise. Options: `--branch`, `--dry-run`, and report ids to send without the check.
+- **The skill and a prompt from the server.** The server serves the `feedback-board-reports` skill and a `work-reports` prompt that takes a report id. Claude Code 2.1.353 does not ask servers for skills yet, so install the skill with Boost or copy it as before.
+
+### Upgrading
+
+- Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`).
+- Nothing changes until `FEEDBACK_BOARD_MCP_OUTCOMES` is set. An app that has not migrated keeps working while it is `off`.
+- `php artisan feedback-board:agent-key` has a new option, `--level`.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added

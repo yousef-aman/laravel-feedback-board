@@ -483,9 +483,21 @@ The endpoint is `/{route_prefix}/mcp` (by default `/feedback-board/mcp`) and eve
 
 That limit is counted in the cache. On SQLite with the `database` cache store, which a new Laravel app uses, calls that arrive at the same moment can collide: one of them answers `500`, with `database is locked` in your log. Agents often send several calls at once. To avoid it, set `CACHE_STORE` to a store outside the database, such as `file` or `redis`, or move only the limiter with `'limiter' => 'file'` in `config/cache.php`.
 
-**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion and thread), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
+**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion and thread), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee, until you turn on outcomes (below). It never changes a report's type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
 
 **The skill.** A short skill tells the agent how to work a report. With [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` installs it with your other skills. Without Boost, copy `resources/boost/skills/feedback-board-reports/SKILL.md` from the package (`vendor/yousefaman/laravel-feedback-board/`) into `.claude/skills/feedback-board-reports/` in your app, or into the matching folder of your agent.
+
+**Ending a report.** Off until you set the ceiling in `.env`:
+
+```
+FEEDBACK_BOARD_MCP_OUTCOMES=drafts
+```
+
+With `drafts`, the agent can prepare the reply that ends a report, set a priority and attach an "after" screenshot. The reply waits on the report's card as a draft. A developer reads it and presses "Send now", or "Approve, send when live", and the reporter hears nothing before that. With `send`, a key can also send after you approve the words in Claude Code's own prompt in your terminal. Each key has its own level, `notes`, `drafts` or `send`, chosen when you create it (`--level` on `feedback-board:agent-key`) and never higher than the ceiling. Use `drafts` unless you approve the commands your agent runs; the limits of the terminal path are in [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md).
+
+An approved reply waits until its fix is live. Run `php artisan feedback-board:release-replies` at the end of a deploy script, or from the scheduler, to send the replies whose pull request is merged and deployed (with `destinations.github.token` set) or whose commit is in the deployed code. `--dry-run` shows what it would send, `--branch=` names the deployed branch, and report ids as arguments send those replies without the check. The agent's prompt `work-reports` and its skill come from the server too.
+
+**Upgrading.** Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). Nothing changes until `FEEDBACK_BOARD_MCP_OUTCOMES` is set.
 
 The tools, their arguments, the limits and the user-written fields are in [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md).
 
@@ -517,6 +529,8 @@ Key configuration options in `config/feedback-board.php`:
 | `mcp.rate_limit` | int | Requests a minute per agent key (default: `60`); over it, the endpoint answers 429 |
 | `mcp.max_images` | int | Screenshots in one `get_report_images` result (default: `4`) |
 | `mcp.max_image_kb` | int | Largest screenshot sent, in kilobytes (default: `3072`); larger ones are listed, not sent |
+| `mcp.outcomes` | string | The most any agent key may do: `off`, `drafts` or `send` (`FEEDBACK_BOARD_MCP_OUTCOMES`, default: `off`) — see [Ending a report](#connect-your-coding-agent-mcp) |
+| `mcp.reply_max_chars` | int | Longest reply an agent can prepare, in characters (default: `2000`) |
 | `notifications.developers` | array\|callable | Developer e-mail addresses (`FEEDBACK_BOARD_DEVELOPER_EMAIL`, comma-separated; invalid entries are skipped); for models prefer `FeedbackBoard::notifyDevelopersUsing()` |
 | `notifications.channels` | array | Notification channels (default: `['mail']`; add `'database'` after `make:notifications-table` and `migrate`) |
 | `destinations.default` | string | Kept for contract parity; the `mail` driver is a no-op (default: `'mail'`) |
