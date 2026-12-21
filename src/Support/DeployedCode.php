@@ -16,15 +16,22 @@ final class DeployedCode
         }
 
         try {
-            $result = Process::path(base_path())->timeout(10)->run(['git', 'merge-base', '--is-ancestor', $sha, 'HEAD']);
+            $git = fn (array $args) => Process::path(base_path())->timeout(10)->run(['git', ...$args]);
+            $result = $git(['merge-base', '--is-ancestor', $sha, 'HEAD']);
+
+            if ($result->exitCode() === 0) {
+                return true;
+            }
+            if ($result->exitCode() === 1) {
+                return false;
+            }
+
+            // Unknown object: git works here, but the code is not deployed.
+            $tree = $git(['rev-parse', '--is-inside-work-tree']);
+
+            return $tree->exitCode() === 0 && trim($tree->output()) === 'true' ? false : null;
         } catch (Throwable) {
             return null;
         }
-
-        return match ($result->exitCode()) {
-            0 => true,
-            1 => false,
-            default => null,
-        };
     }
 }

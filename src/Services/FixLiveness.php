@@ -41,7 +41,7 @@ class FixLiveness
         $merged = $pr['merge_commit_sha'] === null ? null : DeployedCode::contains($pr['merge_commit_sha']);
 
         return match ($merged) {
-            false => ['not_live', 'the merged pull request is not in the deployed code yet'],
+            false => ['not_live', 'the merge commit is not in the deployed code yet'],
             true => ['live', 'the pull request is merged and in the deployed code'],
             null => ['live', 'the pull request is merged into '.$deploy],
         };

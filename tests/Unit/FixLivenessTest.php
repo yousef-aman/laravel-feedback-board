@@ -29,9 +29,15 @@ function fakePr(array $overrides = [], int $status = 200): void
     ], $overrides), $status)]);
 }
 
-function fakeGit(?int $exit): void
+function fakeGit(?int $exit, bool $workTree = true): void
 {
-    Process::fake(fn () => $exit === null ? throw new RuntimeException('no git') : Process::result(exitCode: $exit));
+    Process::fake(function ($process) use ($exit, $workTree) {
+        if (in_array('rev-parse', (array) $process->command, true)) {
+            return $workTree ? Process::result('true', exitCode: 0) : Process::result('', exitCode: 128);
+        }
+
+        return $exit === null ? throw new RuntimeException('no git') : Process::result(exitCode: $exit);
+    });
 }
 
 beforeEach(function () {
@@ -45,7 +51,19 @@ it('decides from a merged pull request and the ancestry check', function (?int $
     fakeGit($git);
 
     expect(liveness()[0])->toBe($expected);
-})->with([[0, 'live'], [1, 'not_live'], [null, 'live'], [128, 'live']]);
+})->with([[0, 'live'], [1, 'not_live'], [null, 'live'], [128, 'not_live']]);
+
+it('treats a merge commit the server lacks as not live, and no work tree as git unable to run', function () {
+    fakePr();
+    fakeGit(128, workTree: false);
+    expect(liveness()[0])->toBe('live');
+
+    fakeGit(128, workTree: false);
+    expect(liveness(pr: null, commit: SHA)[0])->toBe('unknown');
+
+    fakeGit(128);
+    expect(liveness(pr: null, commit: SHA)[0])->toBe('not_live');
+});
 
 it('compares the base with the default branch or --branch', function (string $base, ?string $branch, string $expected) {
     fakePr(['base' => ['ref' => $base]]);
@@ -138,3 +156,16 @@ it('runs git as an array command in base_path', function () {
     expect(DeployedCode::contains(SHA))->toBeTrue();
     Process::assertRan(fn ($p) => $p->command === ['git', 'merge-base', '--is-ancestor', SHA, 'HEAD'] && $p->path === base_path());
 });
+
+it('asks git the work-tree question only after an unknown answer', function () {
+    fakeGit(128);
+    DeployedCode::contains(SHA);
+    Process::assertRanTimes(fn ($p) => $p->command === ['git', 'merge-base', '--is-ancestor', SHA, 'HEAD'], 1);
+    Process::assertRan(fn ($p) => $p->command === ['git', 'rev-parse', '--is-inside-work-tree'] && $p->path === base_path() && $p->timeout === 10);
+});
+
+it('does not ask the work-tree question after a clear answer', function (int $exit) {
+    fakeGit($exit);
+    DeployedCode::contains(SHA);
+    Process::assertNotRan(fn ($p) => in_array('rev-parse', $p->command, true));
+})->with([0, 1]);
