@@ -57,3 +57,14 @@ it('is offered to a drafts key', function () {
     $this->keyFor($dev = $this->developer(), 'drafts');
     FeedbackBoardServer::actingAs($dev)->tools()->assertRegistered(AttachFixImage::class);
 });
+
+it('gives an https upload address when APP_URL is https and the request came over http', function () {
+    config()->set('app.url', 'https://shop.test');
+    $key = $this->keyFor($dev = $this->developer(), 'drafts');
+    $reply = prepare($item = openReport(), 'Fixed.', key: $key);
+    url()->forceScheme('http');
+    url()->forceRootUrl('http://shop.test');
+
+    attachImage($dev, ['id' => $item->id])->assertOk()
+        ->assertSee('https://shop.test/'.config('feedback-board.route_prefix', 'feedback-board').'/mcp/fix-image/'.$reply->id.'?token=');
+});

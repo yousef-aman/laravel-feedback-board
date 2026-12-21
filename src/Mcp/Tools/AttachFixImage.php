@@ -51,7 +51,7 @@ final class AttachFixImage extends AgentTool
             throw new ToolError("Report {$item->id} has no prepared reply. Call finish_report first.");
         }
 
-        $url = route('feedback-board.mcp.fix-image', $reply).'?token='.$token;
+        $url = AgentAccess::secure(route('feedback-board.mcp.fix-image', $reply)).'?token='.$token;
 
         return Response::text("The developer sees the image on the board before anything is sent. The link works once and expires in ".PendingFixImage::TOKEN_MINUTES." minutes.\n\ncurl -sS -F image=@FILE \"{$url}\"");
     }

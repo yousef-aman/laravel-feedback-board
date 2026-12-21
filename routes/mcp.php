@@ -15,4 +15,4 @@ Route::middleware([AuthenticateAgentKey::class, 'throttle:feedback-board-mcp'])
 Route::middleware('throttle:feedback-board-fix-image')
     ->prefix(config('feedback-board.route_prefix', 'feedback-board'))
     ->name('feedback-board.')
-    ->post('mcp/fix-image/{reply}', [FixImageController::class, 'store'])->name('mcp.fix-image');
+    ->post('mcp/fix-image/{preparedReply}', [FixImageController::class, 'store'])->name('mcp.fix-image');

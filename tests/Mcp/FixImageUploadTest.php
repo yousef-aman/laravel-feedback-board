@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Route, Storage};
+use Illuminate\Support\Facades\{DB, Route, Schema, Storage};
 use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, SendOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackPreparedReply};
@@ -164,5 +164,17 @@ it('is throttled and uses no session middleware', function () {
     $route = Route::getRoutes()->getByName('feedback-board.mcp.fix-image');
 
     expect($route->gatherMiddleware())->toBe(['throttle:feedback-board-fix-image'])
-        ->and($route->uri())->toEndWith('mcp/fix-image/{reply}');
+        ->and($route->uri())->toEndWith('mcp/fix-image/{preparedReply}');
+});
+
+it('answers 404 and reads no table while the ceiling is off', function () {
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    Schema::drop('feedback_prepared_replies');
+    $queries = [];
+    DB::listen(function ($q) use (&$queries) { $queries[] = $q->sql; });
+
+    $response = $this->post(route('feedback-board.mcp.fix-image', ['preparedReply' => 1]).'?token=x', ['image' => UploadedFile::fake()->image('a.png')]);
+
+    $response->assertNotFound();
+    expect($response->getContent())->toBe('')->and($queries)->toBe([]);
 });

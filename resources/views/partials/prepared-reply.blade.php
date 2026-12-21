@@ -25,7 +25,7 @@
         @else
             <p class="fb-prose" dir="auto">{{ $prepared->body }}</p>
             @if ($prepared->hasImage())
-                <img src="{{ route('feedback-board.prepared-replies.image', $prepared) }}" alt="{{ __('feedback-board::feedback-board.outcomes.image_alt') }}" loading="lazy" style="max-width:12rem;max-height:9rem;border-radius:.375rem">
+                <img src="{{ route('feedback-board.prepared-replies.image', ['preparedReply' => $prepared, 'v' => substr(sha1((string) $prepared->image_path), 0, 12)]) }}" alt="{{ __('feedback-board::feedback-board.outcomes.image_alt') }}" loading="lazy" style="max-width:12rem;max-height:9rem;border-radius:.375rem">
             @endif
             <div class="fb-actions">
                 @if ($isApproved)

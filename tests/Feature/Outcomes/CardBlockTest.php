@@ -217,10 +217,34 @@ it('shows nothing and reads nothing about replies with the ceiling off', functio
     Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class)->assertOk()->assertDontSee('Reply ready');
 });
 
+function imageUrl($reply): string
+{
+    return route('feedback-board.prepared-replies.image', ['preparedReply' => $reply, 'v' => substr(sha1((string) $reply->image_path), 0, 12)]);
+}
+
+it('changes the image address when the image is replaced', function () {
+    $reply = replyWithImage();
+    $first = imageUrl($reply);
+
+    PendingFixImage::store($reply, UploadedFile::fake()->image('second.png'));
+    $reply = $reply->fresh();
+
+    expect(imageUrl($reply))->not->toBe($first);
+    card($reply->item)->assertSeeHtml(str_replace('&', '&amp;', imageUrl($reply)))->assertDontSeeHtml(str_replace('&', '&amp;', $first));
+    $this->actingAs(outcomeDeveloper('me@x.com'))->get(imageUrl($reply))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+});
+
+it('answers the developer image route with 404 and no query while the ceiling is off', function () {
+    onCeiling('off');
+    Schema::drop('feedback_prepared_replies');
+
+    $this->actingAs(outcomeDeveloper('me@x.com'))->get(route('feedback-board.prepared-replies.image', ['preparedReply' => 1]))->assertNotFound();
+});
+
 it('shows the pending image through the developer route', function () {
     $reply = replyWithImage();
 
-    card($reply->item)->assertSeeHtml('src="'.route('feedback-board.prepared-replies.image', $reply).'"')->assertSee('Screenshot attached to the reply');
+    card($reply->item)->assertSeeHtml('src="'.str_replace('&', '&amp;', imageUrl($reply)).'"')->assertSee('Screenshot attached to the reply');
 });
 
 it('shows no image when the reply has none', function () {

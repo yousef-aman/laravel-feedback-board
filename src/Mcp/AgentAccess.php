@@ -70,7 +70,12 @@ final class AgentAccess
 
     public static function url(): string
     {
-        $url = route('feedback-board.mcp');
+        return self::secure(route('feedback-board.mcp'));
+    }
+
+    // Behind a TLS-terminating proxy without TrustProxies, route() yields http:// while APP_URL is https://.
+    public static function secure(string $url): string
+    {
         $app = parse_url((string) config('app.url'));
         $route = parse_url($url);
 

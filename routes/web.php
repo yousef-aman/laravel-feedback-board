@@ -18,7 +18,7 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
     ->name('feedback-board.')
     ->group(function () {
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
-        Route::get('prepared-replies/{reply}/image', [FixImageController::class, 'show'])->name('prepared-replies.image');
+        Route::get('prepared-replies/{preparedReply}/image', [FixImageController::class, 'show'])->name('prepared-replies.image');
         Route::view('feedback', 'feedback-board::pages.feedback')->name('page');
         Route::view('feedback/board', 'feedback-board::pages.board')
             ->middleware('can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem')

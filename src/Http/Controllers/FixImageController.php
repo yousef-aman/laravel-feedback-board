@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\{Storage, Validator};
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
 use YousefAman\FeedbackBoard\FeedbackBoard;
+use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Services\{AttachmentStorage, PendingFixImage};
@@ -18,10 +19,14 @@ use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock};
 class FixImageController
 {
     // No session and no key: the token is the only permission, so every refusal but a bad file is an empty 404.
-    public function store(Request $request, string $reply, AttachmentStorage $storage): Response|JsonResponse
+    public function store(Request $request, string $preparedReply, AttachmentStorage $storage): Response|JsonResponse
     {
+        if (! AgentAccess::outcomesOn()) {
+            return self::refused();
+        }
+
         $token = $request->query('token');
-        $row = ctype_digit($reply) ? FeedbackPreparedReply::find((int) $reply) : null;
+        $row = ctype_digit($preparedReply) ? FeedbackPreparedReply::find((int) $preparedReply) : null;
 
         if ($row === null || ! is_string($token) || $token === '' || ! self::allows($row, $token)) {
             return self::refused();
@@ -55,10 +60,12 @@ class FixImageController
         return $stored ? response()->json(['stored' => true]) : self::refused();
     }
 
-    public function show(FeedbackPreparedReply $reply): StreamedResponse
+    public function show(string $preparedReply): StreamedResponse
     {
+        abort_unless(AgentAccess::outcomesOn(), 404);
         abort_unless(FeedbackItemPolicy::isDeveloper(app(FeedbackBoard::class)->user()), 403);
-        abort_unless($reply->hasImage() && Images::matches($reply->image_mime, $reply->image_name), 404);
+        $reply = ctype_digit($preparedReply) ? FeedbackPreparedReply::find((int) $preparedReply) : null;
+        abort_unless($reply !== null && $reply->hasImage() && Images::matches($reply->image_mime, $reply->image_name), 404);
 
         $disk = Storage::disk($reply->image_disk);
         abort_unless($disk->exists($reply->image_path), 404);
@@ -66,6 +73,7 @@ class FixImageController
         return $disk->response($reply->image_path, $reply->image_name, [
             ...AttachmentController::IMAGE_HEADERS,
             'Content-Type' => strtolower((string) $reply->image_mime),
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
