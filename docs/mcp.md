@@ -351,10 +351,11 @@ created in the "Connect your agent" dialog (the choice appears once the ceiling 
 with `--level`. A request runs at the lower of the key's level and the ceiling.
 
 With the ceiling `off`, nothing changes: the four tools in sections 4.6 to 4.9 are not listed,
-the card has no reply block, the dialog has no level choice, and no table of the outcomes
-feature is read. A request at the level `notes` does not see the tools either, and calling one
-gets the "tool not found" answer of `laravel/mcp`. With the ceiling `drafts`, a key created at
-`send` works as `drafts`; it works as `send` again when you raise the ceiling.
+the card has no reply block, the dialog has no level choice, and the tools, the card, the board
+and the release command read no table of the outcomes feature. A request at the level `notes`
+does not see the tools either, and calling one gets the "tool not found" answer of
+`laravel/mcp`. With the ceiling `drafts`, a key created at `send` works as `drafts`; it works as
+`send` again when you raise the ceiling.
 
 New tables need their migrations: publish and run them (`php artisan feedback-board:install`
 publishes them, or `php artisan vendor:publish --tag=feedback-board-migrations`, then
@@ -443,6 +444,10 @@ fix is live. Those replies must still be approved: a draft is refused.
 A squash merge makes a new commit, so a reply whose pull request was squashed cannot be checked
 by its `commit` alone. Without a GitHub token, such a reply waits for the "Fix is live, send"
 button or for its id on the command line.
+
+On a server deployed from a shallow clone, a merged pull request whose merge commit lies outside
+the clone stays "not live", the safe side. Its reply waits for the "Fix is live, send" button,
+`release_reply`, or its id on the command line.
 
 ---
 
