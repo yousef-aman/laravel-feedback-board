@@ -38,6 +38,20 @@ class FeedbackPreparedReply extends Model
         return $this->image_path !== null;
     }
 
+    // Not updated_at: its one-second resolution misses a change made within the same second.
+    public function fingerprint(): string
+    {
+        return hash('sha256', json_encode([
+            (string) $this->getKey(),
+            $this->state?->value,
+            $this->outcome?->value,
+            (string) $this->body,
+            $this->image_path,
+            $this->approved_by_type,
+            $this->approved_by_id === null ? null : (string) $this->approved_by_id,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public function returnToDraft(): void
     {
         OutcomeReplyLock::run((int) $this->feedback_item_id, function (): void {

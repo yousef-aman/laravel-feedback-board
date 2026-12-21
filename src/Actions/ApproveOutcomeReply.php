@@ -13,12 +13,16 @@ class ApproveOutcomeReply
 {
     public function __construct(private DiscardOutcomeReply $discard, private TransitionStatus $transition) {}
 
-    public function handle(FeedbackPreparedReply $reply, Model $approver, string $via): FeedbackPreparedReply
+    public function handle(FeedbackPreparedReply $reply, Model $approver, string $via, ?string $expected = null): FeedbackPreparedReply
     {
-        $item = OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $approver, $via) {
+        $item = OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $approver, $via, $expected) {
             $fresh = FeedbackPreparedReply::findOrFail($reply->getKey());
             if (! $fresh->state->isActive()) {
                 throw OutcomeReplyProblem::notActive();
+            }
+            OutcomeReplyProblem::ensureUnchanged($fresh, $expected);
+            if ($via === 'terminal' && $fresh->hasImage()) {
+                throw OutcomeReplyProblem::hasImage();
             }
             $item = $fresh->item()->firstOrFail();
             if (! $item->status->isOpen()) {

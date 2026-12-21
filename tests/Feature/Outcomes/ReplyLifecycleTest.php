@@ -7,6 +7,7 @@ use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, EditOutcomeReply, Tra
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Livewire\AgentKeys;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Support\OutcomeReplyProblem;
 
 beforeEach(fn () => onCeiling('drafts'));
 
@@ -122,4 +123,26 @@ it('leaves an approval alone that moved to the board before the key approvals we
 
     expect(FeedbackPreparedReply::returnKeyApprovalsToDraft($key->id))->toBe(0)
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Approved);
+});
+
+it('refuses to discard or edit a reply that changed since its fingerprint was taken', function (Closure $act) {
+    $reply = prepare(openReport(), 'Fixed.');
+    $seen = $reply->fingerprint();
+    $reply->forceFill(['body' => 'Changed meanwhile.'])->save();
+
+    expect(fn () => $act($reply, $seen))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('changed'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->fresh()->body)->toBe('Changed meanwhile.');
+})->with([
+    'discard' => [fn ($reply, $seen) => app(DiscardOutcomeReply::class)->handle($reply, $seen)],
+    'edit' => [fn ($reply, $seen) => app(EditOutcomeReply::class)->handle($reply, 'My edit.', outcomeDeveloper(), $seen)],
+]);
+
+it('discards and edits when the fingerprint still matches', function () {
+    $reply = prepare(openReport(), 'Fixed.');
+    app(EditOutcomeReply::class)->handle($reply, 'Edited.', outcomeDeveloper(), $reply->fresh()->fingerprint());
+    app(DiscardOutcomeReply::class)->handle($reply, $reply->fresh()->fingerprint());
+
+    expect($reply->fresh()->body)->toBe('Edited.')->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
 });

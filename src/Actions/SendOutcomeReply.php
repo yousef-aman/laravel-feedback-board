@@ -19,12 +19,17 @@ class SendOutcomeReply
         private TransitionStatus $transition,
     ) {}
 
-    public function handle(FeedbackPreparedReply $reply, string $via, ?Model $approver = null): FeedbackComment
+    public function handle(FeedbackPreparedReply $reply, string $via, ?Model $approver = null, ?string $expected = null): FeedbackComment
     {
-        return OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $via, $approver): FeedbackComment {
+        return OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $via, $approver, $expected): FeedbackComment {
             $fresh = FeedbackPreparedReply::findOrFail($reply->getKey());
             if (! $fresh->state->isActive()) {
                 throw OutcomeReplyProblem::notActive();
+            }
+            OutcomeReplyProblem::ensureUnchanged($fresh, $expected);
+            // Nobody sees an image in a terminal; releasing a board approval passes no approver.
+            if ($approver !== null && $via === 'terminal' && $fresh->hasImage()) {
+                throw OutcomeReplyProblem::hasImage();
             }
 
             $item = $fresh->item()->firstOrFail();

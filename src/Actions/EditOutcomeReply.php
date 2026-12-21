@@ -12,18 +12,19 @@ use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
 
 class EditOutcomeReply
 {
-    public function handle(FeedbackPreparedReply $reply, string $body, Model $editor): FeedbackPreparedReply
+    public function handle(FeedbackPreparedReply $reply, string $body, Model $editor, ?string $expected = null): FeedbackPreparedReply
     {
         $body = trim($body);
         Validator::make(['body' => $body], [
             'body' => ['required', 'string', 'min:1', 'max:'.(int) config('feedback-board.mcp.reply_max_chars', 2000)],
         ])->validate();
 
-        return OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $body, $editor) {
+        return OutcomeReplyLock::run((int) $reply->feedback_item_id, function () use ($reply, $body, $editor, $expected) {
             $fresh = FeedbackPreparedReply::findOrFail($reply->getKey());
             if (! $fresh->state->isActive()) {
                 throw OutcomeReplyProblem::notActive();
             }
+            OutcomeReplyProblem::ensureUnchanged($fresh, $expected);
 
             $fresh->body = $body;
             if ($fresh->state === PreparedReplyState::Approved) {

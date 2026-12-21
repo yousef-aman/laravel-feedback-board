@@ -268,6 +268,8 @@ return [
         'discard_confirm' => 'Discard this prepared reply?',
         'gone' => 'This reply is no longer waiting.',
         'approver_gone' => 'The person who approved this reply is no longer a developer. Review it again.',
+        'changed' => 'This reply changed since it was shown. Review it again.',
+        'busy' => 'Another change to this reply is in progress. Try again in a moment.',
         'image_alt' => 'Screenshot attached to the reply',
     ],
     'standalone' => ['back' => 'Back to the app'],

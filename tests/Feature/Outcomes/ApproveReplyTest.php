@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Notification;
+use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, EditOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
+use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Support\OutcomeReplyProblem;
 
 beforeEach(fn () => onCeiling('drafts'));
@@ -47,4 +49,60 @@ it('discards the reply when its report was closed while the ceiling was off', fu
 
     expect(fn () => approve($reply))->toThrow(fn (OutcomeReplyProblem $e) => $e->reason === 'not_open')
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('refuses a reply that changed since its fingerprint was taken, and changes nothing', function () {
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $seen = $reply->fingerprint();
+    app(EditOutcomeReply::class)->handle($reply->fresh(), 'Fixed, edited.', outcomeDeveloper('editor@x.com'));
+
+    expect(fn () => app(ApproveOutcomeReply::class)->handle($reply, outcomeDeveloper(), 'board', $seen))
+        ->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('changed')
+            ->and($e->getMessage())->toBe('This reply changed since it was shown. Review it again.'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->fresh()->approved_at)->toBeNull()
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+});
+
+it('approves when the fingerprint still matches', function () {
+    $reply = prepare(openReport(), 'Fixed.');
+
+    $approved = app(ApproveOutcomeReply::class)->handle($reply, outcomeDeveloper(), 'board', $reply->fresh()->fingerprint());
+
+    expect($approved->fresh()->state)->toBe(PreparedReplyState::Approved);
+});
+
+it('refuses to approve a reply with an image from the terminal', function () {
+    $reply = replyWithImage();
+
+    expect(fn () => approve($reply, outcomeDeveloper('approver@x.com'), 'terminal'))
+        ->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('has_image'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->fresh()->approved_at)->toBeNull()
+        ->and($reply->item->fresh()->status)->toBe(FeedbackStatus::New);
+
+    expect(approve($reply->fresh(), outcomeDeveloper('board@x.com'), 'board')->fresh()->state)->toBe(PreparedReplyState::Approved);
+});
+
+it('gives every field the fingerprint covers its own effect on it', function () {
+    $reply = approve(prepare(openReport(), 'Fixed.'), outcomeDeveloper('approver@x.com'));
+    $base = $reply->fresh()->fingerprint();
+    $other = outcomeDeveloper('other@x.com');
+
+    foreach ([
+        'state' => PreparedReplyState::Draft,
+        'outcome' => FeedbackStatus::Closed,
+        'body' => 'Fixed!',
+        'image_path' => 'feedback-board/1/a.png',
+        'approved_by_type' => 'other',
+        'approved_by_id' => $other->id,
+    ] as $column => $value) {
+        expect($reply->fresh()->forceFill([$column => $value])->fingerprint())->not->toBe($base, $column);
+    }
+
+    expect($reply->fresh()->forceFill(['commit_sha' => str_repeat('c', 40)])->fingerprint())->toBe($base)
+        ->and(FeedbackPreparedReply::find($reply->id)->fingerprint())->toBe($base)
+        ->and(strlen($base))->toBe(64);
 });

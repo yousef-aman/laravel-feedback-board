@@ -88,17 +88,18 @@ final class FinishReport extends AgentTool
             if (AgentAccess::level() === AgentLevel::Send && app(TrustedClient::class)->trusted($request)) {
                 try {
                     $owner = $key->owner;
+                    $seen = $prepared->fingerprint();
 
                     if ($outcome !== FeedbackStatus::Resolved || (bool) ($data['live'] ?? false)) {
-                        app(SendOutcomeReply::class)->handle($prepared, 'terminal', $owner);
+                        app(SendOutcomeReply::class)->handle($prepared, 'terminal', $owner, $seen);
                         $sentNow = true;
                     } else {
-                        app(ApproveOutcomeReply::class)->handle($prepared, $owner, 'terminal');
+                        app(ApproveOutcomeReply::class)->handle($prepared, $owner, 'terminal', $seen);
                         $approved = true;
                     }
                 } catch (OutcomeReplyProblem $e) {
-                    // The draft exists; only a gone approver leaves it as the result.
-                    if ($e->reason !== 'approver_gone') {
+                    // The draft stays the result when the approver is gone, it changed since the prompt, or it has an image.
+                    if (! in_array($e->reason, ['approver_gone', 'changed', 'has_image'], true)) {
                         throw $e;
                     }
                 }

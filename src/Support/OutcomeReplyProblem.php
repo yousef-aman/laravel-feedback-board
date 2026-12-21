@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Support;
 
 use RuntimeException;
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 
 final class OutcomeReplyProblem extends RuntimeException
 {
@@ -46,6 +46,19 @@ final class OutcomeReplyProblem extends RuntimeException
 
     public static function hasImage(): self
     {
-        return new self('has_image', 'This reply already has an image.');
+        return new self('has_image', 'A reply with an image is approved on the board only.');
+    }
+
+    public static function changed(): self
+    {
+        return new self('changed', 'This reply changed since it was shown. Review it again.');
+    }
+
+    // Under the report's lock, after the re-read: a stale fingerprint changes nothing.
+    public static function ensureUnchanged(FeedbackPreparedReply $fresh, ?string $expected): void
+    {
+        if ($expected !== null && ! hash_equals($fresh->fingerprint(), $expected)) {
+            throw self::changed();
+        }
     }
 }

@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
-use Illuminate\Support\Facades\{Gate, Notification, Schema, Storage};
+use Illuminate\Support\Facades\{Cache, Gate, Notification, Schema, Storage};
 use YousefAman\FeedbackBoard\Services\PendingFixImage;
-use YousefAman\FeedbackBoard\Actions\SendOutcomeReply;
+use YousefAman\FeedbackBoard\Actions\{EditOutcomeReply, SendOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\{FeedbackDetail, FeedbackItemModal, FeedbackKanban};
@@ -273,6 +275,156 @@ it('answers 404 for a reply without an image or whose file is gone', function ()
     Storage::disk('local')->delete($reply->fresh()->image_path);
 
     $this->actingAs($dev)->get($url)->assertNotFound();
+});
+
+it('refuses to send a reply replaced after the card showed it, and sends the new one once shown', function () {
+    Notification::fake();
+    onCeiling('drafts');
+    $first = prepare($item = openReport(), 'Text the developer read.');
+    $component = card($item)->assertSee('Text the developer read.');
+
+    $second = prepare($item, 'Text nobody read.');
+
+    $component->call('sendPrepared')
+        ->assertSee('This reply changed since it was shown. Review it again.')
+        ->assertSee('Text nobody read.');
+
+    expect($first->fresh()->state)->toBe(PreparedReplyState::Discarded)
+        ->and($second->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+    Notification::assertNothingSent();
+
+    $component->call('sendPrepared')->assertDontSee('This reply changed since it was shown.');
+
+    expect($second->fresh()->state)->toBe(PreparedReplyState::Sent)
+        ->and($item->comments()->latest('id')->first()->body)->toBe('Text nobody read.');
+});
+
+it('refuses to send an image uploaded after the card showed the reply', function () {
+    Notification::fake();
+    [$reply] = replyWithUploadLink();
+    $component = card($reply->item)->assertDontSee('Screenshot attached to the reply');
+
+    PendingFixImage::store($reply->fresh(), UploadedFile::fake()->image('unseen.png'));
+
+    $component->call('sendPrepared')
+        ->assertSee('This reply changed since it was shown. Review it again.')
+        ->assertSee('Screenshot attached to the reply');
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->item->comments()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('refuses to send when the outcome changed after the card showed the reply', function () {
+    onCeiling('drafts');
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $component = card($item)->assertSee('Resolved');
+    $reply->forceFill(['outcome' => FeedbackStatus::Declined])->save();
+
+    $component->call('sendPrepared')->assertSee('This reply changed since it was shown. Review it again.');
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+});
+
+it('refuses to approve or discard a reply replaced after the card showed it', function (string $method) {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Text the developer read.');
+    $component = card($item);
+    $second = prepare($item, 'Text nobody read.');
+
+    $component->call($method)->assertSee('This reply changed since it was shown. Review it again.');
+
+    expect($second->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($second->fresh()->approved_at)->toBeNull()
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+})->with(['approvePrepared', 'discardPrepared']);
+
+it('refuses to save an edit over a reply replaced while editing', function () {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Fixed.');
+    $component = card($item)->call('editPrepared');
+    $second = prepare($item, 'Not planned.', outcome: FeedbackStatus::Declined);
+
+    $component->set('preparedBody', 'My edit.')->call('savePrepared')
+        ->assertSee('This reply changed since it was shown. Review it again.')
+        ->assertSet('editingPrepared', false)
+        ->assertSee('Not planned.');
+
+    expect($second->fresh()->body)->toBe('Not planned.');
+});
+
+it('opens no edit on a reply replaced after the card showed it, and shows the new one', function () {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Fixed.');
+    $component = card($item);
+    prepare($item, 'Text nobody read.');
+
+    $component->call('editPrepared')
+        ->assertSee('This reply changed since it was shown. Review it again.')
+        ->assertSet('editingPrepared', false)->assertSee('Text nobody read.');
+
+    $component->call('editPrepared')->assertSet('editingPrepared', true)->assertSet('preparedBody', 'Text nobody read.');
+});
+
+it('refuses "Fix is live, send" after another developer edited the approved reply', function () {
+    Notification::fake();
+    onCeiling('drafts');
+    $reply = approve(prepare($item = openReport(), 'Fixed.'));
+    $component = card($item)->assertSee('Fix is live, send');
+    app(EditOutcomeReply::class)->handle($reply->fresh(), 'Fixed, with a caveat.', outcomeDeveloper('other@x.com'));
+
+    $component->call('sendPrepared')
+        ->assertSee('This reply changed since it was shown. Review it again.')
+        ->assertSee('Fixed, with a caveat.');
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Approved)
+        ->and($item->comments()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+function holdReplyLock($item): Lock
+{
+    Sleep::fake(syncWithCarbon: true);
+    $lock = Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:prepared:'.$item->id, 10);
+    expect($lock->get())->toBeTrue();
+
+    return $lock;
+}
+
+it('says the reply is busy while another change holds it', function (string $method) {
+    onCeiling('drafts');
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $component = card($item);
+    $lock = holdReplyLock($item);
+
+    try {
+        $component->call($method)->assertOk()->assertSee('Another change to this reply is in progress. Try again in a moment.');
+    } finally {
+        $lock->release();
+    }
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
+})->with(['sendPrepared', 'approvePrepared', 'discardPrepared']);
+
+it('keeps the edit open when saving finds the reply busy', function () {
+    onCeiling('drafts');
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $component = card($item)->call('editPrepared')->set('preparedBody', 'My edit.');
+    $lock = holdReplyLock($item);
+
+    try {
+        $component->call('savePrepared')->assertOk()
+            ->assertSee('Another change to this reply is in progress. Try again in a moment.')
+            ->assertSet('editingPrepared', true)->assertSet('preparedBody', 'My edit.');
+    } finally {
+        $lock->release();
+    }
+
+    expect($reply->fresh()->body)->toBe('Fixed.');
 });
 
 it('still sends a terminal approval from the card after the ceiling is lowered to drafts', function () {

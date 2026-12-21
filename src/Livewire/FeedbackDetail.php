@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Livewire;
 
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\{Arr, Carbon, Collection};
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,10 @@ class FeedbackDetail extends Component
     public string $preparedBody = '';
 
     public bool $editingPrepared = false;
+
+    /** The prepared reply as this card last showed it; the buttons act on that reply only. */
+    #[Locked]
+    public ?string $preparedFingerprint = null;
 
     #[Locked]
     public bool $imagesFailed = false;
@@ -127,12 +132,12 @@ class FeedbackDetail extends Component
 
     public function sendPrepared(SendOutcomeReply $action): void
     {
-        $this->withPrepared(fn (FeedbackPreparedReply $reply) => $action->handle($reply, 'board', FeedbackBoard::user()));
+        $this->withPrepared(fn (FeedbackPreparedReply $reply, string $seen) => $action->handle($reply, 'board', FeedbackBoard::user(), $seen));
     }
 
     public function approvePrepared(ApproveOutcomeReply $action): void
     {
-        $this->withPrepared(fn (FeedbackPreparedReply $reply) => $action->handle($reply, FeedbackBoard::user(), 'board'));
+        $this->withPrepared(fn (FeedbackPreparedReply $reply, string $seen) => $action->handle($reply, FeedbackBoard::user(), 'board', $seen));
     }
 
     public function editPrepared(): void
@@ -146,6 +151,12 @@ class FeedbackDetail extends Component
             return;
         }
 
+        if ($this->preparedFingerprint === null || ! hash_equals($this->preparedFingerprint, $reply->fingerprint())) {
+            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.changed'));
+
+            return;
+        }
+
         $this->resetErrorBag();
         $this->preparedBody = (string) $reply->body;
         $this->editingPrepared = true;
@@ -153,9 +164,9 @@ class FeedbackDetail extends Component
 
     public function savePrepared(EditOutcomeReply $action): void
     {
-        $this->withPrepared(function (FeedbackPreparedReply $reply) use ($action): void {
+        $this->withPrepared(function (FeedbackPreparedReply $reply, string $seen) use ($action): void {
             try {
-                $action->handle($reply, $this->preparedBody, FeedbackBoard::user());
+                $action->handle($reply, $this->preparedBody, FeedbackBoard::user(), $seen);
             } catch (ValidationException $e) {
                 $this->addError('preparedBody', (string) $e->validator->errors()->first());
 
@@ -174,7 +185,7 @@ class FeedbackDetail extends Component
 
     public function discardPrepared(DiscardOutcomeReply $action): void
     {
-        $this->withPrepared(fn (FeedbackPreparedReply $reply) => $action->handle($reply));
+        $this->withPrepared(fn (FeedbackPreparedReply $reply, string $seen) => $action->handle($reply, $seen));
     }
 
     protected function uploadRules(): array
@@ -189,6 +200,11 @@ class FeedbackDetail extends Component
         FeedbackItemPolicy::isDeveloper($user) && DeveloperReads::markRead($this->item, $user);
 
         $cover = $this->item->coverAttachment;
+        $prepared = $this->currentPrepared(['preparedBy', 'approvedBy']);
+        // The edit field hides the stored text and image, so an edit keeps the reply it began on.
+        if (! $this->editingPrepared) {
+            $this->preparedFingerprint = $prepared?->fingerprint();
+        }
 
         return view('feedback-board::livewire.feedback-detail', [
             'uid' => 'fb-'.$this->getId(),
@@ -211,7 +227,7 @@ class FeedbackDetail extends Component
             'githubPending' => $pending = $this->githubPending(),
             'githubQueued' => $pending, // the name a card view published from a pre-release reads
             'deliveryProblems' => $this->deliveryProblems(skipGithub: $pending),
-            'prepared' => $prepared = $this->currentPrepared(['preparedBy', 'approvedBy']),
+            'prepared' => $prepared,
             'preparedApprover' => $prepared?->approvedBy !== null ? Person::name($prepared->approvedBy, $prepared->approved_by_id) : null,
             'preparedAuthor' => $prepared !== null ? Person::name($prepared->preparedBy, $prepared->prepared_by_id) : null,
             'sentReplies' => $this->sentReplies(),
@@ -246,10 +262,12 @@ class FeedbackDetail extends Component
 
         try {
             $reply = $this->currentPrepared() ?? throw OutcomeReplyProblem::notActive();
-            $do($reply);
+            $do($reply, $this->preparedFingerprint ?? throw OutcomeReplyProblem::changed());
         } catch (OutcomeReplyProblem $problem) {
-            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.'.($problem->reason === 'approver_gone' ? 'approver_gone' : 'gone')));
+            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.'.(in_array($problem->reason, ['approver_gone', 'changed'], true) ? $problem->reason : 'gone')));
             $this->stopEditingPrepared();
+        } catch (LockTimeoutException) {
+            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.busy'));
         }
 
         $this->changed();

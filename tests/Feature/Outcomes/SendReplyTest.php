@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\{Event, Notification, Storage};
-use YousefAman\FeedbackBoard\Actions\{ReplyToFeedback, SendOutcomeReply, TransitionStatus};
+use YousefAman\FeedbackBoard\Actions\{EditOutcomeReply, ReplyToFeedback, SendOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Events\{FeedbackReplied, FeedbackStatusChanged};
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
@@ -187,3 +187,56 @@ it('becomes the comment attachment when the reply is sent', function () {
     $this->actingAs($item->reporter)->get(route('feedback-board.attachments.show', $attachment))->assertOk();
 });
 
+
+it('sends nothing when the reply changed since its fingerprint was taken', function () {
+    Notification::fake();
+    $reply = approve(prepare($item = openReport(), 'Fixed.'));
+    $seen = $reply->fresh()->fingerprint();
+    app(EditOutcomeReply::class)->handle($reply->fresh(), 'Fixed, edited.', outcomeDeveloper('editor@x.com'));
+
+    expect(fn () => app(SendOutcomeReply::class)->handle($reply, 'board', outcomeDeveloper('sender@x.com'), $seen))
+        ->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('changed'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Approved)
+        ->and($reply->fresh()->body)->toBe('Fixed, edited.')
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::InProgress);
+    Notification::assertNothingSent();
+});
+
+it('does not discard a closed report\'s reply when the fingerprint no longer matches', function () {
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $seen = $reply->fingerprint();
+    $reply->forceFill(['body' => 'Other.'])->save();
+    $item->forceFill(['status' => FeedbackStatus::Closed])->save();
+
+    expect(fn () => app(SendOutcomeReply::class)->handle($reply, 'board', outcomeDeveloper(), $seen))
+        ->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('changed'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
+});
+
+it('refuses to send a reply with an image approved from the terminal, and changes nothing', function () {
+    Notification::fake();
+    $reply = replyWithImage();
+    $path = $reply->image_path;
+
+    expect(fn () => sendReply($reply, 'terminal', outcomeDeveloper('approver@x.com')))
+        ->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('has_image'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->fresh()->approved_at)->toBeNull()
+        ->and($reply->fresh()->image_path)->toBe($path)
+        ->and($reply->item->comments()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('still releases a board-approved reply with an image from the terminal', function () {
+    Notification::fake();
+    $reply = approve(replyWithImage(), outcomeDeveloper('approver@x.com'), 'board');
+
+    $comment = sendReply($reply, 'terminal');
+
+    expect($comment->attachments()->count())->toBe(1)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Sent);
+});

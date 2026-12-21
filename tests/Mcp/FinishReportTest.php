@@ -1,14 +1,17 @@
 <?php
 
-use Illuminate\Support\Facades\{Cache, Gate, Notification};
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\{Cache, Gate, Notification, Storage};
 use Illuminate\Support\Sleep;
+use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, EditOutcomeReply, PrepareOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Tools\FinishReport;
 use YousefAman\FeedbackBoard\Mcp\TrustedClient;
 use YousefAman\FeedbackBoard\Notifications\{FeedbackClosedNotification, FeedbackResolvedNotification};
-use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackItem, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Services\PendingFixImage;
 
 function finish($dev, array $args)
 {
@@ -249,3 +252,62 @@ it('keeps the draft when the key owner may no longer manage the board', function
     expect($item->preparedReply->state)->toBe(PreparedReplyState::Draft)
         ->and($item->comments()->count())->toBe(0);
 });
+
+function changeAfterPrepare(Closure $change): void
+{
+    app()->bind(PrepareOutcomeReply::class, fn ($app) => new class($app->make(DiscardOutcomeReply::class), $change) extends PrepareOutcomeReply
+    {
+        public function __construct(DiscardOutcomeReply $discard, private Closure $change)
+        {
+            parent::__construct($discard);
+        }
+
+        public function handle(FeedbackItem $item, FeedbackStatus $outcome, string $body, FeedbackAgentKey $key, ?string $commit = null, bool $replaceApproved = false): FeedbackPreparedReply
+        {
+            $reply = parent::handle($item, $outcome, $body, $key, $commit, $replaceApproved);
+            ($this->change)($reply->fresh());
+
+            return $reply;
+        }
+    });
+}
+
+it('saves a draft when the board edited the reply before the terminal step', function (bool $live) {
+    $this->keyFor($dev = $this->developer(), 'send', 'send');
+    trustClient(true);
+    $item = openReport();
+    Notification::fake();
+    changeAfterPrepare(fn (FeedbackPreparedReply $reply) => app(EditOutcomeReply::class)->handle($reply, 'Edited on the board.', outcomeDeveloper('board@x.com')));
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Done.', 'live' => $live])
+        ->assertOk()->assertSee("Saved as a draft on report {$item->id}");
+
+    $reply = $item->preparedReply;
+    expect($reply->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->body)->toBe('Edited on the board.')
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+    Notification::assertNothingSent();
+})->with(['waiting' => false, 'live' => true]);
+
+it('saves a draft when an image arrived before the terminal step', function (bool $live) {
+    $this->keyFor($dev = $this->developer(), 'send', 'send');
+    trustClient(true);
+    $item = openReport();
+    Notification::fake();
+    Storage::fake('local');
+    changeAfterPrepare(function (FeedbackPreparedReply $reply): void {
+        PendingFixImage::issueToken($reply);
+        PendingFixImage::store($reply->fresh(), UploadedFile::fake()->image('after.png'));
+    });
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Done.', 'live' => $live])
+        ->assertOk()->assertSee("Saved as a draft on report {$item->id}");
+
+    $reply = $item->preparedReply;
+    expect($reply->state)->toBe(PreparedReplyState::Draft)
+        ->and($reply->hasImage())->toBeTrue()
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+    Notification::assertNothingSent();
+})->with(['waiting' => false, 'live' => true]);
