@@ -231,3 +231,17 @@ it('flags release_reply for user interaction in tools/list', function () {
 
     expect($tools['release_reply']['_meta']['anthropic/requiresUserInteraction'])->toBeTrue();
 });
+
+it('refuses a notes key that calls finish_report by name, and stores nothing', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Notes);
+    $item = openReport();
+
+    $response = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], ['name' => 'claude-code', 'version' => '2.1.353']);
+
+    $response->assertStatus(400);
+    expect($response->json('result.content.0.text'))->toBeNull()
+        ->and($response->json('error.message'))->toBe('Tool [finish_report] not found.')
+        ->and(YousefAman\FeedbackBoard\Models\FeedbackPreparedReply::count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::New);
+});

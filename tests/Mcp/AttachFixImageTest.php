@@ -37,7 +37,7 @@ it('says to call finish_report first when no reply is active', function () {
     $this->keyFor($dev = $this->developer());
     $item = openReport();
 
-    attachImage($dev, ['id' => $item->id])->assertHasErrors(["Report {$item->id} has no prepared reply. Call finish_report first."]);
+    attachImage($dev, ['id' => $item->id])->assertHasErrors(["Report {$item->id} has no prepared reply. Call finish_report first with live: false."]);
 });
 
 it('refuses when the app accepts no image types', function () {

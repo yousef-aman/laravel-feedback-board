@@ -43,12 +43,12 @@ final class AttachFixImage extends AgentTool
         }
 
         $reply = FeedbackPreparedReply::active()->where('feedback_item_id', $item->id)->first()
-            ?? throw new ToolError("Report {$item->id} has no prepared reply. Call finish_report first.");
+            ?? throw new ToolError("Report {$item->id} has no prepared reply. Call finish_report first with live: false.");
 
         try {
             $token = PendingFixImage::issueToken($reply);
         } catch (OutcomeReplyProblem) {
-            throw new ToolError("Report {$item->id} has no prepared reply. Call finish_report first.");
+            throw new ToolError("Report {$item->id} has no prepared reply. Call finish_report first with live: false.");
         }
 
         $url = AgentAccess::secure(route('feedback-board.mcp.fix-image', $reply)).'?token='.$token;

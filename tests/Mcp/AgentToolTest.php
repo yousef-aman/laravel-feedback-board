@@ -1,8 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Exceptions;
+use Laravel\Mcp\Request;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\ToolError;
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Mcp\Tools\{AttachFixImage, FinishReport, ReleaseReply, SetReportPriority};
+use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Tests\Mcp\Fixtures\{ProbeServer, ProbeTool};
 
 // The probe extends a laravel/mcp class, so it cannot be touched when that package is absent.
@@ -44,3 +47,23 @@ it("shows a ToolError's message as it is", function () {
     ProbeServer::actingAs($this->developer())->tool(ProbeTool::class, ['id' => 1])
         ->assertHasErrors(['Nothing to see here.']);
 });
+
+it('refuses an outcome tool its key may not see even when called directly, and runs nothing', function (string $tool, Closure $args) {
+    $this->keyFor($this->developer(), 'notes', 'send');
+    FeedbackBoard::resolveDevelopersUsing(fn () => true);
+    $item = openReport();
+    prepare($item, 'Fixed.');
+
+    $response = app($tool)->handle(new Request($args($item)));
+
+    expect($response->isError())->toBeTrue()
+        ->and((string) $response->content())->toBe('This tool is not available for this key.')
+        ->and(FeedbackPreparedReply::count())->toBe(1)
+        ->and(FeedbackPreparedReply::sole()->upload_token_hash)->toBeNull()
+        ->and($item->fresh()->priority)->toBe($item->priority);
+})->with([
+    'finish_report' => [FinishReport::class, fn ($item) => ['id' => $item->id, 'reply' => 'Done.']],
+    'release_reply' => [ReleaseReply::class, fn ($item) => ['id' => $item->id]],
+    'set_priority' => [SetReportPriority::class, fn ($item) => ['id' => $item->id, 'priority' => 'urgent']],
+    'attach_fix_image' => [AttachFixImage::class, fn ($item) => ['id' => $item->id]],
+]);

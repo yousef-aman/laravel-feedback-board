@@ -322,9 +322,9 @@ and `attachments.max_kb`), and it always puts the reply back to a draft, because
 the image yet. The developer sees the image on the card before anything is sent. A reply with an
 image is approved on the board only, never in a terminal.
 
-Errors: `Report 42 has no prepared reply. Call finish_report first.`; `This app does not accept
-images.` A wrong, used or expired token, or a reply that is no longer a draft, answers `404`
-with no detail.
+Errors: `Report 42 has no prepared reply. Call finish_report first with live: false.`;
+`This app does not accept images.` A wrong, used or expired token, or a reply that is no longer
+a draft, answers `404` with no detail.
 
 ---
 
