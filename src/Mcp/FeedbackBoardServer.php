@@ -6,6 +6,7 @@ namespace YousefAman\FeedbackBoard\Mcp;
 
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Contracts\Transport;
+use YousefAman\FeedbackBoard\Mcp\Prompts\WorkReports;
 use YousefAman\FeedbackBoard\Mcp\Tools\{AddNote, AttachFixImage, FinishReport, GetReport, GetReportImages, LinkPullRequest, ListReports, SetReportPriority};
 
 final class FeedbackBoardServer extends Server
@@ -22,9 +23,15 @@ final class FeedbackBoardServer extends Server
 
     protected array $tools = [ListReports::class, GetReport::class, GetReportImages::class, AddNote::class, LinkPullRequest::class, FinishReport::class, SetReportPriority::class, AttachFixImage::class];
 
+    protected array $prompts = [WorkReports::class];
+
+    protected array $skills = [];
+
     public function __construct(Transport $transport)
     {
         parent::__construct($transport);
+
+        $this->skills = [dirname(__DIR__, 2).'/resources/boost/skills/feedback-board-reports'];
 
         if (AgentAccess::outcomesOn()) {
             $this->instructions = str_replace(

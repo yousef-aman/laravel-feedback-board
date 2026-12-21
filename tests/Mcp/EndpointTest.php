@@ -6,12 +6,12 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\Mcp\Fixtures\Outsider;
 
-function mcpCall(#[\SensitiveParameter] string $header)
+function mcpCall(#[\SensitiveParameter] string $header, string $method = 'tools/list')
 {
-    $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => (object) []];
+    $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) []];
     $headers = [
         'Accept' => 'application/json, text/event-stream',
-        'MCP-Method' => 'tools/list',
+        'MCP-Method' => $method,
     ];
 
     if ($header !== '') {
@@ -35,6 +35,17 @@ it("answers a developer's key", function () {
     expect($response->json('result.tools'))->toBeArray()
         ->and($key->fresh()->last_used_at)->not->toBeNull();
 });
+
+it('serves the skill and the prompt whatever the outcomes ceiling', function (?string $ceiling) {
+    config()->set('feedback-board.mcp.outcomes', $ceiling);
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop');
+
+    $skills = mcpCall('Bearer '.$plain, 'skills/list');
+    $prompts = mcpCall('Bearer '.$plain, 'prompts/list');
+
+    expect($skills->assertOk()->json('result.skills.*.frontmatter.name'))->toContain('feedback-board-reports')
+        ->and($prompts->assertOk()->json('result.prompts.*.name'))->toContain('work-reports');
+})->with(['off' => ['off'], 'drafts' => ['drafts']]);
 
 it('answers the same 401 to every bad key', function (Closure $setup) {
     $header = $setup->call($this);
