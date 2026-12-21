@@ -216,3 +216,18 @@ it('rejects a level above the ceiling', function () {
 
     expect(FeedbackAgentKey::count())->toBe(0);
 });
+
+it('offers and stores the send level under a send ceiling', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    $t = fn (string $k) => __('feedback-board::feedback-board.agents.'.$k);
+
+    Livewire::actingAs($this->developer())->test(AgentKeys::class)
+        ->call('open')
+        ->assertSee($t('level_send'))
+        ->set('name', 'laptop')
+        ->set('level', 'send')
+        ->call('create')
+        ->assertHasNoErrors();
+
+    expect(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('send');
+});

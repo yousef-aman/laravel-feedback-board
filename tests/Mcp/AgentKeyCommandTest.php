@@ -110,3 +110,12 @@ it('refuses an unknown level', function () {
         ->expectsOutputToContain('The level must be notes, drafts or send.')
         ->assertExitCode(1);
 });
+
+it('stores the send level under a send ceiling', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    $dev = $this->developer();
+
+    $this->artisan('feedback-board:agent-key', ['user' => $dev->getKey(), '--level' => 'send'])->assertExitCode(0);
+
+    expect(FeedbackAgentKey::query()->firstOrFail()->agentLevel()->value)->toBe('send');
+});

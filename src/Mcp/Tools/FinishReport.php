@@ -12,10 +12,10 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\{Description, Name};
 use Laravel\Mcp\Server\Tools\Annotations\{IsDestructive, IsOpenWorld};
-use YousefAman\FeedbackBoard\Actions\PrepareOutcomeReply;
+use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, PrepareOutcomeReply, SendOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{AgentLevel, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Mcp\{AgentAccess, ToolError};
+use YousefAman\FeedbackBoard\Mcp\{AgentAccess, ToolError, TrustedClient};
 use YousefAman\FeedbackBoard\Support\{ExternalRefs, OutcomeReplyProblem, PullRequestUrl, ReplyText};
 
 #[Name('finish_report')]
@@ -73,19 +73,36 @@ final class FinishReport extends AgentTool
                 ?? throw new ToolError('The URL must be an https link to a pull request, at most '.PullRequestUrl::MAX.' characters.');
         }
 
+        $key = AgentAccess::key() ?? throw new ToolError('This request has no agent key.');
+        $outcome = FeedbackStatus::from($data['outcome'] ?? 'resolved');
+        $sentNow = false;
+        $approved = false;
+
         try {
             if ($prUrl !== null) {
                 ExternalRefs::put($item->id, 'pr_url', $prUrl);
             }
 
-            app(PrepareOutcomeReply::class)->handle(
-                $item,
-                FeedbackStatus::from($data['outcome'] ?? 'resolved'),
-                $reply,
-                AgentAccess::key() ?? throw new ToolError('This request has no agent key.'),
-                $data['commit'] ?? null,
-                (bool) ($data['replace'] ?? false),
-            );
+            $prepared = app(PrepareOutcomeReply::class)->handle($item, $outcome, $reply, $key, $data['commit'] ?? null, (bool) ($data['replace'] ?? false));
+
+            if (AgentAccess::level() === AgentLevel::Send && app(TrustedClient::class)->trusted($request)) {
+                try {
+                    $owner = $key->owner;
+
+                    if ($outcome !== FeedbackStatus::Resolved || (bool) ($data['live'] ?? false)) {
+                        app(SendOutcomeReply::class)->handle($prepared, 'terminal', $owner);
+                        $sentNow = true;
+                    } else {
+                        app(ApproveOutcomeReply::class)->handle($prepared, $owner, 'terminal');
+                        $approved = true;
+                    }
+                } catch (OutcomeReplyProblem $e) {
+                    // The draft exists; only a gone approver leaves it as the result.
+                    if ($e->reason !== 'approver_gone') {
+                        throw $e;
+                    }
+                }
+            }
         } catch (LockTimeoutException) {
             throw new ToolError("Report {$item->id} is busy; try again in a moment.");
         } catch (OutcomeReplyProblem $e) {
@@ -94,6 +111,14 @@ final class FinishReport extends AgentTool
                 'approved_exists' => "Report {$item->id} already has an approved reply waiting. Call release_reply when the fix is live, or pass replace: true to prepare another.",
                 default => $e->getMessage(),
             });
+        }
+
+        if ($sentNow) {
+            return Response::text("Reply sent to the reporter; report {$item->id} is {$item->fresh()->status->value}.");
+        }
+
+        if ($approved) {
+            return Response::text("Reply approved and waiting on report {$item->id}. It is sent when the fix is live: the developer presses \"Fix is live\" on the card, the release command runs after a deploy, or you call release_reply.");
         }
 
         $url = FeedbackBoard::reportUrl($item, 'developer');

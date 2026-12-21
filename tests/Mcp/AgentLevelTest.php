@@ -8,7 +8,7 @@ use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 it('reads the ceiling from config and treats anything else as off', function (string $value, ?string $expected) {
     config()->set('feedback-board.mcp.outcomes', $value);
     expect(AgentAccess::ceiling()?->value)->toBe($expected);
-})->with([['off', null], ['drafts', 'drafts'], ['send', 'drafts'], ['SEND', null], ['', null], ['yes', null]]);
+})->with([['off', null], ['drafts', 'drafts'], ['send', 'send'], ['SEND', null], ['', null], ['yes', null]]);
 
 it('has no ceiling when the server is disabled', function () {
     config()->set('feedback-board.mcp.outcomes', 'drafts');
@@ -20,7 +20,7 @@ it('has no ceiling when the server is disabled', function () {
 it('gives the lower of the key level and the ceiling', function (string $ceiling, string $key, string $expected) {
     $this->keyFor($this->developer(), $key, $ceiling);
     expect(AgentAccess::level()->value)->toBe($expected);
-})->with([['off', 'send', 'notes'], ['drafts', 'notes', 'notes'], ['drafts', 'drafts', 'drafts'], ['drafts', 'send', 'drafts']]);
+})->with([['off', 'send', 'notes'], ['send', 'send', 'send'], ['send', 'drafts', 'drafts'], ['drafts', 'notes', 'notes'], ['drafts', 'drafts', 'drafts'], ['drafts', 'send', 'drafts']]);
 
 it('is notes without a key', fn () => expect(AgentAccess::level()->value)->toBe('notes'));
 

@@ -274,3 +274,15 @@ it('answers 404 for a reply without an image or whose file is gone', function ()
 
     $this->actingAs($dev)->get($url)->assertNotFound();
 });
+
+it('still sends a terminal approval from the card after the ceiling is lowered to drafts', function () {
+    onCeiling('send');
+    $reply = approve(prepare($item = openReport(), 'Fixed.'), outcomeDeveloper('approver@x.com'), 'terminal');
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+
+    card($item, outcomeDeveloper('me@x.com'))->call('sendPrepared');
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Sent)
+        ->and($reply->fresh()->sent_via)->toBe('board')
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::Resolved);
+});

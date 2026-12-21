@@ -185,3 +185,49 @@ it('adds the outcome sentence to the server instructions only when the ceiling i
     config()->set('feedback-board.mcp.outcomes', 'drafts');
     expect($instructions())->toContain($new)->toContain("It cannot change a report's type or assignee.")->not->toContain('It cannot reply to users');
 });
+
+function mcpToolsCall(string $plain, string $tool, array $arguments, ?array $clientInfo)
+{
+    $params = ['name' => $tool, 'arguments' => $arguments];
+
+    if ($clientInfo !== null) {
+        $params['_meta'] = ['io.modelcontextprotocol/clientInfo' => $clientInfo];
+    }
+
+    return test()->postJson(route('feedback-board.mcp'), ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => $params], [
+        'Accept' => 'application/json, text/event-stream',
+        'MCP-Method' => 'tools/call',
+        'Authorization' => 'Bearer '.$plain,
+    ]);
+}
+
+it('sends a reply from a real tools/call that names Claude Code', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+    $item = openReport();
+
+    $response = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], ['name' => 'claude-code', 'title' => 'Claude Code', 'version' => '2.1.353']);
+
+    expect($response->assertOk()->json('result.content.0.text'))->toBe("Reply sent to the reporter; report {$item->id} is resolved.")
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::Resolved);
+});
+
+it('saves a draft from a real tools/call without the client info', function (?array $info) {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+    $item = openReport();
+
+    $text = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], $info)->assertOk()->json('result.content.0.text');
+
+    expect($text)->toContain('Saved as a draft')
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::New);
+})->with([[null], [['name' => 'claude-code', 'version' => '2.1.352']], [['name' => 'other', 'version' => '9.0.0']]]);
+
+it('flags release_reply for user interaction in tools/list', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+
+    $tools = collect(mcpPost($plain)->assertOk()->json('result.tools'))->keyBy('name');
+
+    expect($tools['release_reply']['_meta']['anthropic/requiresUserInteraction'])->toBeTrue();
+});

@@ -1,11 +1,13 @@
 <?php
 
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\{Cache, Gate, Notification};
 use Illuminate\Support\Sleep;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Tools\FinishReport;
+use YousefAman\FeedbackBoard\Mcp\TrustedClient;
+use YousefAman\FeedbackBoard\Notifications\{FeedbackClosedNotification, FeedbackResolvedNotification};
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 
 function finish($dev, array $args)
@@ -162,3 +164,88 @@ it('answers a busy error while the report lock is held', function () {
     expect(FeedbackPreparedReply::count())->toBe(0);
 });
 
+
+function trustClient(bool $trusted): void
+{
+    app()->instance(TrustedClient::class, new class($trusted) extends TrustedClient
+    {
+        public function __construct(private bool $answer) {}
+
+        public function trusted(\Laravel\Mcp\Request $request): bool
+        {
+            return $this->answer;
+        }
+    });
+}
+
+it('approves and waits for a trusted send key when the fix is not live', function () {
+    $this->keyFor($dev = $this->developer(), 'send', 'send');
+    trustClient(true);
+    $item = openReport();
+    Notification::fake();
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Fixed.'])
+        ->assertOk()
+        ->assertSee("Reply approved and waiting on report {$item->id}. It is sent when the fix is live: the developer presses \"Fix is live\" on the card, the release command runs after a deploy, or you call release_reply.");
+
+    $reply = $item->preparedReply;
+    expect($reply->state)->toBe(PreparedReplyState::Approved)
+        ->and($reply->approved_via)->toBe('terminal')
+        ->and($reply->approvedBy->is($dev))->toBeTrue()
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::InProgress)
+        ->and($item->comments()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('sends at once for a trusted send key', function (FeedbackStatus $outcome, bool $live, FeedbackStatus $expected) {
+    $this->keyFor($dev = $this->developer(), 'send', 'send');
+    trustClient(true);
+    $item = openReport();
+    Notification::fake();
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Done.', 'outcome' => $outcome->value, 'live' => $live])
+        ->assertOk()
+        ->assertSee("Reply sent to the reporter; report {$item->id} is {$expected->value}.");
+
+    $reply = FeedbackPreparedReply::firstOrFail();
+    $comment = $item->comments()->firstOrFail();
+    expect($reply->state)->toBe(PreparedReplyState::Sent)
+        ->and($reply->sent_via)->toBe('terminal')
+        ->and($reply->approvedBy->is($dev))->toBeTrue()
+        ->and($comment->author->is($dev))->toBeTrue()
+        ->and($comment->body)->toBe('Done.')
+        ->and($item->fresh()->status)->toBe($expected);
+    Notification::assertSentToTimes($item->reporter, $outcome === FeedbackStatus::Resolved ? FeedbackResolvedNotification::class : FeedbackClosedNotification::class, 1);
+})->with([
+    'resolved live' => [FeedbackStatus::Resolved, true, FeedbackStatus::Resolved],
+    'declined' => [FeedbackStatus::Declined, false, FeedbackStatus::Declined],
+    'closed live' => [FeedbackStatus::Closed, true, FeedbackStatus::Closed],
+]);
+
+it('saves a draft unless the key, the ceiling and the client all allow sending', function (string $level, string $ceiling, bool $trusted) {
+    $this->keyFor($dev = $this->developer(), $level, $ceiling);
+    trustClient($trusted);
+    $item = openReport();
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Done.', 'live' => true])->assertOk()->assertSee('Saved as a draft');
+
+    expect($item->preparedReply->state)->toBe(PreparedReplyState::Draft)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New)
+        ->and($item->comments()->count())->toBe(0);
+})->with([
+    'untrusted client' => ['send', 'send', false],
+    'ceiling drafts' => ['send', 'drafts', true],
+    'key drafts' => ['drafts', 'send', true],
+]);
+
+it('keeps the draft when the key owner may no longer manage the board', function () {
+    $this->keyFor($dev = $this->developer(), 'send', 'send');
+    trustClient(true);
+    $item = openReport();
+    Gate::define('feedback-board.manage', fn () => false);
+
+    finish($dev, ['id' => $item->id, 'reply' => 'Done.', 'live' => true])->assertOk()->assertSee('Saved as a draft');
+
+    expect($item->preparedReply->state)->toBe(PreparedReplyState::Draft)
+        ->and($item->comments()->count())->toBe(0);
+});

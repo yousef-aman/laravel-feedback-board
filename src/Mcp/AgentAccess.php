@@ -12,7 +12,7 @@ use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 
 final class AgentAccess
 {
-    public const TERMINAL_APPROVAL = false;
+    public const TERMINAL_APPROVAL = true;
 
     public static function ceiling(): ?AgentLevel
     {
