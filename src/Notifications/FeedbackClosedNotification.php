@@ -43,7 +43,7 @@ class FeedbackClosedNotification extends Notification
             __('feedback-board::feedback-board.mail.'.$this->kind().'_subject', ['title' => e($this->item->title)]),
             $this->item,
             'reporter',
-            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id]),
+            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),
             $notifiable,
         );
     }

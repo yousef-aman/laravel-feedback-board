@@ -240,3 +240,27 @@ it('still releases a board-approved reply with an image from the terminal', func
     expect($comment->attachments()->count())->toBe(1)
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Sent);
 });
+
+it('puts the reply text in the database payload of the resolved and closed notifications', function (FeedbackStatus $outcome, string $class) {
+    Notification::fake();
+    $item = openReport();
+
+    $comment = sendReply(approve(prepare($item, 'Fixed. Try again.', outcome: $outcome)));
+
+    Notification::assertSentTo($item->reporter, $class, function ($n) use ($item, $comment) {
+        $payload = $n->toArray($item->reporter);
+
+        return $payload['reply'] === 'Fixed. Try again.' && $payload['feedback_comment_id'] === $comment->id;
+    });
+})->with([
+    'resolved' => [FeedbackStatus::Resolved, FeedbackResolvedNotification::class],
+    'declined' => [FeedbackStatus::Declined, FeedbackClosedNotification::class],
+    'closed' => [FeedbackStatus::Closed, FeedbackClosedNotification::class],
+]);
+
+it('keeps the database payload without a reply key when the notification carries none', function () {
+    $item = openReport();
+
+    expect((new FeedbackResolvedNotification($item))->toArray($item->reporter))->not->toHaveKey('reply')
+        ->and((new FeedbackClosedNotification($item, FeedbackStatus::Closed))->toArray($item->reporter))->not->toHaveKey('reply');
+});
