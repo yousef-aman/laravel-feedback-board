@@ -158,3 +158,13 @@ it('discards a reply whose old image is on a disk that fails', function () {
         ->and($reply->fresh()->image_path)->toBeNull();
     Exceptions::assertReportedCount(1);
 });
+
+it('names every index of the replies table, short enough for a table prefix', function () {
+    $names = collect(Schema::getIndexes('feedback_prepared_replies'))->reject(fn (array $index) => $index['primary'])->pluck('name')->sort()->values();
+
+    expect($names->all())->toBe([
+        'feedback_prepared_replies_approved_by_index',
+        'feedback_prepared_replies_item_state_index',
+        'feedback_prepared_replies_prepared_by_index',
+    ])->and($names->max(fn (string $name) => strlen($name)))->toBeLessThanOrEqual(48);
+});
