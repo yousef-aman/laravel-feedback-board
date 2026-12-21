@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\{Exceptions, Schema};
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, EditOutcomeReply, TransitionStatus};
@@ -145,4 +145,16 @@ it('discards and edits when the fingerprint still matches', function () {
     app(DiscardOutcomeReply::class)->handle($reply, $reply->fresh()->fingerprint());
 
     expect($reply->fresh()->body)->toBe('Edited.')->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('discards a reply whose old image is on a disk that fails', function () {
+    $reply = replyWithImage();
+    $reply->forceFill(['image_disk' => 'no-such-disk'])->save();
+    Exceptions::fake();
+
+    app(DiscardOutcomeReply::class)->handle($reply);
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Discarded)
+        ->and($reply->fresh()->image_path)->toBeNull();
+    Exceptions::assertReportedCount(1);
 });

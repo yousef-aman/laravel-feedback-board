@@ -271,6 +271,7 @@ return [
         'changed' => 'This reply changed since it was shown. Review it again.',
         'busy' => 'Another change to this reply is in progress. Try again in a moment.',
         'image_alt' => 'Screenshot attached to the reply',
+        'image_type_unknown' => 'The type of this image could not be recognised.',
     ],
     'standalone' => ['back' => 'Back to the app'],
 ];

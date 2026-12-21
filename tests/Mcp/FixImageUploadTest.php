@@ -1,7 +1,8 @@
 <?php
 
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Route, Schema, Storage};
+use Illuminate\Support\Facades\{DB, Exceptions, Notification, Route, Schema, Storage};
 use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, SendOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackPreparedReply};
@@ -108,7 +109,7 @@ it('deletes the old file when a new upload replaces it', function () {
     $this->post($url, ['image' => UploadedFile::fake()->image('second.png')])->assertOk();
 
     $reply = $reply->fresh();
-    expect($reply->image_name)->toBe('second.png')
+    expect($reply->image_name)->toBe('after.png')
         ->and(Storage::disk('local')->exists($old))->toBeFalse()
         ->and(Storage::disk('local')->exists($reply->image_path))->toBeTrue();
 });
@@ -177,4 +178,50 @@ it('answers 404 and reads no table while the ceiling is off', function () {
 
     $response->assertNotFound();
     expect($response->getContent())->toBe('')->and($queries)->toBe([]);
+});
+
+function diskWhoseDeleteFails(string $name): void
+{
+    $fake = Storage::fake($name);
+    Storage::set($name, new class($fake->getDriver(), $fake->getAdapter(), $fake->getConfig()) extends FilesystemAdapter
+    {
+        public function delete($paths)
+        {
+            throw new RuntimeException('The disk refused the delete.');
+        }
+    });
+}
+
+it('keeps the new image when deleting the old one fails', function () {
+    [$reply] = withImage();
+    diskWhoseDeleteFails('broken');
+    $reply->forceFill(['image_disk' => 'broken', 'image_path' => 'old.png'])->save();
+    $url = route('feedback-board.mcp.fix-image', $reply).'?token='.PendingFixImage::issueToken($reply->fresh());
+    Exceptions::fake();
+
+    $this->post($url, ['image' => UploadedFile::fake()->image('second.png')])->assertOk();
+
+    $fresh = $reply->fresh();
+    expect($fresh->image_disk)->toBe('local')
+        ->and($fresh->image_path)->not->toBe('old.png')
+        ->and(Storage::disk('local')->exists($fresh->image_path))->toBeTrue()
+        ->and($fresh->upload_token_hash)->toBeNull();
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'The disk refused the delete.');
+});
+
+it('names the stored image after its content, not the uploaded file name', function () {
+    Notification::fake();
+    [$reply, $url] = replyWithUploadLink();
+    $png = UploadedFile::fake()->image('x.png');
+    $path = tempnam(sys_get_temp_dir(), 'fb-shot');
+    copy($png->getPathname(), $path);
+
+    $this->post($url, ['image' => new UploadedFile($path, 'shot.html', 'text/html', null, true)])->assertOk();
+
+    expect($reply->fresh()->image_name)->toBe('after.png')
+        ->and($reply->fresh()->image_mime)->toBe('image/png');
+
+    $comment = app(SendOutcomeReply::class)->handle($reply->fresh(), 'board', outcomeDeveloper('sender@x.com'));
+
+    expect($comment->attachments()->sole()->original_name)->toBe('after.png');
 });

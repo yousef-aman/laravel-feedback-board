@@ -42,6 +42,10 @@ class FixImageController
             return self::refused();
         }
 
+        if (($file->guessExtension() ?? '') === '') {
+            return response()->json(['errors' => [__('feedback-board::feedback-board.outcomes.image_type_unknown')]], 422);
+        }
+
         try {
             $stored = OutcomeReplyLock::run((int) $row->feedback_item_id, function () use ($row, $token, $file): bool {
                 $fresh = FeedbackPreparedReply::find($row->getKey());

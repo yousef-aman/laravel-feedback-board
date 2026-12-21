@@ -37,6 +37,9 @@ final class PendingFixImage
     // The caller holds the report's prepared-reply lock and has checked the token and the draft state.
     public static function store(FeedbackPreparedReply $reply, UploadedFile $file): void
     {
+        $extension = $file->guessExtension();
+        throw_unless(is_string($extension) && $extension !== '', \InvalidArgumentException::class, 'The image type could not be recognised.');
+
         $disk = config('feedback-board.attachments.disk', 'local');
         $dir = config('feedback-board.attachments.directory', 'feedback-board').'/'.$reply->feedback_item_id;
         $path = $file->store($dir, $disk);
@@ -45,11 +48,12 @@ final class PendingFixImage
         $old = [$reply->image_disk, $reply->image_path];
 
         try {
-            DB::transaction(function () use ($reply, $disk, $path, $file, $old): void {
+            DB::transaction(function () use ($reply, $disk, $path, $file, $extension, $old): void {
                 $reply->forceFill([
                     'image_disk' => $disk,
                     'image_path' => $path,
-                    'image_name' => $file->getClientOriginalName(),
+                    // The reporter downloads it under this name: never one the agent chose.
+                    'image_name' => 'after.'.$extension,
                     'image_mime' => $file->getMimeType(),
                     'image_size' => $file->getSize(),
                     'upload_token_hash' => null,
@@ -97,13 +101,13 @@ final class PendingFixImage
         return $attachment;
     }
 
-    // A rollback must never leave a row pointing at a deleted file.
+    // A rollback must never leave a row pointing at a deleted file, and a failed delete must not undo the commit.
     private static function deleteFileAfterCommit(?string $disk, ?string $path): void
     {
         if ($disk === null || $path === null) {
             return;
         }
 
-        DB::afterCommit(fn () => Storage::disk($disk)->delete($path));
+        DB::afterCommit(fn () => rescue(fn () => Storage::disk($disk)->delete($path), report: true));
     }
 }
