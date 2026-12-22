@@ -251,8 +251,9 @@ show its approval prompt.
 | `replace` | boolean | Default `false`. `true` to replace a reply that is already approved |
 
 The reply is plain text. It must not be empty or longer than `mcp.reply_max_chars`, it must not
-hold direction control characters, and it must not hold a link or an address outside the app:
-no `scheme://` address, no `www.` address, no bare domain, no e-mail address. A file or package
+hold direction control or other invisible characters (the zero-width joiners and spaces used in
+Persian, Hindi, Khmer and emoji are allowed), and it must not hold a link or an address outside
+the app: no `scheme://` address, no `www.` address, no bare domain, no e-mail address. A file or package
 name written with a dot (`config.json`, `Node.js`) counts as an address, so write it another
 way. An `https://` address on the host of `app.url` is allowed. A tool error names the first
 rule broken and does not repeat the text.

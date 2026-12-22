@@ -37,7 +37,7 @@ it('counts characters, not bytes', function () {
 
 it('refuses direction control characters', function (string $char) {
     expect(ReplyText::problem("fixed {$char}moc.live"))->toBe('The reply must be plain text without direction control characters.');
-})->with(["\u{202E}", "\u{202A}", "\u{2066}", "\u{2069}", "\u{200B}", "\u{00AD}", "\u{2060}", "\u{FEFF}", "\u{200D}"]);
+})->with(["\u{202E}", "\u{202A}", "\u{2066}", "\u{2069}", "\u{200F}", "\u{00AD}", "\u{2060}", "\u{FEFF}"]);
 
 it('refuses an empty reply', fn () => expect(ReplyText::problem("  \n "))->toBe('The reply is empty.'));
 
@@ -45,6 +45,25 @@ it('trims and normalises line endings', function () {
     expect(ReplyText::clean("  a\r\nb\rc \n"))->toBe("a\nb\nc");
 });
 
-it('refuses a zero-width character hiding a domain', function (string $text) {
+it('accepts the joiners that ordinary words and emoji are written with', function (string $text) {
+    expect(ReplyText::problem($text))->toBeNull();
+})->with([
+    'Persian' => "مشکل حل شد و فاکتور درست نمایش داده می\u{200C}شود. نسخهٔ 1.2 را امتحان کنید.",
+    'Hindi' => "समस्या ठीक हो गई है। पक्\u{200D}का देख लें।",
+    'Khmer' => "បញ្ហា\u{200B}ត្រូវ\u{200B}បាន\u{200B}ដោះស្រាយ។",
+    'emoji' => "Fixed \u{1F468}\u{200D}\u{1F4BB}",
+    'a link into the app' => "صفحه را باز می\u{200C}کنید: https://shop.test/orders",
+]);
+
+it('refuses a joiner hiding an address', function (string $text) {
+    expect(ReplyText::problem($text))->toBe('The reply must not contain links or addresses outside this app.');
+})->with([
+    "evil\u{200B}.com", "evil.\u{200B}com", "evil.\u{200C}com", "evil.\u{200D}com", "evil.c\u{200C}om",
+    "w\u{200C}ww.evil", "a@\u{200D}b.co", "https:/\u{200B}/evil.test", "https://shop\u{200C}.test/orders", "java\u{200C}script:alert(1)",
+]);
+
+it('refuses an invisible character hiding a domain', function (string $text) {
     expect(ReplyText::problem($text))->toBe('The reply must be plain text without direction control characters.');
-})->with(["evil\u{200B}.com", "evil.\u{200B}com", "evil\u{00AD}.com", "evil.\u{2060}com", "evil.\u{FEFF}com", "evil.\u{200D}com"]);
+})->with(["evil\u{00AD}.com", "evil.\u{2060}com", "evil.\u{FEFF}com", "evil\u{200C}.\u{2060}com"]);
+
+it('refuses a reply of joiners alone', fn () => expect(ReplyText::problem("\u{200C} \u{200B}"))->toBe('The reply is empty.'));

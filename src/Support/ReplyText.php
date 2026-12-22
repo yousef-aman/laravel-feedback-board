@@ -12,6 +12,8 @@ final class ReplyText
 
     private const SCHEMES = 'javascript|data|vbscript|file|tel|sms|mailto|callto|intent|whatsapp|tg|skype';
 
+    private const JOINERS = ["\u{200B}", "\u{200C}", "\u{200D}"];
+
     public static function clean(string $text): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", $text));
@@ -20,7 +22,9 @@ final class ReplyText
     public static function problem(string $text): ?string
     {
         $text = trim($text);
-        if ($text === '') {
+        // Persian, Hindi, Khmer and many emoji are written with these; any other invisible character is refused.
+        $visible = trim(str_replace(self::JOINERS, '', $text));
+        if ($visible === '') {
             return 'The reply is empty.';
         }
 
@@ -29,11 +33,12 @@ final class ReplyText
             return "The reply is too long: at most {$max} characters.";
         }
 
-        if (preg_match('/\p{Cf}/u', $text) === 1) {
+        if (preg_match('/\p{Cf}/u', $visible) === 1) {
             return 'The reply must be plain text without direction control characters.';
         }
 
-        return self::hasOutsideLink(self::normalise($text))
+        // Checked both ways: a joiner can hide an address, or make another host look like the app's.
+        return self::hasOutsideLink(self::normalise($text)) || self::hasOutsideLink(self::normalise($visible))
             ? 'The reply must not contain links or addresses outside this app.'
             : null;
     }
