@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Raised by hand before a release.
-      KIT_REF: 528c23be248f19a316048a1f8fbe3f74d6c73807
+      KIT_REF: f7ff694225c3bfc8de436ef1f9b5bc3cac3443ef
     steps:
       - uses: actions/checkout@v7
         with:
