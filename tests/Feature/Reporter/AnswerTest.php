@@ -146,7 +146,7 @@ it('starts with a write to the report, before any other statement', function (Re
 
     answer($item, $answer, $reporter, 'x');
 
-    expect(DB::getQueryLog()[0]['query'])->toStartWith('update "feedback_items"');
+    expect(DB::getQueryLog()[0]['query'])->toStartWith('update '.DB::getQueryGrammar()->wrapTable('feedback_items').' set ');
 })->with([ReporterAnswer::Fixed, ReporterAnswer::NotFixed]);
 
 it('undoes every step when one of them fails', function () {
@@ -200,7 +200,7 @@ it('still tells the developers about an ordinary reply', function () {
     Notification::assertSentOnDemandTimes(ReporterRepliedNotification::class, 1);
 });
 
-it('lets only the reporter answer, a developer included', function () {
+it('lets only the reporter answer, so a developer only for a report they sent', function () {
     [$item, $reporter] = resolvedReport();
     [$sentByDeveloper] = resolvedReport(attributes: ['reporter_type' => $this->dev->getMorphClass(), 'reporter_id' => $this->dev->id]);
 

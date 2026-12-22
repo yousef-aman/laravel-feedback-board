@@ -157,7 +157,7 @@ function listedAnswers(): array
 {
     $response = listReports(['status' => ['new', 'in_review', 'resolved']])->assertOk();
 
-    return (fn () => $this->response->toArray()['result']['structuredContent']['reports'])->call($response);
+    return (fn () => $this->response->toArray()['result'])->call($response);
 }
 
 it('carries the reporter\'s answer on every report, whatever the ceiling', function (string $ceiling) {
@@ -170,12 +170,14 @@ it('carries the reporter\'s answer on every report, whatever the ceiling', funct
     reporterAnswers($fixed, ReporterAnswer::Fixed, $happy);
     reporterAnswers($notFixed, ReporterAnswer::NotFixed, $unhappy);
 
-    $reports = listedAnswers();
+    $result = listedAnswers();
+    $reports = $result['structuredContent']['reports'];
 
     expect(collect($reports)->pluck('reporter_answer', 'id')->all())
         ->toBe([$silent->id => null, $notFixed->id => 'not_fixed', $fixed->id => 'fixed'])
         ->and(collect($reports)->every(fn (array $report) => array_key_exists('reporter_answer', $report)))->toBeTrue()
-        ->and(json_encode($reports))->not->toContain('Nora')->not->toContain('nora@example.com');
+        ->and($result['content'][0]['text'])->toContain("#{$fixed->id} · resolved")
+        ->and(json_encode($result))->not->toContain('Nora')->not->toContain('nora@example.com');
 })->with(['drafts', 'off']);
 
 it('lists a null answer before the migration has run, in strict mode too', function () {
@@ -185,7 +187,7 @@ it('lists a null answer before the migration has run, in strict mode too', funct
     Model::preventAccessingMissingAttributes();
 
     try {
-        $reports = listedAnswers();
+        $reports = listedAnswers()['structuredContent']['reports'];
     } finally {
         Model::preventAccessingMissingAttributes(false);
     }
