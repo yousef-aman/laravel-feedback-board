@@ -89,7 +89,6 @@ class FeedbackKanban extends Component
     {
         $item = FeedbackItem::findOrFail($itemId);
         $this->authorizeFeedback('transition', $item);
-        $this->resetErrorBag('move');
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
 
         try {

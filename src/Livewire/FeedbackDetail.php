@@ -54,6 +54,10 @@ class FeedbackDetail extends Component
     #[Locked]
     public int $refusedMoves = 0;
 
+    /** State rather than an error: Livewire drops an error like this one on the next poll. */
+    #[Locked]
+    public bool $moveRefused = false;
+
     public function mount(FeedbackItem $item): void
     {
         abort_unless(FeedbackItemPolicy::isDeveloper(FeedbackBoard::user()), 403); // hard enforcement
@@ -103,11 +107,12 @@ class FeedbackDetail extends Component
     {
         $this->guard();
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
+        $this->moveRefused = false;
 
         try {
             $transition->handle($this->item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $this->shownStatus));
         } catch (ReopenedByReporter) {
-            $this->addError('status', __('feedback-board::feedback-board.answer.move_refused', ['id' => $this->item->id]));
+            $this->moveRefused = true;
             $this->refusedMoves++;
         }
 

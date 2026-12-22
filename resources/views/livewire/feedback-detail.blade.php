@@ -13,7 +13,7 @@
     <div @class(['fb-cover', 'fb-cover--empty' => $cover === null])>
         <div class="fb-cover__bar">
             <label class="fb-sr-only" for="{{ $uid }}-status">{{ __('feedback-board::feedback-board.board.status') }}</label>
-            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $refusedMoves }}" wire:change="changeStatus($event.target.value)">
+            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $refusedMoves }}" @if ($refusedMoves > 0) x-init="$nextTick(() => $el.focus())" @endif wire:change="changeStatus($event.target.value)">
                 @foreach ($statuses as $s)
                     <option value="{{ $s->value }}" @selected($item->status === $s)>{{ $s->label() }}</option>
                 @endforeach
@@ -30,7 +30,9 @@
             <x-feedback-board::thumb :attachment="$cover" />
         @endif
     </div>
-    @error('status') <p class="fb-notice fb-notice--warning fb-cover__error" role="alert">{{ $message }}</p> @enderror
+    @if ($moveRefused)
+        <p class="fb-notice fb-notice--warning fb-cover__error" role="alert">{{ __('feedback-board::feedback-board.answer.move_refused', ['id' => $item->id]) }}</p>
+    @endif
 
     <div class="fb-dialog__cols">
         <div class="fb-dialog__main">

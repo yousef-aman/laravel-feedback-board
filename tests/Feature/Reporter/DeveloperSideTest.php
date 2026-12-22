@@ -33,7 +33,7 @@ it('refuses to close a card the reporter has just reopened, on the board', funct
     Notification::assertNothingSent();
 });
 
-it('clears the refusal with the next move on the board', function () {
+it('drops the refusal from the board with the next move', function () {
     $item = reopenedReport();
 
     Livewire::actingAs(outcomeDeveloper())->test(FeedbackKanban::class)
@@ -91,6 +91,33 @@ it('refuses it in the card, and puts the status list back', function () {
     expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
 });
 
+it('keeps the refusal in the card through a poll and a reply, until the next status change', function (string $next) {
+    [$item, $reporter] = resolvedReport();
+    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
+    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
+    $refusal = '<p class="fb-notice fb-notice--warning fb-cover__error" role="alert">The reporter reopened report #'.$item->id;
+
+    $card->assertDontSeeHtml($refusal)
+        ->call('changeStatus', 'closed')->assertSeeHtml($refusal)
+        ->call('$refresh')->assertSeeHtml($refusal)
+        ->set('body', 'Looking again')->call('reply')->assertHasNoErrors()->assertSee('Looking again')->assertSeeHtml($refusal)
+        ->call('changeStatus', $next)->assertDontSeeHtml($refusal);
+
+    expect($item->fresh()->status->value)->toBe($next);
+})->with(['another status' => 'closed', 'the status it has' => 'in_review']);
+
+it('returns the focus to the status list after a refusal only', function () {
+    [$item, $reporter] = resolvedReport();
+    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
+    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
+
+    $card->assertDontSeeHtml('$el.focus()')->call('changeStatus', 'closed');
+    expect($card->html())->toMatch('/<select [^>]*wire:key="status-1"\s+x-init="\$nextTick\(\(\) => \$el\.focus\(\)\)"/');
+
+    // The same key after a poll keeps the element, so the focus does not move again.
+    $card->call('$refresh')->assertSeeHtml('wire:key="status-1"');
+});
+
 it('lets a card that has redrawn since the answer change the status', function () {
     [$item, $reporter] = resolvedReport();
     $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
@@ -108,7 +135,7 @@ it('does not let the browser say which status the card showed', function (string
     $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
 
     expect(fn () => $card->set($property, $value))->toThrow(CannotUpdateLockedPropertyException::class);
-})->with([['shownStatus', 'in_review'], ['refusedMoves', 5]]);
+})->with([['shownStatus', 'in_review'], ['refusedMoves', 5], ['moveRefused', true]]);
 
 it('shows the answer on the card and next to the status in the dialog', function (string $answer, string $label, string $color) {
     [$item] = resolvedReport(attributes: ['reporter_answer' => $answer, 'reporter_answered_at' => now()]);
