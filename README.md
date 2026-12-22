@@ -229,7 +229,7 @@ Your [destinations](#destinations-outbound) get a "Not yet" as an ordinary statu
 
 To run your own code on a "Not yet", listen for the event `YousefAman\FeedbackBoard\Events\FeedbackReopened`, dispatched after the answer is saved. Its `item` is the report. Its `note` is the comment that holds the reporter's note, or `null` without one.
 
-After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier show none of this: no question, no badges and no board numbers (see the upgrade notes in the changelog).
+After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier show no question, no badges and no board numbers (see the upgrade notes in the changelog).
 
 ### 5. Link the pages
 

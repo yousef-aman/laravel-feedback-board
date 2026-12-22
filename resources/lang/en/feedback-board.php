@@ -226,7 +226,7 @@ return [
         'resolved_agent' => 'Resolved: :count (by an agent: :agents)',
         'resolved_agent_hint' => 'Reports resolved in this period that are still resolved or closed. In brackets: those ended by a reply that an agent wrote and a person approved.',
         'confirmed' => 'Confirmed: :count',
-        'confirmed_hint' => 'How many of the resolved reports their reporter said are fixed. Most reporters do not answer.',
+        'confirmed_hint' => 'How many of the resolved reports their reporter said are fixed. Not every reporter answers.',
         'not_yet' => 'Not yet: :count',
         'not_yet_hint' => 'How many times a reporter answered that the problem was still there.',
     ],
