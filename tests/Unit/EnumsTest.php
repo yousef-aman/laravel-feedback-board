@@ -1,5 +1,5 @@
 <?php // tests/Unit/EnumsTest.php
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackPriority, FeedbackStatus};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackPriority, FeedbackStatus, ReporterAnswer};
 
 it('exposes status metadata and defaults', function () {
     expect(FeedbackStatus::default())->toBe(FeedbackStatus::New)
@@ -20,6 +20,11 @@ it('maps priorities to badge colors', function () {
         ->and(FeedbackPriority::Urgent->color())->toBe('danger');
 });
 
+it('maps reporter answers to badge colors', function () {
+    expect(ReporterAnswer::Fixed->color())->toBe('success')
+        ->and(ReporterAnswer::NotFixed->color())->toBe('warning');
+});
+
 it('labels activity actions and author roles in English and Arabic', function () {
     expect(ActivityAction::StatusChanged->label())->toBe('Status changed')
         ->and(AuthorRole::Developer->label())->toBe('Support team');
@@ -30,11 +35,11 @@ it('labels activity actions and author roles in English and Arabic', function ()
         ->and(AuthorRole::Reporter->label())->toBe('المُبلِّغ');
 });
 
-it('translates every activity action and author role', function () {
+it('translates every activity action, author role and reporter answer', function () {
     foreach (['en', 'ar'] as $locale) {
         app()->setLocale($locale);
 
-        foreach ([...ActivityAction::cases(), ...AuthorRole::cases()] as $case) {
+        foreach ([...ActivityAction::cases(), ...AuthorRole::cases(), ...ReporterAnswer::cases()] as $case) {
             expect($case->label())->not->toStartWith('feedback-board::');
         }
     }

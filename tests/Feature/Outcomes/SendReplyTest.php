@@ -68,6 +68,22 @@ it('sends the closed notification with the reply for declined and closed', funct
     Notification::assertNotSentTo($item->reporter, FeedbackRepliedNotification::class);
 })->with([FeedbackStatus::Declined, FeedbackStatus::Closed]);
 
+it('stamps a resolving reply with the time of the resolution, and any other with its own', function (FeedbackStatus $outcome) {
+    Notification::fake();
+    $this->freezeSecond();
+    $reply = approve(prepare($item = openReport(), 'Done.', outcome: $outcome));
+    $started = now();
+    Event::listen(FeedbackReplied::class, function () { $this->travel(1)->seconds(); });
+
+    sendReply($reply);
+
+    $resolved = $item->fresh()->resolved_at;
+    expect(now()->equalTo($started->copy()->addSecond()))->toBeTrue()
+        ->and($resolved === null)->toBe($outcome !== FeedbackStatus::Resolved)
+        ->and($reply->fresh()->sent_at)->toEqual($resolved ?? $started)
+        ->and($reply->sent_at)->toEqual($resolved ?? $started);
+})->with([FeedbackStatus::Resolved, FeedbackStatus::Declined]);
+
 it('makes the passed approver the approver and the comment author', function () {
     Notification::fake();
     $reply = prepare($item = openReport(), 'Fixed.');

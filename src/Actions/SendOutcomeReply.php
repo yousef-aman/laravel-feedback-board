@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\{DB, Gate};
-use YousefAman\FeedbackBoard\Enums\{AuthorRole, PreparedReplyState};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Services\PendingFixImage;
 use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
@@ -66,6 +66,9 @@ class SendOutcomeReply
                 PendingFixImage::toAttachment($fresh, $comment);
                 $fresh->forceFill(['feedback_comment_id' => $comment->id])->save();
                 $this->transition->handle($item, $fresh->outcome, $person, $comment);
+                if ($fresh->outcome === FeedbackStatus::Resolved) {
+                    $fresh->forceFill(['sent_at' => $item->resolved_at])->save();
+                }
 
                 return $comment;
             });

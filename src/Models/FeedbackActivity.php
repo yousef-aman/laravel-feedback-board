@@ -66,6 +66,8 @@ class FeedbackActivity extends Model
                 : __($key.'priority_cleared', ['actor' => $actor]),
             ActivityAction::TypeChanged => __($key.'type_changed', ['actor' => $actor, 'to' => FeedbackType::tryFrom((string) $to)?->label() ?? (string) $to]),
             ActivityAction::Replied => __($key.'replied', ['actor' => $actor]),
+            ActivityAction::ReporterConfirmed => __($key.'reporter_confirmed', ['actor' => $actor]),
+            ActivityAction::ReporterReopened => __($key.'reporter_reopened', ['actor' => $actor]),
         };
     }
 

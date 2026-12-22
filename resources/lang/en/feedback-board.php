@@ -81,6 +81,7 @@ return [
     'activity' => [
         'created' => 'Created', 'status_changed' => 'Status changed', 'replied' => 'Replied', 'assigned' => 'Assigned', 'unassigned' => 'Unassigned',
         'priority_changed' => 'Priority changed', 'type_changed' => 'Type changed',
+        'reporter_confirmed' => 'Fix confirmed', 'reporter_reopened' => 'Not fixed yet',
         'someone' => 'Someone',
         'sentence' => [
             'created' => ':actor created the report',
@@ -92,6 +93,8 @@ return [
             'priority_cleared' => ':actor cleared the priority',
             'type_changed' => ':actor changed the type to “:to”',
             'replied' => ':actor replied',
+            'reporter_confirmed' => ':actor confirmed the fix',
+            'reporter_reopened' => ':actor said the problem is not fixed yet',
         ],
     ],
     'destinations' => [
@@ -175,6 +178,10 @@ return [
         'you' => 'You',
         'new' => 'New',
         'waiting' => "No reply yet. We'll notify you when someone replies.",
+    ],
+    'answer' => [
+        'badge_fixed' => 'Confirmed by the reporter',
+        'badge_not_fixed' => 'Not fixed yet',
     ],
     'composer' => [
         'reply_label' => 'Your reply',

@@ -81,6 +81,7 @@ return [
     'activity' => [
         'created' => 'أُنشئ', 'status_changed' => 'تغيّرت الحالة', 'replied' => 'رُدّ عليه', 'assigned' => 'أُسند', 'unassigned' => 'أُلغي الإسناد',
         'priority_changed' => 'تغيّرت الأولوية', 'type_changed' => 'تغيّر النوع',
+        'reporter_confirmed' => 'أُكّد الحل', 'reporter_reopened' => 'لم تُحلّ بعد',
         'someone' => 'شخص ما',
         'sentence' => [
             'created' => 'أنشأ :actor البلاغ',
@@ -92,6 +93,8 @@ return [
             'priority_cleared' => 'أزال :actor الأولوية',
             'type_changed' => 'غيّر :actor النوع إلى «:to»',
             'replied' => 'ردّ :actor',
+            'reporter_confirmed' => 'أكّد :actor أن المشكلة انحلّت',
+            'reporter_reopened' => 'قال :actor إن المشكلة لم تُحلّ بعد',
         ],
     ],
     'destinations' => [
@@ -175,6 +178,10 @@ return [
         'you' => 'أنت',
         'new' => 'جديد',
         'waiting' => 'لم يصل رد بعد. سنرسل لك إشعارًا عند الرد.',
+    ],
+    'answer' => [
+        'badge_fixed' => 'أكّد المُبلِّغ الحل',
+        'badge_not_fixed' => 'لم تُحلّ بعد',
     ],
     'composer' => [
         'reply_label' => 'ردّك',

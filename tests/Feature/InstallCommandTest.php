@@ -10,6 +10,7 @@ function publishedFeedbackMigrations(): array
         ...(glob(database_path('migrations/*_create_feedback_*_table.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_items_add_reporter_columns.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_agent_keys_add_level.php')) ?: []),
+        ...(glob(database_path('migrations/*_update_feedback_items_add_reporter_answer.php')) ?: []),
     ];
     sort($files);
 
@@ -31,7 +32,7 @@ beforeEach(function () {
 
 afterEach(fn () => File::deleteDirectory($this->installRoot));
 
-it('publishes the config and the nine migrations, then prints the next steps', function () {
+it('publishes the config and the ten migrations, then prints the next steps', function () {
     $this->artisan('feedback-board:install')
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->expectsOutputToContain('<x-feedback-board::launcher />')
@@ -42,8 +43,8 @@ it('publishes the config and the nine migrations, then prints the next steps', f
         ->assertSuccessful();
 
     expect(File::exists(config_path('feedback-board.php')))->toBeTrue()
-        ->and(publishedFeedbackMigrations())->toHaveCount(9)
-        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_create_feedback_prepared_replies_table.php')
+        ->and(publishedFeedbackMigrations())->toHaveCount(10)
+        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_update_feedback_items_add_reporter_answer.php')
         ->and(Artisan::all()['feedback-board:install']->isHidden())->toBeTrue();
 });
 
@@ -62,7 +63,7 @@ it('is safe to re-run: keeps an edited config and does not duplicate migrations'
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->assertSuccessful();
 
-    expect(publishedFeedbackMigrations())->toHaveCount(9)
+    expect(publishedFeedbackMigrations())->toHaveCount(10)
         ->and(File::get(config_path('feedback-board.php')))->toContain('// edited by the host app');
 });
 

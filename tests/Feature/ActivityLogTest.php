@@ -91,7 +91,11 @@ it('writes full activity sentences, with a fallback for a missing actor', functi
             ->toBe('Dev changed the type to “Feature request”')
         ->and($make(['action' => ActivityAction::Assigned, 'properties' => ['assignee_id' => null]])->sentence('Dev'))
             ->toBe('Dev removed the assignee')
-        ->and($make(['action' => ActivityAction::Replied])->sentence('Dev'))->toBe('Dev replied');
+        ->and($make(['action' => ActivityAction::Replied])->sentence('Dev'))->toBe('Dev replied')
+        ->and($make(['action' => ActivityAction::ReporterConfirmed])->sentence('Lena'))->toBe('Lena confirmed the fix')
+        ->and($make(['action' => ActivityAction::ReporterConfirmed])->sentence(null))->toBe('Someone confirmed the fix')
+        ->and($make(['action' => ActivityAction::ReporterReopened])->sentence('Lena'))->toBe('Lena said the problem is not fixed yet')
+        ->and($make(['action' => ActivityAction::ReporterReopened])->sentence(null))->toBe('Someone said the problem is not fixed yet');
 
     app()->setLocale('ar');
 

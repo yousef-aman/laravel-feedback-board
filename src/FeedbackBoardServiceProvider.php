@@ -28,6 +28,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'create_feedback_agent_keys_table',
                 'update_feedback_agent_keys_add_level',
                 'create_feedback_prepared_replies_table',
+                'update_feedback_items_add_reporter_answer',
             ])
             ->hasTranslations()
             ->hasViews()
