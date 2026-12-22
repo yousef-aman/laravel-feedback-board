@@ -4,6 +4,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\{Cache, Notification};
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 
 beforeEach(function () {
@@ -110,4 +111,16 @@ it("answers 503 while another writer holds the report's lock", function () {
 
     hIngestPost(['item_id' => $item->id, 'action' => 'external_ref', 'ref' => ['key' => 'jira', 'value' => 'FB-1']])
         ->assertStatus(503);
+});
+
+it('answers 503 and moves nothing while a prepared reply of the report is being approved or sent', function () {
+    onCeiling('drafts');
+    Sleep::fake(syncWithCarbon: true);
+    $reply = prepare($item = openReport(), 'Fixed.');
+    Cache::store('array')->lock('feedback-board:prepared:'.$item->id, 10)->acquire();
+
+    hIngestPost(['item_id' => $item->id, 'action' => 'status', 'status' => 'closed'])->assertStatus(503);
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::New)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
 });
