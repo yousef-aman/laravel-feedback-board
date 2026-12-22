@@ -127,9 +127,9 @@ omitting it:
 
 `priority` is `null` when none is set. `reporter_answer` is what the reporter said when asked
 whether a resolved report is fixed: `fixed`, `not_fixed` or `null`. An answer belongs to one
-resolution and is cleared when the report is resolved again. When outcomes are on, each report
-also has `prepared_reply`: `draft`, `approved` or `null`. The key is left out when outcomes are
-off.
+resolution: it is cleared when the report is resolved again, and when a developer reopens it.
+When outcomes are on, each report also has `prepared_reply`: `draft`, `approved` or `null`. The
+key is left out when outcomes are off.
 
 ### 4.2 `get_report` (read-only, text only)
 

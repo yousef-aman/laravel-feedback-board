@@ -214,7 +214,7 @@ FeedbackBoard::linkReportsUsing(fn (FeedbackItem $item, string $audience, ?objec
 
 #### Did this fix it?
 
-When a report is Resolved, its reporter is asked "Did this fix the problem?" in the report's window in "My reports". The question shows for 14 days after the report was resolved. It has two answers:
+When a report is Resolved, its reporter is asked "Did this fix the problem?" in the report's window in "My reports". The question shows for 14 days after the report was resolved, as long as the report is still Resolved. Moving the report to Closed ends the question, so leave it in Resolved while you want an answer. There are two answers:
 
 - **"Yes, it's fixed"** records the answer. The report stays Resolved.
 - **"Not yet"** opens a form with one field, "What is still wrong? (optional)". Sending the form moves the report to In review and keeps its assignee. A note joins the conversation as the reporter's reply.
@@ -229,7 +229,7 @@ Your [destinations](#destinations-outbound) get a "Not yet" as an ordinary statu
 
 To run your own code on a "Not yet", listen for the event `YousefAman\FeedbackBoard\Events\FeedbackReopened`, dispatched after the answer is saved. Its `item` is the report. Its `note` is the comment that holds the reporter's note, or `null` without one.
 
-After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier do not show it (see the upgrade notes in the changelog).
+After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier show none of this: no question, no badges and no board numbers (see the upgrade notes in the changelog).
 
 ### 5. Link the pages
 
@@ -319,11 +319,11 @@ Only what happens after a developer's first board visit counts, so the first vis
 |---|---|
 | Median time to resolve | The median time from sending a report to resolving it, over the resolved reports. With an even number of them it is the mean of the middle two; with none it is a dash |
 | Resolved | How many resolved reports there are |
-| by an agent | In brackets after "Resolved": how many of them got their latest resolution from a reply that an agent prepared and a person approved. It shows only while the MCP server is on and `FEEDBACK_BOARD_MCP_OUTCOMES` is `drafts` or `send` (see [Ending a report](#connect-your-coding-agent-mcp)) |
-| Confirmed | How many of them their reporter answered with "Yes, it's fixed" |
+| by an agent | In brackets after "Resolved": resolved reports whose latest resolution came from a reply that an agent prepared and a person approved. It shows only while the MCP server is on and `FEEDBACK_BOARD_MCP_OUTCOMES` is `drafts` or `send` (see [Ending a report](#connect-your-coding-agent-mcp)) |
+| Confirmed | Resolved reports whose reporter answered "Yes, it's fixed" |
 | Not yet | How many times a reporter answered "Not yet" in the last 30 days, whatever happened to the report since. One report can count more than once |
 
-"Confirmed" and "Not yet" do not add up to "Resolved": not every reporter answers, and a "Not yet" takes its report out of "Resolved". The numbers ignore the type filter. On a panel with tenants they are the same for every tenant.
+"Confirmed" and "Not yet" do not add up to "Resolved": not every reporter answers, and a "Not yet" takes its report out of "Resolved". The numbers ignore the type filter. On a panel with tenants they are the same for every tenant. Package views that you published before the numbers were added do not show them.
 
 **Colours.** Inside a panel the package follows the panel's primary colour, in light and dark mode, with readable text on it (white, or the colour's darkest shade for a light primary such as amber). Your own `--fb-accent` properties still win.
 

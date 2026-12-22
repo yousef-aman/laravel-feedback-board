@@ -153,7 +153,7 @@ it('does not run more queries for more reports', function () {
     expect($count())->toBe($few);
 });
 
-function listedAnswers(): array
+function listReportsResult(): array
 {
     $response = listReports(['status' => ['new', 'in_review', 'resolved']])->assertOk();
 
@@ -170,7 +170,7 @@ it('carries the reporter\'s answer on every report, whatever the ceiling', funct
     reporterAnswers($fixed, ReporterAnswer::Fixed, $happy);
     reporterAnswers($notFixed, ReporterAnswer::NotFixed, $unhappy);
 
-    $result = listedAnswers();
+    $result = listReportsResult();
     $reports = $result['structuredContent']['reports'];
 
     expect(collect($reports)->pluck('reporter_answer', 'id')->all())
@@ -187,7 +187,7 @@ it('lists a null answer before the migration has run, in strict mode too', funct
     Model::preventAccessingMissingAttributes();
 
     try {
-        $reports = listedAnswers()['structuredContent']['reports'];
+        $reports = listReportsResult()['structuredContent']['reports'];
     } finally {
         Model::preventAccessingMissingAttributes(false);
     }
