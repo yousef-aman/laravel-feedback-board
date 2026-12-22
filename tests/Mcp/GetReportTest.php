@@ -1,6 +1,6 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Support\ReportPresenter;
 use YousefAman\FeedbackBoard\Mcp\Tools\GetReport;
@@ -71,4 +71,19 @@ it('leaves prepared_reply out with no active reply or with the ceiling off', fun
 
     config()->set('feedback-board.mcp.outcomes', 'off');
     expect(ReportPresenter::present($item->fresh()))->not->toHaveKey('prepared_reply');
+});
+
+it('shows the reporter\'s answer with outcomes off, without their name or e-mail', function () {
+    $this->keyFor($this->developer(), 'drafts', 'off');
+    [$item, $reporter] = resolvedReport();
+    $reporter->update(['name' => 'Nora Person', 'email' => 'nora@example.com']);
+    $item->forceFill(['reporter_name' => 'Nora Person', 'reporter_email' => 'nora@example.com'])->save();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+
+    $text = (fn () => $this->response->toArray()['result']['content'][0]['text'])->call(getReport(['id' => $item->id])->assertOk());
+    $data = json_decode(substr($text, strlen(ReportPresenter::PREAMBLE) + 2), true);
+
+    expect($data['reporter_answer']['answer'])->toBe('not_fixed')
+        ->and($data['reporter_answer']['comment_id'])->toBe($item->comments()->sole()->id)
+        ->and($text)->not->toContain('Nora')->not->toContain('nora@example.com');
 });

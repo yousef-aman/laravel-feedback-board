@@ -1,6 +1,6 @@
 ## Feedback Board (yousefaman/laravel-feedback-board)
 
-Users report bugs and requests from a launcher in the app. Developers work the reports on a board. Set it up like this:
+Users report bugs and requests from a launcher in the app. Developers work the reports on a board. The reporter of a resolved report is asked whether it is fixed, and "Not yet" reopens it. Set it up like this:
 
 - Install with `composer require yousefaman/laravel-feedback-board`, then run `php artisan feedback-board:install`. It publishes the config and the migrations and offers to run them. The command is hidden from `php artisan list`, so type it in full. Running it again is safe.
 - Put the `<x-feedback-board::launcher />` component in the layout that signed-in users see. It shows nothing to guests, so a shared layout needs no check.

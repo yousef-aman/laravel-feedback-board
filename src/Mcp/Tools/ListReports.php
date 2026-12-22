@@ -88,6 +88,7 @@ final class ListReports extends AgentTool
                 'comments' => $item->comments_count,
                 'attachments' => $item->attachments_count,
                 'has_context' => $item->context() !== null,
+                'reporter_answer' => $item->reporterAnswer()?->value,
             ] + ($outcomes ? ['prepared_reply' => $item->preparedReply?->state->value] : []))->all(),
             'page' => $page,
             'has_more' => $hasMore,

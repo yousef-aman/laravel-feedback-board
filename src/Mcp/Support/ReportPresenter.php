@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Mcp\Support;
 
 use Illuminate\Support\Collection;
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, ReporterAnswer};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -47,6 +48,7 @@ final class ReportPresenter
             'triage' => self::triage($item),
             'context' => $item->context(),
             'links' => self::links($item),
+            'reporter_answer' => self::reporterAnswer($item),
             'prepared_reply' => self::preparedReply($item),
         ];
 
@@ -165,6 +167,24 @@ final class ReportPresenter
             'suggested_priority' => $triage['suggested_priority'] ?? null,
             'summary' => $triage['summary'] ?? null,
         ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function reporterAnswer(FeedbackItem $item): ?array
+    {
+        if (($answer = $item->reporterAnswer()) === null) {
+            return null;
+        }
+
+        $data = ['answer' => $answer->value, 'at' => $item->reporter_answered_at?->toIso8601String()];
+
+        if ($answer === ReporterAnswer::NotFixed) {
+            // Only the latest round's note: an earlier one is about an earlier fix.
+            $reopened = $item->activities()->where('action', ActivityAction::ReporterReopened)->orderByDesc('id')->first();
+            $data += array_filter(['comment_id' => $reopened?->properties['comment_id'] ?? null]);
+        }
+
+        return $data;
     }
 
     /** @return array<string, mixed>|null */

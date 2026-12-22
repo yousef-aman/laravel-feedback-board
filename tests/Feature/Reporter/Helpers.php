@@ -1,6 +1,7 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
+use YousefAman\FeedbackBoard\Actions\AnswerResolvedReport;
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -18,4 +19,11 @@ function resolvedReport(?DateTimeInterface $at = null, array $attributes = []): 
     ]);
 
     return [$item->fresh(), $reporter];
+}
+
+function reporterAnswers(FeedbackItem $item, ReporterAnswer $answer, TestUser $reporter, ?string $note = null): void
+{
+    $item = $item->fresh();
+
+    expect(app(AnswerResolvedReport::class)->handle($item, $answer, $reporter, $item->resolved_at, $note))->toBeTrue();
 }

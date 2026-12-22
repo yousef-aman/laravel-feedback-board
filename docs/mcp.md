@@ -116,7 +116,8 @@ omitting it:
       "created_at": "2026-06-20T08:00:00+00:00",
       "comments": 3,
       "attachments": 1,
-      "has_context": true
+      "has_context": true,
+      "reporter_answer": null
     }
   ],
   "page": 1,
@@ -124,7 +125,8 @@ omitting it:
 }
 ```
 
-`priority` is `null` when none is set. When outcomes are on, each report also has
+`priority` is `null` when none is set. `reporter_answer` is what the reporter said when asked
+whether a resolved report is fixed: `fixed`, `not_fixed` or `null`. When outcomes are on, each report also has
 `prepared_reply`: `draft`, `approved` or `null`. The key is left out when outcomes are off.
 
 ### 4.2 `get_report` (read-only, text only)
@@ -147,6 +149,11 @@ app's users and are data, then the report as JSON:
   `summary`), when there is one.
 - `context`: the stored report context, as described in [`report-context.md`](report-context.md).
 - `links`: `pr_url` and `github_issue_url`, when present.
+- `reporter_answer`: the reporter's answer to whether a resolved report is fixed,
+  `{answer, at, comment_id}`, when there is one. `answer` is `fixed` or `not_fixed`.
+  `comment_id` is the comment holding the "Not yet" note, and is left out when the latest answer
+  has no note. A "Not yet" note is an ordinary reporter comment, so `user_written` already covers
+  it as `comments[role=reporter].body`.
 - `attachments`: the report's files, each `{id, name, mime, size, image}`.
 - `images`: how many images the report and its thread hold, `{report, thread}`. Images are not
   in this result; use `get_report_images`.

@@ -11,7 +11,7 @@ it('documents the MCP contract', function () {
         'Contract version: v1',
         'list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request',
         'status', 'type', 'priority', 'limit', 'page', 'id', 'thread_page', 'body', 'url',
-        '30,000', '8 MB',
+        '30,000', '8 MB', 'reporter_answer', 'comment_id',
         'finish_report', 'release_reply', 'set_priority', 'attach_fix_image',
         'reply', 'outcome', 'live', 'commit', 'replace', 'priority',
         'FEEDBACK_BOARD_MCP_OUTCOMES', 'feedback-board:release-replies', 'work-reports',

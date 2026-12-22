@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
-use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\{DB, Schema};
+use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Tools\ListReports;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
@@ -136,11 +137,59 @@ it('does not run more queries for more reports', function () {
         return count(DB::getQueryLog());
     };
 
+    $reopened = function () {
+        [$item, $reporter] = resolvedReport();
+        reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+    };
+
     prepare(openReport(), 'One.');
+    $reopened();
     $few = $count();
     foreach (range(1, 4) as $i) {
         prepare(openReport(), "Reply {$i}.");
+        $reopened();
     }
 
     expect($count())->toBe($few);
+});
+
+function listedAnswers(): array
+{
+    $response = listReports(['status' => ['new', 'in_review', 'resolved']])->assertOk();
+
+    return (fn () => $this->response->toArray()['result']['structuredContent']['reports'])->call($response);
+}
+
+it('carries the reporter\'s answer on every report, whatever the ceiling', function (string $ceiling) {
+    $this->keyFor($this->developer(), 'drafts', $ceiling);
+    [$fixed, $happy] = resolvedReport();
+    [$notFixed, $unhappy] = resolvedReport();
+    [$silent] = resolvedReport();
+    $happy->update(['name' => 'Nora Person', 'email' => 'nora@example.com']);
+    $fixed->forceFill(['reporter_name' => 'Nora Person', 'reporter_email' => 'nora@example.com'])->save();
+    reporterAnswers($fixed, ReporterAnswer::Fixed, $happy);
+    reporterAnswers($notFixed, ReporterAnswer::NotFixed, $unhappy);
+
+    $reports = listedAnswers();
+
+    expect(collect($reports)->pluck('reporter_answer', 'id')->all())
+        ->toBe([$silent->id => null, $notFixed->id => 'not_fixed', $fixed->id => 'fixed'])
+        ->and(collect($reports)->every(fn (array $report) => array_key_exists('reporter_answer', $report)))->toBeTrue()
+        ->and(json_encode($reports))->not->toContain('Nora')->not->toContain('nora@example.com');
+})->with(['drafts', 'off']);
+
+it('lists a null answer before the migration has run, in strict mode too', function () {
+    [$item, $reporter] = resolvedReport();
+    reporterAnswers($item, ReporterAnswer::Fixed, $reporter);
+    Schema::table('feedback_items', fn ($t) => $t->dropColumn(['reporter_answer', 'reporter_answered_at']));
+    Model::preventAccessingMissingAttributes();
+
+    try {
+        $reports = listedAnswers();
+    } finally {
+        Model::preventAccessingMissingAttributes(false);
+    }
+
+    expect($reports)->toHaveCount(1)
+        ->and($reports[0])->toHaveKey('reporter_answer', null);
 });
