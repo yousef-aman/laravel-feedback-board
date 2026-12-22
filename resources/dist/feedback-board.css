@@ -1901,6 +1901,20 @@
     block-size: 1rem;
 }
 
+.fb-numbers,
+.fb-numbers__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+    min-inline-size: 0;
+}
+
+.fb-numbers {
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
 /* Positioned so the absolutely placed .fb-sr-only spans inside cards are clipped by this scroller instead of widening the page. */
 .fb-kanban__columns {
     position: relative;

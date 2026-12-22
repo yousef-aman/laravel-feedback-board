@@ -3,6 +3,7 @@
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard;
 use Livewire\Livewire;
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Filament\Pages\{FeedbackBoardPage, MyFeedbackPage};
 use YousefAman\FeedbackBoard\Filament\Resources\FeedbackItemResource;
@@ -24,6 +25,23 @@ it('serves the board, All reports, My reports and the dashboard to a developer o
     $this->get(FeedbackItemResource::getUrl('index', panel: 'admin', tenant: $this->team))->assertOk()->assertSee('Smoke item');
     $this->get(MyFeedbackPage::getUrl(panel: 'admin', tenant: $this->team))->assertOk();
     $this->get(Dashboard::getUrl(panel: 'admin', tenant: $this->team))->assertOk();
+});
+
+it('shows the same numbers above the board in every tenant', function () {
+    $this->freezeSecond();
+    $this->actingAs(TenantUser::create(['name' => 'Dev']));
+    FeedbackItem::factory()->create(['status' => FeedbackStatus::Resolved, 'resolved_at' => now()])
+        ->activities()->create(['action' => ActivityAction::ReporterReopened]);
+
+    $strips = array_map(function (Team $team): string {
+        $html = $this->get(FeedbackBoardPage::getUrl(panel: 'admin', tenant: $team))->assertOk()->getContent();
+        expect(preg_match('#<section class="fb-numbers".*?</section>#s', $html, $strip))->toBe(1);
+
+        return $strip[0];
+    }, [$this->team, Team::create(['name' => 'Globex'])]);
+
+    expect($strips[0])->toContain('Resolved: 1', 'Not yet: 1')
+        ->and($strips[1])->toBe($strips[0]);
 });
 
 it('serves My reports and the dashboard to a reporter on a tenant panel', function () {

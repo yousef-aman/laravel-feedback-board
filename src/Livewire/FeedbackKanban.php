@@ -17,7 +17,7 @@ use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
-use YousefAman\FeedbackBoard\Support\{DeveloperReads, Person, ReopenedByReporter};
+use YousefAman\FeedbackBoard\Support\{BoardNumbers, DeveloperReads, Person, ReopenedByReporter};
 
 class FeedbackKanban extends Component
 {
@@ -105,7 +105,7 @@ class FeedbackKanban extends Component
         // authorizeFeedback('transition') in moveTo() remains the primary write guard.
         if (! FeedbackItemPolicy::isDeveloper(FeedbackBoard::user())) {
             return view('feedback-board::livewire.feedback-kanban', [
-                'columns' => collect(), 'filters' => [], 'counts' => [], 'cards' => [], 'selected' => null,
+                'columns' => collect(), 'filters' => [], 'counts' => [], 'cards' => [], 'selected' => null, 'numbers' => null,
             ]);
         }
 
@@ -152,6 +152,7 @@ class FeedbackKanban extends Component
             'counts' => $counts,
             'cards' => $shown->mapWithKeys(fn (FeedbackItem $item) => [$item->id => $this->card($item, $user, $baseline)])->all(),
             'selected' => $this->selectedId ? FeedbackItem::find($this->selectedId) : null,
+            'numbers' => BoardNumbers::of($items),
         ]);
     }
 

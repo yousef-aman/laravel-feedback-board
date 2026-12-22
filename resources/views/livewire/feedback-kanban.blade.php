@@ -19,6 +19,10 @@
         @endif
     </div>
 
+    @if ($numbers)
+        @include('feedback-board::partials.board-numbers')
+    @endif
+
     @error('move') <p class="fb-notice fb-notice--warning" role="alert">{{ $message }}</p> @enderror
 
     <div class="fb-kanban__columns">
