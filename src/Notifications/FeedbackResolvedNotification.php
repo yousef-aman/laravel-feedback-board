@@ -31,7 +31,11 @@ class FeedbackResolvedNotification extends Notification
             ->subject(__('feedback-board::feedback-board.mail.resolved_subject', ['title' => $this->item->title]))
             ->line(__('feedback-board::feedback-board.mail.resolved_line'));
 
-        return $this->reply === null ? $mail : $mail->line($this->replyLine($this->reply));
+        if ($this->reply !== null) {
+            $mail->line($this->replyLine($this->reply));
+        }
+
+        return $mail->actionUrl === null ? $mail : $mail->line(__('feedback-board::feedback-board.mail.resolved_ask'));
     }
 
     private function replyLine(FeedbackComment $reply): string

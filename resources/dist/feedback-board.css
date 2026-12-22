@@ -1644,6 +1644,11 @@
     font-weight: 600;
 }
 
+.fb-question {
+    color: var(--_fb-text);
+    font-size: 0.875rem;
+}
+
 .fb-meta {
     display: flex;
     flex-wrap: wrap;

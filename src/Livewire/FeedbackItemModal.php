@@ -7,10 +7,11 @@ namespace YousefAman\FeedbackBoard\Livewire;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use YousefAman\FeedbackBoard\Actions\ReplyToFeedback;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus};
+use YousefAman\FeedbackBoard\Actions\{AnswerResolvedReport, ReplyToFeedback};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -24,6 +25,7 @@ class FeedbackItemModal extends Component
 
     public FeedbackItem $item;
     public string $body = '';
+    public string $note = '';
 
     /** Replies after this moment are tagged "new"; MyReportsBoard sets it before marking the report read. */
     #[Locked]
@@ -34,6 +36,14 @@ class FeedbackItemModal extends Component
 
     #[Locked]
     public bool $imagesFailed = false;
+
+    /** The `resolved_at` of the resolution the window asks about; null when it does not ask. */
+    #[Locked]
+    public ?string $askedAt = null;
+
+    /** What became of this visit's answer: `fixed`, `not_fixed` or `late`. */
+    #[Locked]
+    public ?string $answerResult = null;
 
     public function mount(FeedbackItem $item, ?string $readBefore = null, ?string $titleId = null): void
     {
@@ -58,6 +68,34 @@ class FeedbackItemModal extends Component
         $this->item->refresh();
     }
 
+    public function confirmFixed(): void
+    {
+        $this->answer(ReporterAnswer::Fixed);
+    }
+
+    public function notYet(): void
+    {
+        $this->answer(ReporterAnswer::NotFixed);
+    }
+
+    private function answer(ReporterAnswer $answer): void
+    {
+        $this->authorizeFeedback('answer', $this->item);
+
+        if ($answer === ReporterAnswer::NotFixed) {
+            $this->validate(['note' => ['nullable', 'string']]);
+        }
+
+        $user = FeedbackBoard::user();
+        $recorded = $this->askedAt !== null
+            && app(AnswerResolvedReport::class)->handle($this->item, $answer, $user, CarbonImmutable::parse($this->askedAt), $this->note);
+        $this->answerResult = $recorded ? $answer->value : 'late';
+
+        $this->item->markReadBy($user);
+        $this->item->refresh();
+        $this->reset('note');
+    }
+
     protected function uploadRules(): array
     {
         return app(AttachmentStorage::class)->imageRules();
@@ -69,6 +107,8 @@ class FeedbackItemModal extends Component
         $readBefore = $this->readBefore !== null ? CarbonImmutable::parse($this->readBefore) : null;
         $own = $this->item->attachments()->whereNull('feedback_comment_id')->orderBy('id')->get();
         $terminal = in_array($this->item->status, [FeedbackStatus::Closed, FeedbackStatus::Declined], true);
+        $asking = $this->item->asksReporter($user) && Gate::forUser($user)->allows('answer', $this->item);
+        $this->askedAt = $asking ? $this->item->resolved_at->toIso8601String() : null;
 
         return view('feedback-board::livewire.feedback-item-modal', [
             'uid' => 'fb-'.$this->getId(),
@@ -81,6 +121,7 @@ class FeedbackItemModal extends Component
             'terminalAt' => $terminal
                 ? $this->item->activities()->where('action', ActivityAction::StatusChanged)->first()?->created_at
                 : null,
+            'asking' => $asking,
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'isMine' => fn (FeedbackComment $comment): bool => $user instanceof Model
                 && $comment->author_type === $user->getMorphClass()
