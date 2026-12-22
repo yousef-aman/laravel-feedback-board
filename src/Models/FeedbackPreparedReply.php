@@ -88,12 +88,20 @@ class FeedbackPreparedReply extends Model
 
     public function resetToDraft(): void
     {
-        $this->forceFill([
+        $this->updateWaiting([
             'state' => PreparedReplyState::Draft,
             'approved_by_type' => null,
             'approved_by_id' => null,
             'approved_via' => null,
             'approved_at' => null,
-        ])->save();
+        ]);
+    }
+
+    // A move that is still being saved may have discarded this reply already: the database compares the state as it writes.
+    public function updateWaiting(array $columns): bool
+    {
+        self::active()->whereKey($this->getKey())->update($columns);
+
+        return $this->refresh()->state->isActive();
     }
 }

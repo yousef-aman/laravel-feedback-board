@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\{Cache, Event, Notification, Storage};
+use Illuminate\Support\Facades\{Event, Notification, Storage};
 use YousefAman\FeedbackBoard\Actions\{EditOutcomeReply, ReplyToFeedback, SendOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Events\{FeedbackReplied, FeedbackStatusChanged};
@@ -163,11 +163,7 @@ it('sends nothing when a developer ends the report between the check and the sen
     $reply = approve(replyWithImage());
     [$item, $path] = [$reply->item, $reply->image_path];
     $closer = outcomeDeveloper('closer@x.com');
-    beforeNextTransaction(function () use ($item, $to, $closer) {
-        // The developer's move took the reply's lock before the send did, and commits only now.
-        Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:prepared:'.$item->id)->forceRelease();
-        app(TransitionStatus::class)->handle($item->fresh(), $to, $closer);
-    });
+    beforeNextTransaction(moveInTheGap($item, $closer, $to));
 
     expect(fn () => sendReply($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_open')
         ->and($e->getMessage())->toContain('is '.$to->value));
@@ -186,6 +182,20 @@ it('sends nothing when a developer ends the report between the check and the sen
     'resolved' => [FeedbackStatus::Resolved, FeedbackResolvedNotification::class],
     'closed' => [FeedbackStatus::Closed, FeedbackClosedNotification::class],
 ]);
+
+it('sends nothing when the report was ended and reopened between the check and the send', function () {
+    Notification::fake();
+    $reply = approve(prepare($item = openReport(), 'Fixed.'));
+    beforeNextTransaction(moveInTheGap($item, outcomeDeveloper('closer@x.com'), FeedbackStatus::Closed, FeedbackStatus::New));
+
+    expect(fn () => sendReply($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_active'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Discarded)
+        ->and($reply->fresh()->sent_at)->toBeNull()
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+    Notification::assertNotSentTo($item->reporter, FeedbackResolvedNotification::class);
+});
 
 it('discards the reply when the app itself closes the report between the check and the send', function () {
     Notification::fake();

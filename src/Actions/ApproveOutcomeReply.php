@@ -32,13 +32,16 @@ class ApproveOutcomeReply
                 throw OutcomeReplyProblem::notOpen($item);
             }
 
-            $fresh->forceFill([
+            $approved = $fresh->updateWaiting([
                 'state' => PreparedReplyState::Approved,
                 'approved_by_type' => $approver->getMorphClass(),
                 'approved_by_id' => $approver->getKey(),
                 'approved_via' => $via,
                 'approved_at' => now(),
-            ])->save();
+            ]);
+            if (! $approved) {
+                throw $item->refresh()->status->isOpen() ? OutcomeReplyProblem::notActive() : OutcomeReplyProblem::notOpen($item);
+            }
             $reply->setRawAttributes($fresh->getAttributes(), true);
 
             return $item;

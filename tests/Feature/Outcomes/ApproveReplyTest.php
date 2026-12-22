@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\{Notification, Storage};
 use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, EditOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
@@ -65,6 +65,44 @@ it('leaves a report as it is when a developer ends it right after the approval',
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
     Notification::assertCount(1);
 })->with([FeedbackStatus::Resolved, FeedbackStatus::Closed, FeedbackStatus::Declined]);
+
+it('approves nothing when a developer ends the report between the check and the approval', function (FeedbackStatus $to) {
+    Notification::fake();
+    $reply = replyWithImage();
+    [$item, $path] = [$reply->item, $reply->image_path];
+    beforeReplyWrite(moveInTheGap($item, $closer = outcomeDeveloper('closer@x.com'), $to));
+
+    expect(fn () => approve($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_open')
+        ->and($e->getMessage())->toContain('is '.$to->value));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Discarded)
+        ->and($reply->fresh()->approved_at)->toBeNull()
+        ->and(Storage::disk('local')->exists($path))->toBeFalse()
+        ->and($item->fresh()->status)->toBe($to)
+        ->and($item->activities()->sole()->actor_id)->toBe($closer->id);
+    Notification::assertCount(1);
+})->with([FeedbackStatus::Resolved, FeedbackStatus::Closed, FeedbackStatus::Declined]);
+
+it('leaves a reply discarded when its report was ended and reopened before the approval', function () {
+    $reply = prepare($item = openReport(), 'Fixed.');
+    beforeReplyWrite(moveInTheGap($item, outcomeDeveloper('closer@x.com'), FeedbackStatus::Closed, FeedbackStatus::New));
+
+    expect(fn () => approve($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_active'));
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Discarded)
+        ->and($reply->fresh()->approved_at)->toBeNull()
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New);
+});
+
+it('leaves a reply discarded when its report was ended while the approval was being undone', function () {
+    $reply = approve(prepare($item = openReport(), 'Fixed.'));
+    beforeReplyWrite(moveInTheGap($item, outcomeDeveloper('closer@x.com'), FeedbackStatus::Closed));
+
+    $reply->returnToDraft();
+
+    expect($reply->state)->toBe(PreparedReplyState::Discarded)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
 
 it('refuses a reply that changed since its fingerprint was taken, and changes nothing', function () {
     $reply = prepare($item = openReport(), 'Fixed.');

@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Route, Storage};
-use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, PrepareOutcomeReply};
+use Illuminate\Support\Facades\{Cache, DB, Route, Storage};
+use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, PrepareOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AgentLevel, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackItem, FeedbackPreparedReply};
@@ -81,4 +81,26 @@ function beforeNextTransaction(Closure $do): void
         [$now, $do] = [$do, null];
         $now !== null && $now();
     });
+}
+
+// Runs once, right before a prepared reply's row is written.
+function beforeReplyWrite(Closure $do): void
+{
+    DB::connection()->beforeExecuting(function (string $query) use (&$do): void {
+        if ($do !== null && preg_match('/^update .feedback_prepared_replies/', $query) === 1) {
+            [$now, $do] = [$do, null];
+            $now();
+        }
+    });
+}
+
+// Stands in for a move that took the reply's lock before the action under test did, and commits only now.
+function moveInTheGap(FeedbackItem $item, Model $by, FeedbackStatus ...$to): Closure
+{
+    return function () use ($item, $by, $to): void {
+        Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:prepared:'.$item->id)->forceRelease();
+        foreach ($to as $status) {
+            app(TransitionStatus::class)->handle($item->fresh(), $status, $by);
+        }
+    };
 }

@@ -56,6 +56,10 @@ class SendOutcomeReply
                 if (! $item->status->isOpen()) {
                     return null;
                 }
+                // Ended and reopened since: that discarded the reply.
+                if (! $fresh->refresh()->state->isActive()) {
+                    throw OutcomeReplyProblem::notActive();
+                }
 
                 $columns = ['state' => PreparedReplyState::Sent, 'sent_via' => $via, 'sent_at' => now()];
                 if ($approver !== null) {
