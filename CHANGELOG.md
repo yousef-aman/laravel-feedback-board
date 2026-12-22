@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **An app in one of the new languages shows the package in its own language after the upgrade.** Before, it showed your app's fallback language. Your own files under `lang/vendor/feedback-board` still win, text by text. In Persian, Hebrew, Urdu and Kurdish the package's screens and e-mails now run right to left.
+- **An app in one of the new languages shows the package in its own language after the upgrade.** Before, it showed your app's fallback language. Your own files under `lang/vendor/feedback-board` still win, text by text. In Persian, Hebrew, Urdu, Kurdish and Central Kurdish the package's screens and e-mails now run right to left.
 - **A status change decides from the stored report.** This matters if your own code calls `TransitionStatus`: it now writes the stored row back into the model you pass, so unsaved changes on that model are lost. Save them first.
 - **A status change does not overrule a "Not yet" the developer has not seen.** When the board or the card's dialog still shows a report as Resolved and its reporter has reopened it since, the change is not saved and a message says why.
 - **The resolved e-mail has one more line.** When the e-mail links to the report, it also says "If the problem is still there, open the report and tell us."
