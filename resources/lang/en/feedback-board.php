@@ -61,6 +61,8 @@ return [
         'reply_images' => 'A reply with images was added.',
         'reporter_reply_subject' => 'Reporter replied: :title',
         'reporter_reply_line' => 'The reporter replied on report #:id.',
+        'reopened_subject' => 'Not fixed yet: :title',
+        'reopened_line' => 'The reporter says the problem in report #:id is still there. The report is back in review.',
         'resolved_subject' => 'Resolved: :title', 'resolved_line' => 'Your report was resolved.',
         'closed_subject' => 'Closed: :title', 'closed_line' => 'Your report was closed.',
         'declined_subject' => 'Declined: :title', 'declined_line' => 'Your report was declined.',

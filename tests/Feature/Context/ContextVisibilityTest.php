@@ -9,7 +9,7 @@ use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus};
 use YousefAman\FeedbackBoard\Events\{FeedbackItemCreated, FeedbackReplied, FeedbackStatusChanged};
 use YousefAman\FeedbackBoard\Livewire\{FeedbackItemModal, MyReportsBoard};
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Notifications\{DeliveryFailedNotification, FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterRepliedNotification};
+use YousefAman\FeedbackBoard\Notifications\{DeliveryFailedNotification, FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterReopenedNotification, ReporterRepliedNotification};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 use YousefAman\FeedbackBoard\Triage\Drivers\{AnthropicDriver, GeminiDriver, OpenAiDriver};
 use YousefAman\FeedbackBoard\Triage\Support\TriagePrompt;
@@ -106,6 +106,7 @@ it('keeps the context out of every notification', function () {
         'new report' => new NewFeedbackNotification($item),
         'reply to the reporter' => new FeedbackRepliedNotification(fbMarkedComment($item, AuthorRole::Developer)),
         'reporter reply' => new ReporterRepliedNotification(fbMarkedComment($item, AuthorRole::Reporter)),
+        'not fixed' => new ReporterReopenedNotification($item, fbMarkedComment($item, AuthorRole::Reporter)),
         'resolved' => new FeedbackResolvedNotification($item),
         'closed' => new FeedbackClosedNotification($item, FeedbackStatus::Closed),
         'declined' => new FeedbackClosedNotification($item, FeedbackStatus::Declined),

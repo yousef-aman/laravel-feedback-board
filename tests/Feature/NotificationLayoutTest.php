@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\{Notification, View};
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Notifications\{DeliveryFailedNotification, FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterRepliedNotification};
+use YousefAman\FeedbackBoard\Notifications\{DeliveryFailedNotification, FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterReopenedNotification, ReporterRepliedNotification};
 
 beforeEach(function () {
     config()->set('mail.default', 'array');
@@ -61,6 +61,7 @@ dataset('feedback mails', [
     'new report' => fn () => new NewFeedbackNotification(FeedbackItem::factory()->create(['title' => 'زر الحفظ (Orders) رقم 15'])),
     'reply to the reporter' => fn () => new FeedbackRepliedNotification(hLayoutComment(AuthorRole::Developer)),
     'reporter reply' => fn () => new ReporterRepliedNotification(hLayoutComment(AuthorRole::Reporter)),
+    'not fixed' => fn () => new ReporterReopenedNotification(FeedbackItem::factory()->create(['title' => 'زر الحفظ (Orders) رقم 15'])),
     'resolved' => fn () => new FeedbackResolvedNotification(FeedbackItem::factory()->create(['title' => 'زر الحفظ (Orders) رقم 15'])),
     'declined' => fn () => new FeedbackClosedNotification(FeedbackItem::factory()->create(['title' => 'زر الحفظ (Orders) رقم 15']), YousefAman\FeedbackBoard\Enums\FeedbackStatus::Declined),
     'delivery failure' => fn () => new DeliveryFailedNotification(FeedbackItem::factory()->create(['title' => 'زر الحفظ (Orders) رقم 15']), 'slack', 'connection_error'),
@@ -145,6 +146,7 @@ dataset('feedback mails and their links', [
     'new report, to the board' => [fn () => new NewFeedbackNotification(FeedbackItem::factory()->create()), '/feedback-board/feedback/board?report='],
     'reply, to My reports' => [fn () => new FeedbackRepliedNotification(hLayoutComment(AuthorRole::Developer)), '/feedback-board/feedback?report='],
     'reporter reply, to the board' => [fn () => new ReporterRepliedNotification(hLayoutComment(AuthorRole::Reporter)), '/feedback-board/feedback/board?report='],
+    'not fixed, to the board' => [fn () => new ReporterReopenedNotification(FeedbackItem::factory()->create()), '/feedback-board/feedback/board?report='],
     'resolved, to My reports' => [fn () => new FeedbackResolvedNotification(FeedbackItem::factory()->create()), '/feedback-board/feedback?report='],
     'closed, to My reports' => [fn () => new FeedbackClosedNotification(FeedbackItem::factory()->create(), YousefAman\FeedbackBoard\Enums\FeedbackStatus::Closed), '/feedback-board/feedback?report='],
 ]);

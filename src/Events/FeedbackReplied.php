@@ -11,5 +11,5 @@ use YousefAman\FeedbackBoard\Models\FeedbackComment;
 class FeedbackReplied
 {
     use Dispatchable, SerializesModels;
-    public function __construct(public FeedbackComment $comment, public bool $notifyReporter = true) {}
+    public function __construct(public FeedbackComment $comment, public bool $notifyReporter = true, public bool $notifyDevelopers = true) {}
 }

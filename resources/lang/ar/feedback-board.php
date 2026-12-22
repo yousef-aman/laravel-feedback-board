@@ -61,6 +61,8 @@ return [
         'reply_images' => 'أُضيف رد يحتوي على صور.',
         'reporter_reply_subject' => 'ردّ المُبلِّغ على: :title',
         'reporter_reply_line' => 'ردّ المُبلِّغ على البلاغ رقم :id.',
+        'reopened_subject' => 'لم تُحلّ بعد: :title',
+        'reopened_line' => 'يقول المُبلِّغ إن المشكلة في البلاغ رقم :id ما زالت موجودة. عاد البلاغ إلى المراجعة.',
         'resolved_subject' => 'تم الحل: :title', 'resolved_line' => 'تم حل ملاحظتك.',
         'closed_subject' => 'تم الإغلاق: :title', 'closed_line' => 'تم إغلاق ملاحظتك.',
         'declined_subject' => 'تم الرفض: :title', 'declined_line' => 'تم رفض ملاحظتك.',

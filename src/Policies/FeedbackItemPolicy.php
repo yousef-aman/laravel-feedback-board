@@ -25,6 +25,7 @@ class FeedbackItemPolicy
     // Ownership first: an owner never reaches the host's developer resolver.
     public function view(?Model $user, FeedbackItem $item): bool { return $this->owns($user, $item) || self::isDeveloper($user); }
     public function reply(?Model $user, FeedbackItem $item): bool { return $this->owns($user, $item) || self::isDeveloper($user); }
+    public function answer(?Model $user, FeedbackItem $item): bool { return $this->owns($user, $item); }
     public function transition(?Model $user, FeedbackItem $item): bool { return self::isDeveloper($user); }
     public function assign(?Model $user, FeedbackItem $item): bool { return self::isDeveloper($user); }
     public function update(?Model $user, FeedbackItem $item): bool { return self::isDeveloper($user); }
