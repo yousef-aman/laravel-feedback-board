@@ -43,6 +43,13 @@ final class Time
 
         return $start->copy()->addSeconds(max(60, intdiv($seconds, 60) * 60))
             ->locale(app()->getLocale(), 'en')
-            ->diffForHumans($start, ['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]);
+            ->diffForHumans($start, [
+                'syntax' => CarbonInterface::DIFF_ABSOLUTE,
+                'parts' => 2,
+                // Carbon's own joining word is the English "and" in several languages.
+                'join' => fn (array $units): string => count($units) === 2
+                    ? __('feedback-board::feedback-board.numbers.two_units', ['first' => $units[0], 'second' => $units[1]])
+                    : $units[0],
+            ]);
     }
 }

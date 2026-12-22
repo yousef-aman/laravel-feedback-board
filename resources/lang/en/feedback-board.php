@@ -220,6 +220,7 @@ return [
         'period' => 'Last 30 days',
         'median' => 'Median time to resolve: :time',
         'median_hint' => 'Half of the reports resolved in this period took less time than this, and half took more.',
+        'two_units' => ':first :second',
         'resolved' => 'Resolved: :count',
         'resolved_hint' => 'Reports resolved in this period that are still resolved or closed.',
         'resolved_agent' => 'Resolved: :count (by an agent: :agents)',

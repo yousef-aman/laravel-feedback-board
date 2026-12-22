@@ -85,6 +85,7 @@ it('writes a duration in two units, rounded down to the minute', function (int $
     [0, 'en', '1 minute'], [59, 'en', '1 minute'], [-5, 'en', '1 minute'], [5459, 'en', '1 hour 30 minutes'],
     [187200, 'en', '2 days 4 hours'], [2592000, 'en', '4 weeks 2 days'],
     [187200, 'de', '2 Tage 4 Stunden'], [187200, 'lus', '2 days 4 hours'],
+    [187200, 'ar', 'يومين و4 ساعات'], [5459, 'ar', 'ساعة و30 دقيقة'], [2592000, 'ar', '4 أسابيع ويومين'], [172800, 'ar', 'يومين'],
 ]);
 
 it('takes the median of the resolved reports', function (array $lived, ?int $median) {

@@ -40,7 +40,6 @@ final class BoardNumbers
         ];
     }
 
-    /** Seconds from creation to resolution; a report without a creation date has none. */
     private static function lifetime(FeedbackItem $item): ?int
     {
         return $item->created_at === null ? null : max(0, $item->resolved_at->getTimestamp() - $item->created_at->getTimestamp());
