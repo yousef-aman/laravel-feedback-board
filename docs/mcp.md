@@ -357,10 +357,10 @@ default, which gives every key the level `notes`. Each key has its own level, ch
 created in the "Connect your agent" dialog (the choice appears once the ceiling is not `off`) or
 with `--level`. A request runs at the lower of the key's level and the ceiling.
 
-With the ceiling `off`, nothing changes: the four tools in sections 4.6 to 4.9 are not listed,
-the card has no reply block, the dialog has no level choice, and the tools, the card, the board
-and the release command read no table of the outcomes feature. A request at the level `notes`
-does not see the tools either, and calling one gets the "tool not found" answer of
+With the ceiling `off`, an agent can end no report: the four tools in sections 4.6 to 4.9 are
+not listed, the card has no reply block, the dialog has no level choice, and the tools, the
+card, the board and the release command read no table of the outcomes feature. A request at the
+level `notes` does not see the tools either, and calling one gets the "tool not found" answer of
 `laravel/mcp`. With the ceiling `drafts`, a key created at `send` works as `drafts`; it works as
 `send` again when you raise the ceiling.
 
