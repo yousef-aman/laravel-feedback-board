@@ -46,13 +46,13 @@ class FeedbackDetail extends Component
     #[Locked]
     public ?string $githubQueuedAt = null;
 
-    /** The status this card last showed: a change made before the developer saw the reporter's answer is refused. */
+    /** The status this card last drew; the status list says itself what it showed, except in views published earlier. */
     #[Locked]
     public ?string $shownStatus = null;
 
-    /** Keys the status list, so a refusal draws a new one with the report's real status. */
+    /** Keys the status list: a browser keeps the option a person picked, so a status set elsewhere needs a new list. */
     #[Locked]
-    public int $refusedMoves = 0;
+    public int $statusListVersion = 0;
 
     /** State rather than an error: Livewire drops an error like this one on the next poll. */
     #[Locked]
@@ -103,17 +103,20 @@ class FeedbackDetail extends Component
         $this->changed();
     }
 
-    public function changeStatus(string $status, TransitionStatus $transition): void
+    /** @param  ?string  $shown  the status the list showed when the developer chose; views published earlier do not send it */
+    public function changeStatus(string $status, TransitionStatus $transition, ?string $shown = null): void
     {
         $this->guard();
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
+        $seen = FeedbackStatus::tryFrom((string) $shown) ?? FeedbackStatus::tryFrom((string) $this->shownStatus);
         $this->moveRefused = false;
 
         try {
-            $transition->handle($this->item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $this->shownStatus));
+            $transition->handle($this->item, $s, FeedbackBoard::user(), shown: $seen);
+            $this->shownStatus = $this->item->status->value;
         } catch (ReopenedByReporter) {
             $this->moveRefused = true;
-            $this->refusedMoves++;
+            $this->shownStatus = $seen?->value; // no longer the report's status, so render() draws a new list
         }
 
         $this->changed();
@@ -218,6 +221,10 @@ class FeedbackDetail extends Component
         // Read first, then load the feed: a comment that lands in between counts as unread later.
         $user = FeedbackBoard::user();
         FeedbackItemPolicy::isDeveloper($user) && DeveloperReads::markRead($this->item, $user);
+
+        if ($this->shownStatus !== null && $this->shownStatus !== $this->item->status->value) {
+            $this->statusListVersion++;
+        }
 
         $this->shownStatus = $this->item->status->value;
         $cover = $this->item->coverAttachment;

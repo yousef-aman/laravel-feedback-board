@@ -19,6 +19,16 @@ function reopenedReport(): FeedbackItem
     return resolvedReport(attributes: ['status' => FeedbackStatus::InReview, 'resolved_at' => null, 'reporter_answer' => 'not_fixed', 'reporter_answered_at' => now()])[0];
 }
 
+/** A card opened while the report was resolved; the reporter has said "Not yet" since. */
+function cardBehindTheAnswer(): array
+{
+    [$item, $reporter] = resolvedReport();
+    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
+    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
+
+    return [$item, $card];
+}
+
 it('refuses to close a card the reporter has just reopened, on the board', function () {
     [$item, $reporter] = resolvedReport();
     $board = Livewire::actingAs(outcomeDeveloper())->test(FeedbackKanban::class);
@@ -68,74 +78,103 @@ it('lets a late move through when it was not the reporter who reopened the repor
     expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
 
     app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::InProgress, null);
-    $card->call('changeStatus', 'closed')->assertHasNoErrors();
+    $card->call('changeStatus', 'closed', 'resolved')->assertDontSee('The reporter reopened report');
     expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
 });
 
 it('refuses it in the card, and puts the status list back', function () {
-    [$item, $reporter] = resolvedReport();
-    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item])->assertSeeHtml('wire:key="status-0"');
-    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
+    [$item, $card] = cardBehindTheAnswer();
     Notification::fake();
 
-    $card->call('changeStatus', 'closed')->assertSee("The reporter reopened report #{$item->id}")
+    $card->assertSeeHtml('wire:key="status-0"')
+        ->call('changeStatus', 'closed', 'resolved')->assertSee("The reporter reopened report #{$item->id}")
         ->assertSeeHtml('wire:key="status-1"')
         ->assertSeeHtml('<option value="in_review" selected>')
         ->assertDispatched('feedback-updated');
     expect($item->fresh()->status)->toBe(FeedbackStatus::InReview);
     Notification::assertNothingSent();
 
-    $card->call('changeStatus', 'closed')->assertHasNoErrors()
+    $card->call('changeStatus', 'closed', 'in_review')->assertHasNoErrors()
         ->assertDontSee('The reporter reopened report')
         ->assertSeeHtml('wire:key="status-1"');
     expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
 });
 
-it('keeps the refusal in the card through a poll and a reply, until the next status change', function (string $next) {
-    [$item, $reporter] = resolvedReport();
+it('refuses a choice from the old status list when the card has redrawn before it arrives', function () {
+    [$item, $card] = cardBehindTheAnswer();
+
+    $card->set('body', 'One moment')->call('reply')->assertSee('Not fixed yet')
+        ->call('changeStatus', 'closed', 'resolved')->assertSee("The reporter reopened report #{$item->id}");
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::InReview);
+});
+
+it('goes by the status the card last drew when the view does not say what it showed', function (array $shown) {
+    [$item, $card] = cardBehindTheAnswer();
+
+    $card->call('changeStatus', 'closed', ...$shown)->assertSee("The reporter reopened report #{$item->id}");
+    expect($item->fresh()->status)->toBe(FeedbackStatus::InReview);
+
+    $card->call('changeStatus', 'closed', ...$shown)->assertDontSee('The reporter reopened report');
+    expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
+})->with([
+    'a view published earlier' => [[]],
+    'null' => [[null]],
+    'not a status' => [['nonsense']],
+]);
+
+it('draws a new status list for a status set elsewhere, and keeps it otherwise', function () {
+    [$item] = resolvedReport();
     $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
-    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
-    $refusal = '<p class="fb-notice fb-notice--warning fb-cover__error" role="alert">The reporter reopened report #'.$item->id;
+
+    $card->call('$refresh')->assertSeeHtml('wire:key="status-0"')
+        ->call('changeStatus', 'closed', 'resolved')->assertSeeHtml('wire:key="status-0"')
+        ->call('$refresh')->assertSeeHtml('wire:key="status-0"');
+
+    app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::InProgress, null);
+    $card->call('$refresh')->assertSeeHtml('wire:key="status-1"')->assertSeeHtml('data-shown="in_progress"')
+        ->assertDontSeeHtml('$el.focus()')
+        ->call('$refresh')->assertSeeHtml('wire:key="status-1"');
+});
+
+it('keeps the refusal in the card through a poll and a reply, until the next status change', function (string $next) {
+    [$item, $card] = cardBehindTheAnswer();
+    $refusal = 'role="alert">The reporter reopened report #'.$item->id;
 
     $card->assertDontSeeHtml($refusal)
-        ->call('changeStatus', 'closed')->assertSeeHtml($refusal)
+        ->call('changeStatus', 'closed', 'resolved')->assertSeeHtml($refusal)
         ->call('$refresh')->assertSeeHtml($refusal)
         ->set('body', 'Looking again')->call('reply')->assertHasNoErrors()->assertSee('Looking again')->assertSeeHtml($refusal)
-        ->call('changeStatus', $next)->assertDontSeeHtml($refusal);
+        ->call('changeStatus', $next, 'in_review')->assertDontSeeHtml($refusal);
 
     expect($item->fresh()->status->value)->toBe($next);
 })->with(['another status' => 'closed', 'the status it has' => 'in_review']);
 
-it('returns the focus to the status list after a refusal only', function () {
-    [$item, $reporter] = resolvedReport();
-    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
-    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
+it('draws a new notice for each refusal, and keeps it on a poll', function () {
+    [, $card] = cardBehindTheAnswer();
+    $notice = fn (int $version) => '<p class="fb-notice fb-notice--warning fb-cover__error" wire:key="refused-'.$version.'" role="alert">';
 
-    $card->assertDontSeeHtml('$el.focus()')->call('changeStatus', 'closed');
-    expect($card->html())->toMatch('/<select [^>]*wire:key="status-1"\s+x-init="\$nextTick\(\(\) => \$el\.focus\(\)\)"/');
+    $card->call('changeStatus', 'closed', 'resolved')->assertSeeHtml($notice(1))
+        ->call('$refresh')->assertSeeHtml($notice(1))
+        ->call('changeStatus', 'declined', 'resolved')->assertSeeHtml($notice(2));
+});
+
+it('returns the focus to the status list after a refusal, unless it is somewhere else', function () {
+    [, $card] = cardBehindTheAnswer();
+
+    $card->assertDontSeeHtml('$el.focus()')->call('changeStatus', 'closed', 'resolved');
+    expect($card->html())->toMatch('/<select [^>]*wire:key="status-1"[^>]*\sx-init="\$nextTick\(\(\) => document\.activeElement === document\.body && \$el\.focus\(\)\)"/');
 
     // The same key after a poll keeps the element, so the focus does not move again.
     $card->call('$refresh')->assertSeeHtml('wire:key="status-1"');
 });
 
-it('lets a card that has redrawn since the answer change the status', function () {
-    [$item, $reporter] = resolvedReport();
-    $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
-    app(AnswerResolvedReport::class)->handle($item, ReporterAnswer::NotFixed, $reporter, $item->resolved_at);
-
-    $card->call('assignToMe')->assertSee('Not fixed yet')
-        ->call('changeStatus', 'closed')->assertHasNoErrors()
-        ->assertSeeHtml('wire:key="status-0"');
-
-    expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
-});
-
-it('does not let the browser say which status the card showed', function (string $property, mixed $value) {
+it('keeps what the card remembers about its status list out of the browser\'s reach', function (string $property, mixed $value) {
     [$item] = resolvedReport();
     $card = Livewire::actingAs(outcomeDeveloper())->test(FeedbackDetail::class, ['item' => $item]);
 
     expect(fn () => $card->set($property, $value))->toThrow(CannotUpdateLockedPropertyException::class);
-})->with([['shownStatus', 'in_review'], ['refusedMoves', 5], ['moveRefused', true]]);
+})->with([['shownStatus', 'in_review'], ['statusListVersion', 5], ['moveRefused', true]]);
 
 it('shows the answer on the card and next to the status in the dialog', function (string $answer, string $label, string $color) {
     [$item] = resolvedReport(attributes: ['reporter_answer' => $answer, 'reporter_answered_at' => now()]);
@@ -209,7 +248,7 @@ it('shows and moves a card from both places before the migration has run, in str
         expect($item->fresh()->status)->toBe(FeedbackStatus::InProgress);
 
         Livewire::actingAs($dev)->test(FeedbackDetail::class, ['item' => $item->fresh()])->assertSee($item->title)
-            ->call('changeStatus', 'closed')->assertOk()->assertHasNoErrors();
+            ->call('changeStatus', 'closed', 'in_progress')->assertOk()->assertHasNoErrors();
         expect($item->fresh()->status)->toBe(FeedbackStatus::Closed);
     } finally {
         Model::preventAccessingMissingAttributes(false);

@@ -222,11 +222,12 @@ it('shows every attachment in the gallery, internal-note images included, with o
 
 it('shows the cover band with the status select and the close button, and a short band without a cover', function () {
     $dev = detailDev();
-    $item = FeedbackItem::factory()->create();
+    $item = FeedbackItem::factory()->create(['status' => FeedbackStatus::InProgress]);
 
     Livewire::actingAs($dev)->test(FeedbackDetail::class, ['item' => $item])
         ->assertSeeHtml('<div class="fb-cover fb-cover--empty">')
-        ->assertSeeHtml('wire:change="changeStatus($event.target.value)"')
+        ->assertSeeHtml('data-shown="in_progress"')
+        ->assertSeeHtml('wire:change="changeStatus($event.target.value, $event.target.dataset.shown)"')
         ->assertSeeHtml('x-on:click="$dispatch(\'fb-overlay-close\')"');
 
     $cover = app(AttachmentStorage::class)->store(UploadedFile::fake()->image('cover.png'), $item);
