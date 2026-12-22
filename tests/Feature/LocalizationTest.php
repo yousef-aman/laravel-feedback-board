@@ -51,3 +51,13 @@ it('has only English keys, non-empty texts and the same placeholders', function 
 
     expect($texts['dir'])->toBe(in_array($code, ['ar', 'ckb', 'fa', 'he', 'ku', 'ur'], true) ? 'rtl' : 'ltr');
 })->with(fn () => array_diff(array_map('basename', glob(__DIR__.'/../../resources/lang/*', GLOB_ONLYDIR)), ['en']));
+
+it('ships every language Filament ships', function () {
+    $codes = explode(' ', 'am ar az bg bn bs ca ckb cs cy da de el en es et eu fa fi fil fr he hi hr hu hy id it ja ka km ko ku lt lus lv mk mn ms my nb ne nl pl pt pt_BR ro ru sk sl sq sr_Cyrl sr_Latn sv sw tg th tr uk ur uz vi zh_CN zh_HK zh_TW');
+
+    expect($codes)->toHaveCount(65);
+
+    foreach ($codes as $code) {
+        expect(__DIR__."/../../resources/lang/{$code}/feedback-board.php")->toBeFile();
+    }
+});

@@ -20,9 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The last 30 days in numbers.** Above its columns, the board shows the median time to resolve, how many reports were resolved, how many of those their reporter confirmed, and how many times a reporter answered "Not yet". With the MCP server on and `FEEDBACK_BOARD_MCP_OUTCOMES` at `drafts` or `send`, it also shows how many were resolved by an agent's reply. The README defines each number under "Board numbers".
 - **`reporter_answer` over MCP.** `get_report` and `list_reports` show the reporter's answer, whatever `FEEDBACK_BOARD_MCP_OUTCOMES` is. When the report is resolved again, it is empty until the reporter answers again. The skill tells the agent what to read before it works on a report that is still not fixed. The field is described in `docs/mcp.md`.
 - **The event `FeedbackReopened`.** It is dispatched when a reporter answers "Not yet", after the answer is saved. `item` is the report, and `note` is the comment that holds the reporter's note, or `null` without one.
+- **65 languages.** The package now ships in every language Filament ships, under the same locale codes. English and Arabic are written by hand; the others are machine-translated and checked by translating them back, not by native speakers. The README lists them under "i18n / RTL Support" and says how to correct a text.
 
 ### Changed
 
+- **An app in one of the new languages shows the package in its own language after the upgrade.** Before, it showed your app's fallback language. Your own files under `lang/vendor/feedback-board` still win, text by text. In Persian, Hebrew, Urdu and Kurdish the package's screens and e-mails now run right to left.
 - **A status change decides from the stored report.** This matters if your own code calls `TransitionStatus`: it now writes the stored row back into the model you pass, so unsaved changes on that model are lost. Save them first.
 - **A status change does not overrule a "Not yet" the developer has not seen.** When the board or the card's dialog still shows a report as Resolved and its reporter has reopened it since, the change is not saved and a message says why.
 - **The resolved e-mail has one more line.** When the e-mail links to the report, it also says "If the problem is still there, open the report and tell us."

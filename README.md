@@ -51,7 +51,7 @@ Publish views (optional, for customisation):
 php artisan vendor:publish --tag=feedback-board-views
 ```
 
-Publish translation files (optional, for customisation):
+Publish translation files (optional, for customisation; see [i18n / RTL Support](#i18n--rtl-support)):
 
 ```bash
 php artisan vendor:publish --tag=feedback-board-translations
@@ -368,11 +368,21 @@ By default the package sees the user of the guard in use: inside a Filament pane
 
 ## i18n / RTL Support
 
-The package ships with English (`en`) and Arabic (`ar`) translations. The Arabic locale sets `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
+The package ships in 65 languages, the ones Filament ships, under the same locale codes. It follows your app's locale; there is nothing to publish or turn on.
 
-The package's e-mails follow the same direction: in Arabic their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
+Albanian (`sq`) · Amharic (`am`) · Arabic (`ar`) · Armenian (`hy`) · Azerbaijani (`az`) · Basque (`eu`) · Bengali (`bn`) · Bosnian (`bs`) · Bulgarian (`bg`) · Burmese (`my`) · Catalan (`ca`) · Chinese, Simplified (`zh_CN`) · Chinese, Traditional, Hong Kong (`zh_HK`) · Chinese, Traditional, Taiwan (`zh_TW`) · Croatian (`hr`) · Czech (`cs`) · Danish (`da`) · Dutch (`nl`) · English (`en`) · Estonian (`et`) · Filipino (`fil`) · Finnish (`fi`) · French (`fr`) · Georgian (`ka`) · German (`de`) · Greek (`el`) · Hebrew (`he`) · Hindi (`hi`) · Hungarian (`hu`) · Indonesian (`id`) · Italian (`it`) · Japanese (`ja`) · Khmer (`km`) · Korean (`ko`) · Kurdish (`ku`) · Kurdish, Central (`ckb`) · Latvian (`lv`) · Lithuanian (`lt`) · Macedonian (`mk`) · Malay (`ms`) · Mizo (`lus`) · Mongolian (`mn`) · Nepali (`ne`) · Norwegian Bokmål (`nb`) · Persian (`fa`) · Polish (`pl`) · Portuguese (`pt`) · Portuguese, Brazil (`pt_BR`) · Romanian (`ro`) · Russian (`ru`) · Serbian, Cyrillic (`sr_Cyrl`) · Serbian, Latin (`sr_Latn`) · Slovak (`sk`) · Slovenian (`sl`) · Spanish (`es`) · Swahili (`sw`) · Swedish (`sv`) · Tajik (`tg`) · Thai (`th`) · Turkish (`tr`) · Ukrainian (`uk`) · Urdu (`ur`) · Uzbek (`uz`) · Vietnamese (`vi`) · Welsh (`cy`)
 
-Supported locales: `en`, `ar`. Add more by publishing translations (`php artisan vendor:publish --tag=feedback-board-translations`) and creating your own locale directory under `lang/vendor/feedback-board/`, for example `lang/vendor/feedback-board/fr/feedback-board.php`. Do not create `resources/lang`: once that directory exists, Laravel loads all of your app's translations from it instead of `lang/`.
+English and Arabic are written by hand. The other languages are machine-translated and checked by translating them back, not by native speakers. If something reads wrong in yours, please open a pull request on `resources/lang/<code>/feedback-board.php`.
+
+**Changing a text.** Your own files under `lang/vendor/feedback-board/<locale>/feedback-board.php` win over the package's, text by text. The publish command (`php artisan vendor:publish --tag=feedback-board-translations`) copies every language: delete the ones you do not change, and keep in a file only the texts you do change, so the rest still follow the package's updates. A language that is not in the list works the same way: create its directory there. Do not create `resources/lang`: once that directory exists, Laravel loads all of your app's translations from it instead of `lang/`.
+
+**A text missing in a language** shows in your app's `fallback_locale`.
+
+**Times** such as "3 hours ago" come from [Carbon](https://carbon.nesbot.com), not from these files. Carbon has no Mizo, so `lus` shows English times, and it writes Kurdish (`ku`) and Uzbek (`uz`) times in another script than the texts: Kurdish in Latin letters, Uzbek in Cyrillic.
+
+**Direction.** Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`), Kurdish (`ku`) and Urdu (`ur`) set `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
+
+The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
 
 ## Styling & theming
 
@@ -408,7 +418,7 @@ The package never sets these properties itself (it only reads them with fallback
 
 Inside a Filament panel the package follows the panel's dark mode and primary colour on its own (see [Filament Integration](#filament-integration)); the properties above still override it.
 
-**Right-to-left.** Layout direction follows the locale's `dir` (`ar` is right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
+**Right-to-left.** Layout direction follows the locale's `dir` (`ar`, `ckb`, `fa`, `he`, `ku` and `ur` are right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
 
 **Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too.
 
