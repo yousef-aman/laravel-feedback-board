@@ -227,7 +227,7 @@ Developers see the answer as a badge on the report's card and in its dialog: "Co
 
 Your [destinations](#destinations-outbound) get a "Not yet" as an ordinary status change, and its note as an ordinary reply. A GitHub issue that `close_on_resolved` closed stays closed.
 
-To run your own code on a "Not yet", listen for the event `YousefAman\FeedbackBoard\Events\FeedbackReopened`. Its `item` is the report. Its `note` is the comment that holds the reporter's note, or `null` without one.
+To run your own code on a "Not yet", listen for the event `YousefAman\FeedbackBoard\Events\FeedbackReopened`, dispatched after the answer is saved. Its `item` is the report. Its `note` is the comment that holds the reporter's note, or `null` without one.
 
 After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier do not show it (see the upgrade notes in the changelog).
 

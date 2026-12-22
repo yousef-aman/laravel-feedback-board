@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The reporter's answer on the board.** The report's card and its dialog show a badge, "Confirmed by the reporter" or "Not fixed yet". The dialog's activity shows who answered and when.
 - **The last 30 days in numbers.** Above its columns, the board shows the median time to resolve, how many reports were resolved, how many of those their reporter confirmed, and how many times a reporter answered "Not yet". With the MCP server on and `FEEDBACK_BOARD_MCP_OUTCOMES` at `drafts` or `send`, it also shows how many were resolved by an agent's reply. The README defines each number under "Board numbers".
 - **`reporter_answer` over MCP.** `get_report` and `list_reports` show the reporter's answer, whatever `FEEDBACK_BOARD_MCP_OUTCOMES` is. When the report is resolved again, it is empty until the reporter answers again. The skill tells the agent what to read before it works on a report that is still not fixed. The field is described in `docs/mcp.md`.
-- **The event `FeedbackReopened`.** It is dispatched when a reporter answers "Not yet". `item` is the report, and `note` is the comment that holds the reporter's note, or `null` without one.
+- **The event `FeedbackReopened`.** It is dispatched when a reporter answers "Not yet", after the answer is saved. `item` is the report, and `note` is the comment that holds the reporter's note, or `null` without one.
 
 ### Changed
 

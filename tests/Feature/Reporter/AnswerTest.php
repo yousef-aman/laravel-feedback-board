@@ -9,7 +9,7 @@ use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus, 
 use YousefAman\FeedbackBoard\Events\{FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Jobs\DeliverToDestination;
-use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
+use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Notifications\{ReporterReopenedNotification, ReporterRepliedNotification};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -152,14 +152,49 @@ it('starts with a write to the report, before any other statement', function (Re
 it('undoes every step when one of them fails', function () {
     [$item, $reporter] = resolvedReport();
     $stored = $item->getAttributes();
-    Event::listen(FeedbackReopened::class, fn () => throw new RuntimeException('A listener failed.'));
+    // The last write of a "Not yet".
+    FeedbackActivity::creating(fn (FeedbackActivity $activity) => $activity->action === ActivityAction::ReporterReopened
+        ? throw new RuntimeException('The last write failed.')
+        : null);
 
-    expect(fn () => answer($item, ReporterAnswer::NotFixed, $reporter, 'Still broken'))->toThrow(RuntimeException::class, 'A listener failed.')
+    expect(fn () => answer($item, ReporterAnswer::NotFixed, $reporter, 'Still broken'))->toThrow(RuntimeException::class, 'The last write failed.')
         ->and($item->fresh()->getAttributes())->toBe($stored)
         ->and($item->comments()->count())->toBe(0)
         ->and($item->activities()->count())->toBe(0);
     Notification::assertNothingSent();
 });
+
+it("keeps a not yet, and tells the developers once, when the app's own listener fails", function () {
+    [$item, $reporter] = resolvedReport();
+    Event::listen(FeedbackReopened::class, fn () => throw new RuntimeException('A listener failed.'));
+
+    expect(fn () => answer($item, ReporterAnswer::NotFixed, $reporter, 'Still broken'))->toThrow(RuntimeException::class, 'A listener failed.');
+
+    $item->refresh();
+    expect($item->reporterAnswer())->toBe(ReporterAnswer::NotFixed)
+        ->and($item->status)->toBe(FeedbackStatus::InReview)
+        ->and($item->comments()->sole()->body)->toBe('Still broken')
+        ->and($item->activities()->where('action', ActivityAction::ReporterReopened)->count())->toBe(1);
+    Notification::assertSentToTimes($this->dev, ReporterReopenedNotification::class, 1);
+    Notification::assertSentOnDemandTimes(ReporterReopenedNotification::class, 1);
+});
+
+it("dispatches the event after the caller's own transaction, and never when it rolls back", function (bool $commits, array $levels) {
+    [$item, $reporter] = resolvedReport();
+    $seen = [];
+    Event::listen(FeedbackReopened::class, function () use (&$seen): void {
+        $seen[] = DB::transactionLevel();
+    });
+
+    DB::beginTransaction();
+    expect(answer($item, ReporterAnswer::NotFixed, $reporter, 'Still broken'))->toBeTrue()
+        ->and($seen)->toBe([]);
+    $commits ? DB::commit() : DB::rollBack();
+
+    expect($seen)->toBe($levels)
+        ->and($item->fresh()->status)->toBe($commits ? FeedbackStatus::InReview : FeedbackStatus::Resolved);
+    Notification::assertSentToTimes($this->dev, ReporterReopenedNotification::class, count($levels));
+})->with(['commits' => [true, [0]], 'rolls back' => [false, []]]);
 
 it('sends the destinations the ordinary events', function (ReporterAnswer $answer, ?string $note, array $events) {
     config()->set('feedback-board.destinations.enabled', ['webhook']);
