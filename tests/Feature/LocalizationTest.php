@@ -32,7 +32,9 @@ it('defines the same translation keys in English and Arabic', function () {
 
 it('has only English keys, non-empty texts and the same placeholders', function (string $code) {
     $load = fn (string $code) => require __DIR__."/../../resources/lang/{$code}/feedback-board.php";
-    $marks = fn (string $text) => Str::matchAll('/:[a-z_]+/', $text)->unique()->sort()->values()->all();
+    // Not the colon inside a word ("URL:ssa"), and with whatever is glued to its end (":count2").
+    $placeholder = '/(?<![\p{Latin}\d]|\p{Latin}\p{M}):[a-z_][\p{Latin}\d_]*/u';
+    $marks = fn (string $text) => Str::matchAll($placeholder, $text)->unique()->sort()->values()->all();
 
     expect($load($code))->toBeArray();
 
@@ -43,7 +45,7 @@ it('has only English keys, non-empty texts and the same placeholders', function 
 
     foreach ($texts as $key => $text) {
         expect($text)->toBeString($key)
-            ->and(trim($text) === '')->toBeFalse($key.' is empty')
+            ->and(preg_replace('/[\s\p{Z}\p{C}]+/u', '', $text) === '')->toBeFalse($key.' is empty')
             ->and($marks($text))->toBe($marks($en[$key]), $key);
     }
 

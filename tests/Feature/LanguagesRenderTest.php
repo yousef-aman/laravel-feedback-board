@@ -46,10 +46,11 @@ it('shows the reports page and an open resolved report in the language', functio
 
     expect($html)->toContain('<html lang="'.$code.'" dir="'.$dir.'">')
         ->toMatch('/class="fb-scope fb-reports"[^>]* dir="'.$dir.'"/')
-        ->toMatch('/class="fb-scope fb-item fb-sheet"[^>]* dir="'.$dir.'"/');
+        ->toMatch('/class="fb-scope fb-item fb-sheet"[^>]* dir="'.$dir.'"/')
+        ->toContain('<h1 class="fb-head__title">'.e(languageText($code, 'board.my_reports')).'</h1>');
 
     expectLanguageTexts($html, $code, [
-        'board.my_reports', 'reports.subheading', 'reports.columns.updated', 'form.intro', 'status.resolved',
+        'reports.subheading', 'reports.columns.updated', 'form.intro', 'status.resolved',
         'item.steps_label', 'item.waiting', 'answer.question', 'answer.yes', 'answer.not_yet', 'composer.placeholder_reporter',
     ]);
 })->with('languages to render');
@@ -62,10 +63,11 @@ it('shows the board in the language', function (string $code, string $dir) {
     $html = $this->actingAs($dev)->get(route('feedback-board.board.page'))->assertOk()->getContent();
 
     expect($html)->toContain('<html lang="'.$code.'" dir="'.$dir.'">')
-        ->toMatch('/class="fb-scope fb-kanban"[^>]* dir="'.$dir.'"/');
+        ->toMatch('/class="fb-scope fb-kanban"[^>]* dir="'.$dir.'"/')
+        ->toContain('<h1 class="fb-head__title">'.e(languageText($code, 'board.title')).'</h1>');
 
     expectLanguageTexts($html, $code, [
-        'board.title', 'kanban.subheading', 'kanban.filter_label', 'status.in_review', 'status.in_progress',
+        'kanban.subheading', 'kanban.filter_label', 'status.in_review', 'status.in_progress',
         'priority.high', 'board.empty_column', 'numbers.period', 'numbers.resolved_hint',
     ]);
 })->with('languages to render');

@@ -98,7 +98,7 @@ return [
         'closed_line' => 'Ihre Meldung wurde geschlossen.',
         'declined_subject' => 'Abgelehnt: :title',
         'declined_line' => 'Ihre Meldung wurde abgelehnt.',
-        'failure_report' => 'Aufgetreten beim Senden der Meldung Nr. :id:',
+        'failure_report' => 'Dies geschah beim Senden der Meldung Nr. :id:',
         'failure_pause' => 'Jede Meldung, die nicht gesendet werden konnte, zeigt dies auf ihrer Karte an. Zu diesem Fehler bei :destination erhalten Sie 24 Stunden lang keine weitere E-Mail.',
     ],
     'board' => [
@@ -145,7 +145,7 @@ return [
             'created' => ':actor hat die Meldung erstellt',
             'status_changed' => ':actor hat die Meldung von „:from“ nach „:to“ verschoben',
             'status_set' => ':actor hat die Meldung nach „:to“ verschoben',
-            'assigned' => ':actor hat die Meldung an :assignee zugewiesen',
+            'assigned' => ':actor hat die Meldung zugewiesen, zuständig: :assignee',
             'unassigned' => ':actor hat die Zuweisung aufgehoben',
             'priority_changed' => ':actor hat die Priorität auf „:to“ geändert',
             'priority_cleared' => ':actor hat die Priorität entfernt',
