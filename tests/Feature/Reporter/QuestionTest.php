@@ -92,6 +92,44 @@ it('tells a late reporter that the report changed, and changes nothing', functio
         ->and($item->comments()->count())->toBe(0);
 })->with(['confirmFixed', 'notYet']);
 
+it('moves what a late reporter typed into the reply box, unsent', function (string $press, string $body, string $note, string $kept) {
+    [$item, $reporter] = resolvedReport();
+    $window = reportWindow($item, $reporter)->set('body', $body)->set('note', $note);
+    app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::InProgress, null);
+
+    $window->call($press)->assertSee('This report has changed since you opened it.')
+        ->assertSet('body', $kept)->assertSet('note', '');
+
+    expect($item->comments()->count())->toBe(0);
+})->with([
+    'an empty reply box' => ['notYet', '', 'Still broken', 'Still broken'],
+    'a blank reply box' => ['notYet', " \n", 'Still broken', 'Still broken'],
+    'a started reply' => ['notYet', 'Half a reply', 'Still broken', "Half a reply\n\nStill broken"],
+    'a blank note' => ['notYet', 'Half a reply', " \n\u{00A0}", 'Half a reply'],
+    'a late yes' => ['confirmFixed', 'Half a reply', '', 'Half a reply'],
+]);
+
+it('gives each late answer a line of its own, so focus moves to it again', function () {
+    [$item, $reporter] = resolvedReport(now()->subHour());
+    $window = reportWindow($item, $reporter);
+    $move = fn (FeedbackStatus $to) => app(TransitionStatus::class)->handle($item->fresh(), $to, null);
+    $key = fn () => reportWindowDom($window)->query('//*[@role="status"]')->item(0)->getAttribute('wire:key');
+
+    $move(FeedbackStatus::InProgress);
+    $move(FeedbackStatus::Resolved);
+    $window->call('confirmFixed')->assertSeeInOrder(['This report has changed since you opened it.', 'Did this fix the problem?']);
+    $first = $key();
+
+    $move(FeedbackStatus::InProgress);
+    $window->call('confirmFixed')->assertSee('This report has changed since you opened it.');
+    $second = $key();
+
+    $window->set('body', 'One more thing')->call('reply')->assertHasNoErrors();
+
+    expect($second)->not->toBe($first)
+        ->and($key())->toBe($second);
+});
+
 it('keeps the first of two answers', function () {
     [$item, $reporter] = resolvedReport();
 
@@ -184,6 +222,12 @@ it('keeps thanking the reporter after a confirmed report is closed', function ()
     reportWindow($item->fresh(), $reporter)->assertSee('This report was closed')->assertSee('Thank you for telling us.');
 });
 
+it('thanks nobody but the reporter', function () {
+    [$item] = resolvedReport(attributes: ['reporter_answer' => 'fixed']);
+
+    reportWindow($item, TestUser::create(['name' => 'Dev', 'email' => 'dev@x.com']))->assertOk()->assertDontSee('Thank you for telling us.');
+});
+
 it('takes an answer from nobody else', function (string $press) {
     [$item, $reporter] = resolvedReport();
     $window = reportWindow($item, $reporter);
@@ -206,12 +250,12 @@ it('changes nothing for an admin the app lets do everything', function (string $
         ->and($item->comments()->count())->toBe(0);
 })->with(['confirmFixed', 'notYet']);
 
-it('keeps the browser out of what was asked and answered', function (string $property, string $value) {
+it('keeps the browser out of what was asked and answered', function (string $property, mixed $value) {
     [$item, $reporter] = resolvedReport();
     $window = reportWindow($item, $reporter)->assertSet('askedAt', $item->resolved_at->toIso8601String());
 
     expect(fn () => $window->set($property, $value))->toThrow(CannotUpdateLockedPropertyException::class);
-})->with([['askedAt', '2026-01-01T00:00:00+00:00'], ['answerResult', 'fixed']]);
+})->with([['askedAt', '2026-01-01T00:00:00+00:00'], ['answerResult', 'fixed'], ['lateAnswers', 5]]);
 
 it('leaves the question open after an ordinary reply', function () {
     [$item, $reporter] = resolvedReport();
@@ -223,11 +267,12 @@ it('leaves the question open after an ordinary reply', function () {
         ->and($item->fresh()->status)->toBe(FeedbackStatus::Resolved);
 });
 
-it('keeps an unsent reply when the reporter answers', function () {
+it('leaves an unsent reply alone when the answer is recorded', function (string $press) {
     [$item, $reporter] = resolvedReport();
 
-    reportWindow($item, $reporter)->set('body', 'Half a reply')->call('confirmFixed')->assertSet('body', 'Half a reply');
-});
+    reportWindow($item, $reporter)->set('body', 'Half a reply')->set('note', 'Still broken')->call($press)
+        ->assertDontSee('This report has changed')->assertSet('body', 'Half a reply')->assertSet('note', '');
+})->with(['confirmFixed', 'notYet']);
 
 it('marks the report read on an answer', function (string $press) {
     [$item, $reporter] = resolvedReport();

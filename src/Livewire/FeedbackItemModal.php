@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{AnswerResolvedReport, ReplyToFeedback};
@@ -44,6 +45,10 @@ class FeedbackItemModal extends Component
     /** What became of this visit's answer: `fixed`, `not_fixed` or `late`. */
     #[Locked]
     public ?string $answerResult = null;
+
+    /** Keys the late line: focus moves to it again only when it is a new element. */
+    #[Locked]
+    public int $lateAnswers = 0;
 
     public function mount(FeedbackItem $item, ?string $readBefore = null, ?string $titleId = null): void
     {
@@ -91,9 +96,22 @@ class FeedbackItemModal extends Component
             && app(AnswerResolvedReport::class)->handle($this->item, $answer, $user, CarbonImmutable::parse($this->askedAt), $this->note);
         $this->answerResult = $recorded ? $answer->value : 'late';
 
+        if (! $recorded) {
+            $this->lateAnswers++;
+            $this->moveNoteToReply();
+        }
+
         $this->item->markReadBy($user);
         $this->item->refresh();
         $this->reset('note');
+    }
+
+    /** What the reporter typed is kept, unsent, in the ordinary reply box. */
+    private function moveNoteToReply(): void
+    {
+        if (Str::trim($this->note) !== '') {
+            $this->body = Str::trim($this->body) === '' ? $this->note : $this->body."\n\n".$this->note;
+        }
     }
 
     protected function uploadRules(): array
@@ -122,6 +140,7 @@ class FeedbackItemModal extends Component
                 ? $this->item->activities()->where('action', ActivityAction::StatusChanged)->first()?->created_at
                 : null,
             'asking' => $asking,
+            'thanking' => $this->item->isReportedBy($user) && $this->item->reporterAnswer() === ReporterAnswer::Fixed,
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'isMine' => fn (FeedbackComment $comment): bool => $user instanceof Model
                 && $comment->author_type === $user->getMorphClass()

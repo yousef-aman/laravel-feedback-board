@@ -1,5 +1,5 @@
 @if ($answerResult === 'late')
-    <p class="fb-notice fb-notice--warning" wire:key="answer-late" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ __('feedback-board::feedback-board.answer.late') }}</p>
+    <p class="fb-notice fb-notice--warning" wire:key="answer-late-{{ $lateAnswers }}" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ __('feedback-board::feedback-board.answer.late') }}</p>
 @endif
 
 @if ($asking)
@@ -26,7 +26,7 @@
             </div>
         </form>
     </section>
-@elseif ($item->reporterAnswer() === \YousefAman\FeedbackBoard\Enums\ReporterAnswer::Fixed)
+@elseif ($thanking)
     <p class="fb-notice" wire:key="answer-thanks" role="status" tabindex="-1" @if ($answerResult === 'fixed') x-init="$nextTick(() => $el.focus())" @endif>{{ __('feedback-board::feedback-board.answer.thanks') }}</p>
 @elseif ($answerResult === 'not_fixed' && $item->status->isOpen())
     <p class="fb-notice" wire:key="answer-reopened" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ __('feedback-board::feedback-board.answer.reopened') }}</p>
