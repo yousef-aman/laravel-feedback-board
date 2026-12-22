@@ -2065,6 +2065,7 @@
 
 .fb-card__prio {
     border-radius: 0.3125rem;
+    white-space: normal;
 }
 
 .fb-card__type {
