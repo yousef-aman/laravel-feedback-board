@@ -1,7 +1,7 @@
 @if ($prepared)
     @php($isApproved = $prepared->state === \YousefAman\FeedbackBoard\Enums\PreparedReplyState::Approved)
     @php($confirm = __('feedback-board::feedback-board.outcomes.send_confirm', ['outcome' => $prepared->outcome->label()]))
-    <section class="fb-panel" wire:key="prepared-{{ $prepared->id }}">
+    <section class="fb-panel fb-section" wire:key="prepared-{{ $prepared->id }}">
         <p>
             <strong>{{ __('feedback-board::feedback-board.outcomes.ready') }}</strong>
             · <span class="fb-muted">{{ $isApproved ? __('feedback-board::feedback-board.outcomes.waiting') : __('feedback-board::feedback-board.outcomes.not_reviewed') }}</span>
