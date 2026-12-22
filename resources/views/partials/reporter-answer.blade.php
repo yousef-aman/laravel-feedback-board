@@ -28,6 +28,6 @@
     </section>
 @elseif ($item->reporterAnswer() === \YousefAman\FeedbackBoard\Enums\ReporterAnswer::Fixed)
     <p class="fb-notice" wire:key="answer-thanks" role="status" tabindex="-1" @if ($answerResult === 'fixed') x-init="$nextTick(() => $el.focus())" @endif>{{ __('feedback-board::feedback-board.answer.thanks') }}</p>
-@elseif ($answerResult === 'not_fixed')
+@elseif ($answerResult === 'not_fixed' && $item->status->isOpen())
     <p class="fb-notice" wire:key="answer-reopened" role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ __('feedback-board::feedback-board.answer.reopened') }}</p>
 @endif

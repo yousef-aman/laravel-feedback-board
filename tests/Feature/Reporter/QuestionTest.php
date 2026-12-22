@@ -55,6 +55,16 @@ it('reopens the report on a not yet and says so for this visit only', function (
     reportWindow($item->fresh(), $reporter)->assertDontSee('The report is open again');
 });
 
+it('stops saying the report is open again once a developer has closed it', function () {
+    [$item, $reporter] = resolvedReport();
+    $window = reportWindow($item, $reporter)->call('notYet')->assertSee('The report is open again');
+    app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::Closed, null);
+
+    $window->set('body', 'One more thing')->call('reply')->assertHasNoErrors()
+        ->assertSee('One more thing')->assertSee('This report was closed')
+        ->assertDontSee('The report is open again');
+});
+
 it('takes a not yet without a note', function () {
     [$item, $reporter] = resolvedReport();
 
