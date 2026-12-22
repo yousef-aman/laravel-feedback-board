@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\{Arr, Str};
+
 it('serves Arabic strings and RTL direction', function () {
     app()->setLocale('ar');
     expect(__('feedback-board::feedback-board.dir'))->toBe('rtl')
@@ -27,3 +29,23 @@ it('defines the same translation keys in English and Arabic', function () {
     expect($ar)->toBe($en)
         ->and($en)->toContain('close', 'form.attachments_hint', 'board.empty_column', 'role.ai', 'activity.assigned');
 });
+
+it('has only English keys, non-empty texts and the same placeholders', function (string $code) {
+    $load = fn (string $code) => require __DIR__."/../../resources/lang/{$code}/feedback-board.php";
+    $marks = fn (string $text) => Str::matchAll('/:[a-z_]+/', $text)->unique()->sort()->values()->all();
+
+    expect($load($code))->toBeArray();
+
+    $en = Arr::dot($load('en'));
+    $texts = Arr::dot($load($code));
+
+    expect(array_diff_key($texts, $en))->toBe([]);
+
+    foreach ($texts as $key => $text) {
+        expect($text)->toBeString($key)
+            ->and(trim($text) === '')->toBeFalse($key.' is empty')
+            ->and($marks($text))->toBe($marks($en[$key]), $key);
+    }
+
+    expect($texts['dir'])->toBe(in_array($code, ['ar', 'ckb', 'fa', 'he', 'ku', 'ur'], true) ? 'rtl' : 'ltr');
+})->with(fn () => array_diff(array_map('basename', glob(__DIR__.'/../../resources/lang/*', GLOB_ONLYDIR)), ['en']));
