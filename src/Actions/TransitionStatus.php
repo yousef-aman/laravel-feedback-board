@@ -17,7 +17,7 @@ class TransitionStatus
     public function handle(FeedbackItem $item, FeedbackStatus $to, ?Model $actor, ?FeedbackComment $reply = null, ?FeedbackStatus $shown = null): FeedbackItem
     {
         return DB::transaction(function () use ($item, $to, $actor, $reply, $shown) {
-            $stored = $item->newQueryWithoutScopes()->whereKey($item->getKey())->lockForUpdate()->firstOrFail();
+            $stored = $item->lockStored();
             // The caller's copy may be older than the row; its loaded counts stay.
             $item->setRawAttributes([...$item->getAttributes(), ...$stored->getAttributes()], true);
             $from = $item->status;

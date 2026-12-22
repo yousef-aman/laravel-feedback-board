@@ -98,6 +98,17 @@ class FeedbackItem extends Model
             && (string) $this->reporter_id === (string) $user->getKey();
     }
 
+    /** Inside a transaction: locks this report's row and returns it as stored now. */
+    public function lockStored(): static
+    {
+        $row = $this->newQueryWithoutScopes()->whereKey($this->getKey());
+
+        // The write comes first: SQLite waits for another writer only when the transaction has not read yet.
+        $row->toBase()->update(['status' => $row->raw($row->getGrammar()->wrap('status'))]);
+
+        return $row->lockForUpdate()->firstOrFail();
+    }
+
     /** Null when the reporter has not answered, and when the app has not run the migration. */
     public function reporterAnswer(): ?ReporterAnswer
     {

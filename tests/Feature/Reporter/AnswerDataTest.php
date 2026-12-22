@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\{Event, Schema};
+use Illuminate\Database\Eloquent\{Model, ModelNotFoundException};
+use Illuminate\Support\Facades\{DB, Event, File, Schema};
+use Symfony\Component\Process\Process;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus};
 use YousefAman\FeedbackBoard\Events\FeedbackStatusChanged;
@@ -47,6 +48,68 @@ it('gives the caller the stored status and writes nothing when the report is alr
         ->and($old->activities()->count())->toBe(0);
     Event::assertNotDispatched(FeedbackStatusChanged::class);
 });
+
+it('starts a move with a write to the report, then reads it', function () {
+    [$item] = resolvedReport();
+    DB::enableQueryLog();
+
+    app(TransitionStatus::class)->handle($item, FeedbackStatus::InProgress, null);
+
+    $statements = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql) => str_contains($sql, 'feedback_items'))->values();
+    expect($statements[0])->toStartWith('update')
+        ->and($statements[1])->toStartWith('select');
+});
+
+it('changes nothing stored when the move is refused or already made', function (FeedbackStatus $to, ?FeedbackStatus $shown) {
+    [$item] = resolvedReport(attributes: ['status' => FeedbackStatus::InReview, 'resolved_at' => null, 'reporter_answer' => 'not_fixed', 'reporter_answered_at' => now()]);
+    $before = (array) DB::table('feedback_items')->find($item->id);
+    $this->travel(1)->hours();
+
+    try {
+        app(TransitionStatus::class)->handle($item, $to, null, shown: $shown);
+        $refused = false;
+    } catch (ReopenedByReporter) {
+        $refused = true;
+    }
+
+    expect($refused)->toBe($shown !== null)
+        ->and((array) DB::table('feedback_items')->find($item->id))->toBe($before);
+})->with([
+    'refused' => [FeedbackStatus::Closed, FeedbackStatus::Resolved],
+    'already there' => [FeedbackStatus::InReview, null],
+]);
+
+it('reports a move of a deleted report as not found', function () {
+    [$item] = resolvedReport();
+    $item->fresh()->delete();
+
+    expect(fn () => app(TransitionStatus::class)->handle($item, FeedbackStatus::InProgress, null))->toThrow(ModelNotFoundException::class);
+});
+
+it('waits for another connection that is writing to the same SQLite file', function (string $journal) {
+    $file = tempnam(sys_get_temp_dir(), 'feedback-board-lock-');
+    $default = config('database.default');
+    config()->set('database.connections.file', ['driver' => 'sqlite', 'database' => $file, 'prefix' => '', 'busy_timeout' => 10000, 'journal_mode' => $journal, 'synchronous' => 'off']);
+    $writer = new Process([PHP_BINARY, '-r', '$db = new PDO("sqlite:".$argv[1]); $db->exec("BEGIN IMMEDIATE"); echo "writing"; usleep(100000); $db->exec("COMMIT");', $file]);
+
+    try {
+        config()->set('database.default', 'file');
+        $this->artisan('migrate', ['--path' => __DIR__.'/../../../database/migrations', '--realpath' => true])->assertSuccessful();
+        $item = FeedbackItem::factory()->create();
+
+        $writer->start();
+        $writer->waitUntil(fn (string $type, string $output) => str_contains($output, 'writing'));
+        app(TransitionStatus::class)->handle($item, FeedbackStatus::InProgress, null);
+
+        expect($item->fresh()->status)->toBe(FeedbackStatus::InProgress)
+            ->and($writer->wait())->toBe(0);
+    } finally {
+        $writer->stop();
+        config()->set('database.default', $default);
+        DB::purge('file');
+        File::delete([$file, $file.'-wal', $file.'-shm', $file.'-journal']);
+    }
+})->with(['delete', 'wal']);
 
 it('keeps the counts loaded on the caller\'s copy', function () {
     [$item] = resolvedReport();
