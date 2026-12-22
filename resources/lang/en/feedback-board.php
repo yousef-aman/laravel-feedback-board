@@ -192,6 +192,7 @@ return [
         'late' => 'This report has changed since you opened it. This is how it stands now.',
         'badge_fixed' => 'Confirmed by the reporter',
         'badge_not_fixed' => 'Not fixed yet',
+        'move_refused' => 'The reporter reopened report #:id because the problem is not fixed yet. Your change was not saved.',
     ],
     'composer' => [
         'reply_label' => 'Your reply',

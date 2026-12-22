@@ -13,11 +13,14 @@
     <div @class(['fb-cover', 'fb-cover--empty' => $cover === null])>
         <div class="fb-cover__bar">
             <label class="fb-sr-only" for="{{ $uid }}-status">{{ __('feedback-board::feedback-board.board.status') }}</label>
-            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:change="changeStatus($event.target.value)">
+            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $refusedMoves }}" wire:change="changeStatus($event.target.value)">
                 @foreach ($statuses as $s)
                     <option value="{{ $s->value }}" @selected($item->status === $s)>{{ $s->label() }}</option>
                 @endforeach
             </select>
+            @if ($answer)
+                <span class="fb-cover__answer"><span class="fb-badge fb-badge--{{ $answer->color() }}">{{ $answer->label() }}</span></span>
+            @endif
             <button type="button" class="fb-round-btn" x-on:click="$dispatch('fb-overlay-close')">
                 <x-feedback-board::icon name="x-mark" />
                 <span class="fb-sr-only">{{ __('feedback-board::feedback-board.close') }}</span>
@@ -27,6 +30,7 @@
             <x-feedback-board::thumb :attachment="$cover" />
         @endif
     </div>
+    @error('status') <p class="fb-notice fb-notice--warning fb-cover__error" role="alert">{{ $message }}</p> @enderror
 
     <div class="fb-dialog__cols">
         <div class="fb-dialog__main">

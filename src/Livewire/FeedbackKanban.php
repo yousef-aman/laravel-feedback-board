@@ -11,13 +11,13 @@ use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\{On, Url};
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
-use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType, ReporterAnswer};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
-use YousefAman\FeedbackBoard\Support\{DeveloperReads, Person};
+use YousefAman\FeedbackBoard\Support\{DeveloperReads, Person, ReopenedByReporter};
 
 class FeedbackKanban extends Component
 {
@@ -84,12 +84,19 @@ class FeedbackKanban extends Component
     {
     }
 
-    public function moveTo(int $itemId, string $status, TransitionStatus $transition): void
+    /** @param  ?string  $shown  the column the card was dragged from; views published earlier do not send it */
+    public function moveTo(int $itemId, string $status, TransitionStatus $transition, ?string $shown = null): void
     {
         $item = FeedbackItem::findOrFail($itemId);
         $this->authorizeFeedback('transition', $item);
+        $this->resetErrorBag('move');
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
-        $transition->handle($item, $s, FeedbackBoard::user());
+
+        try {
+            $transition->handle($item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $shown));
+        } catch (ReopenedByReporter) {
+            $this->addError('move', __('feedback-board::feedback-board.answer.move_refused', ['id' => $item->id]));
+        }
     }
 
     public function render(): View
@@ -149,7 +156,7 @@ class FeedbackKanban extends Component
         ]);
     }
 
-    /** @return array{cover: ?FeedbackAttachment, reporter: ?string, assignee: ?string, news: ?array{new: bool, unread: int}} */
+    /** @return array{cover: ?FeedbackAttachment, reporter: ?string, assignee: ?string, news: ?array{new: bool, unread: int}, answer: ?ReporterAnswer} */
     private function card(FeedbackItem $item, Model $user, ?CarbonInterface $baseline): array
     {
         $cover = $item->coverAttachment;
@@ -160,6 +167,7 @@ class FeedbackKanban extends Component
             'reporter' => $item->reporterLabel(),
             'assignee' => $item->assignee_id !== null ? Person::name($item->assignee, $item->assignee_id) : null,
             'news' => $baseline !== null ? DeveloperReads::marker($item, $user, $baseline) : null,
+            'answer' => $item->reporterAnswer(),
         ];
     }
 

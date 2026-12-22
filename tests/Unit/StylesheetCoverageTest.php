@@ -1,6 +1,6 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
 use YousefAman\FeedbackBoard\Support\Ui;
 
 /** @return list<string> every .fb-* class name that has at least one rule */
@@ -40,6 +40,7 @@ it('styles every dynamic badge, dot and comment variant the enums can produce', 
     $colors = array_unique([
         ...array_map(fn ($s) => $s->color(), FeedbackStatus::cases()),
         ...array_map(fn ($p) => $p->color(), FeedbackPriority::cases()),
+        ...array_map(fn ($a) => $a->color(), ReporterAnswer::cases()),
     ]);
     $expected = [
         ...array_map(fn ($c) => 'fb-badge--'.$c, $colors),

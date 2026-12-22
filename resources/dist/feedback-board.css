@@ -2177,6 +2177,28 @@
     font-weight: 700;
 }
 
+.fb-cover__bar .fb-round-btn {
+    flex: none;
+}
+
+/* The badge colours are translucent in the dark theme, so the badge needs a surface over a cover image. */
+.fb-cover__answer {
+    display: inline-flex;
+    margin-inline-end: auto;
+    border-radius: 999px;
+    background: var(--_fb-surface);
+}
+
+.fb-cover__answer .fb-badge {
+    white-space: normal;
+}
+
+.fb-cover__error {
+    margin-block-start: 0.875rem;
+    margin-inline: 0.875rem;
+    flex: none;
+}
+
 .fb-dialog__cols {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);

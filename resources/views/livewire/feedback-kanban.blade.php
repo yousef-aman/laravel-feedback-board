@@ -19,6 +19,8 @@
         @endif
     </div>
 
+    @error('move') <p class="fb-notice fb-notice--warning" role="alert">{{ $message }}</p> @enderror
+
     <div class="fb-kanban__columns">
         @foreach ($columns as $status => $items)
             @php($columnStatus = \YousefAman\FeedbackBoard\Enums\FeedbackStatus::from($status))
@@ -26,7 +28,7 @@
                      x-data="{ over: 0 }"
                      x-on:dragenter="$event.dataTransfer.types.includes('id') && over++"
                      x-on:dragleave="$event.dataTransfer.types.includes('id') && (over = Math.max(0, over - 1))"
-                     x-on:drop.prevent="over = 0; $event.dataTransfer.getData('id') && $wire.moveTo($event.dataTransfer.getData('id'), '{{ $status }}')"
+                     x-on:drop.prevent="over = 0; $event.dataTransfer.getData('id') && $wire.moveTo($event.dataTransfer.getData('id'), '{{ $status }}', $event.dataTransfer.getData('shown') || null)"
                      x-bind:class="{ 'fb-col--over': over > 0 }">
                 <header class="fb-col__header">
                     <span class="fb-dot fb-dot--{{ $columnStatus->color() }}" aria-hidden="true"></span>
@@ -43,7 +45,7 @@
                              x-on:keydown.space.prevent="$wire.open({{ $item->id }})"
                              draggable="true"
                              x-data="{ dragging: false }"
-                             x-on:dragstart="dragging = true; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('id', '{{ $item->id }}')"
+                             x-on:dragstart="dragging = true; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('id', '{{ $item->id }}'); $event.dataTransfer.setData('shown', $el.closest('[data-status]').dataset.status)"
                              x-on:dragend="dragging = false"
                              x-bind:class="{ 'fb-card--dragging': dragging }">
                             @if ($card['news']['new'] ?? false)
@@ -62,6 +64,9 @@
                                         <span class="fb-badge fb-badge--{{ $item->priority->color() }} fb-card__prio">{{ $item->priority->label() }}</span>
                                     @endif
                                     <span class="fb-card__type"><x-feedback-board::icon :name="$item->type->icon()" />{{ $item->type->label() }}</span>
+                                    @if ($card['answer'])
+                                        <span class="fb-badge fb-badge--{{ $card['answer']->color() }} fb-card__prio">{{ $card['answer']->label() }}</span>
+                                    @endif
                                     @if ($item->has_prepared_reply ?? false)
                                         <span class="fb-badge fb-badge--info fb-card__prio">{{ __('feedback-board::feedback-board.outcomes.ready') }}</span>
                                     @endif

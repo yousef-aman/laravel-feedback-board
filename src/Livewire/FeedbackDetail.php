@@ -20,7 +20,7 @@ use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, Feedback
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
-use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Person, Time, Ui};
+use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Person, ReopenedByReporter, Time, Ui};
 
 class FeedbackDetail extends Component
 {
@@ -45,6 +45,14 @@ class FeedbackDetail extends Component
     /** When "Send to GitHub" was pressed here: the board waits for the issue, or a newer failure. */
     #[Locked]
     public ?string $githubQueuedAt = null;
+
+    /** The status this card last showed: a change made before the developer saw the reporter's answer is refused. */
+    #[Locked]
+    public ?string $shownStatus = null;
+
+    /** Keys the status list, so a refusal draws a new one with the report's real status. */
+    #[Locked]
+    public int $refusedMoves = 0;
 
     public function mount(FeedbackItem $item): void
     {
@@ -95,7 +103,14 @@ class FeedbackDetail extends Component
     {
         $this->guard();
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
-        $transition->handle($this->item, $s, FeedbackBoard::user());
+
+        try {
+            $transition->handle($this->item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $this->shownStatus));
+        } catch (ReopenedByReporter) {
+            $this->addError('status', __('feedback-board::feedback-board.answer.move_refused', ['id' => $this->item->id]));
+            $this->refusedMoves++;
+        }
+
         $this->changed();
     }
 
@@ -199,6 +214,7 @@ class FeedbackDetail extends Component
         $user = FeedbackBoard::user();
         FeedbackItemPolicy::isDeveloper($user) && DeveloperReads::markRead($this->item, $user);
 
+        $this->shownStatus = $this->item->status->value;
         $cover = $this->item->coverAttachment;
         $prepared = $this->currentPrepared(['preparedBy', 'approvedBy']);
         // The edit field hides the stored text and image, so an edit keeps the reply it began on.
@@ -214,6 +230,7 @@ class FeedbackDetail extends Component
             'gallery' => $this->item->attachments()->orderBy('id')->get(),
             'feed' => $this->feed(),
             'statuses' => FeedbackStatus::cases(),
+            'answer' => $this->item->reporterAnswer(),
             'priorities' => FeedbackPriority::cases(),
             'reporterName' => $this->item->reporterLabel(),
             'assigneeName' => $this->item->assignee_id !== null ? Person::name($this->item->assignee, $this->item->assignee_id) : null,
