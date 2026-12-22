@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
 ### Added
 
 - **Ending a report over MCP.** Set `FEEDBACK_BOARD_MCP_OUTCOMES` to `drafts` or `send` (default `off`) and a connected agent can prepare the reply that ends a report with the new `finish_report` tool. Each key has a level, `notes`, `drafts` or `send`, chosen when it is created and never above the setting. A draft reaches nobody until a developer sends it from the board. At `send`, you can approve the words in Claude Code's prompt in your terminal (Claude Code 2.1.353 or later); any other client gets drafts. New config keys: `mcp.outcomes`, `mcp.reply_max_chars`. `release_reply` sends an approved reply once its fix is live. The contract stays `v1`; `get_report` and `list_reports` gain `prepared_reply`.
@@ -20,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The last 30 days in numbers.** Above its columns, the board shows the median time to resolve, how many reports were resolved, how many of those their reporter confirmed, and how many times a reporter answered "Not yet". With the MCP server on and `FEEDBACK_BOARD_MCP_OUTCOMES` at `drafts` or `send`, it also shows how many were resolved by an agent's reply. The README defines each number under "Board numbers".
 - **`reporter_answer` over MCP.** `get_report` and `list_reports` show the reporter's answer, whatever `FEEDBACK_BOARD_MCP_OUTCOMES` is. When the report is resolved again, it is empty until the reporter answers again. The skill tells the agent what to read before it works on a report that is still not fixed. The field is described in `docs/mcp.md`.
 - **The event `FeedbackReopened`.** It is dispatched when a reporter answers "Not yet", after the answer is saved. `item` is the report, and `note` is the comment that holds the reporter's note, or `null` without one.
-- **65 languages.** The package now ships in every language Filament ships, under the same locale codes. English and Arabic are written by hand; the others are machine-translated and checked by translating them back, not by native speakers. The README lists them under "i18n / RTL Support" and says how to correct a text.
+- **65 languages.** The package now ships in every language Filament ships, under the same locale codes. English and Arabic are reviewed by the maintainer; the others are machine-translated and checked by translating them back, not by native speakers. The README lists them under "i18n / RTL Support" and says how to correct a text.
 
 ### Changed
 
@@ -134,7 +136,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.1...v1.0.2
