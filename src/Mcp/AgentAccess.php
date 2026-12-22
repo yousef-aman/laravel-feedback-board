@@ -6,9 +6,51 @@ namespace YousefAman\FeedbackBoard\Mcp;
 
 use Composer\InstalledVersions;
 use Illuminate\Support\Str;
+use YousefAman\FeedbackBoard\Enums\AgentLevel;
+use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey;
+use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 
 final class AgentAccess
 {
+    public const TERMINAL_APPROVAL = true;
+
+    public static function ceiling(): ?AgentLevel
+    {
+        if (! self::available()) {
+            return null;
+        }
+
+        return match (config('feedback-board.mcp.outcomes')) {
+            'drafts' => AgentLevel::Drafts,
+            'send' => self::TERMINAL_APPROVAL ? AgentLevel::Send : AgentLevel::Drafts,
+            default => null,
+        };
+    }
+
+    public static function outcomesOn(): bool
+    {
+        return self::ceiling() !== null;
+    }
+
+    public static function key(): ?FeedbackAgentKey
+    {
+        $key = request()->attributes->get(AuthenticateAgentKey::ATTRIBUTE);
+
+        return $key instanceof FeedbackAgentKey ? $key : null;
+    }
+
+    public static function level(?FeedbackAgentKey $key = null): AgentLevel
+    {
+        $key ??= self::key();
+        $ceiling = self::ceiling();
+
+        if ($key === null || $ceiling === null) {
+            return AgentLevel::Notes;
+        }
+
+        return AgentLevel::lower($key->agentLevel(), $ceiling);
+    }
+
     public static function available(): bool
     {
         return (bool) config('feedback-board.mcp.enabled', false)
@@ -28,7 +70,12 @@ final class AgentAccess
 
     public static function url(): string
     {
-        $url = route('feedback-board.mcp');
+        return self::secure(route('feedback-board.mcp'));
+    }
+
+    // Behind a TLS-terminating proxy without TrustProxies, route() yields http:// while APP_URL is https://.
+    public static function secure(string $url): string
+    {
         $app = parse_url((string) config('app.url'));
         $route = parse_url($url);
 

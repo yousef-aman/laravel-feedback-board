@@ -13,6 +13,19 @@
                         <label class="fb-label" for="agent-key-name">{{ $t('name') }}</label>
                         <input type="text" id="agent-key-name" class="fb-input" wire:model="name" maxlength="60" aria-required="true" dir="auto" autocomplete="off" />
                         @error('name') <span class="fb-error">{{ $message }}</span> @enderror
+                        @if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::outcomesOn())
+                            <fieldset class="fb-field">
+                                <legend class="fb-label">{{ $t('level') }}</legend>
+                                @foreach ($levels as $option)
+                                    <label class="fb-agents__level">
+                                        <input type="radio" wire:model="level" value="{{ $option->value }}" />
+                                        <span>{{ $option->label() }}</span>
+                                        <span class="fb-muted">{{ $t('level_'.$option->value.'_hint') }}</span>
+                                    </label>
+                                @endforeach
+                                @error('level') <span class="fb-error">{{ $message }}</span> @enderror
+                            </fieldset>
+                        @endif
                         <div><button type="submit" class="fb-btn fb-btn--sm">{{ $t('create') }}</button></div>
                     </form>
 
@@ -47,6 +60,9 @@
                                             {{ $t('used', ['time' => \YousefAman\FeedbackBoard\Support\Time::ago($key->last_used_at)]) }}
                                         @else
                                             {{ $t('never_used') }}
+                                        @endif
+                                        @if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::outcomesOn())
+                                            · {{ $key->agentLevel()->label() }}
                                         @endif
                                     </span>
                                     <button type="button" class="fb-btn fb-btn--sm" wire:click="revoke({{ $key->id }})" wire:confirm="{{ $t('revoke_confirm') }}">{{ $t('revoke') }}</button>

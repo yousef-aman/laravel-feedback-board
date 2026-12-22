@@ -12,6 +12,8 @@ enum ActivityAction: string
     case Assigned = 'assigned';
     case PriorityChanged = 'priority_changed';
     case TypeChanged = 'type_changed';
+    case ReporterConfirmed = 'reporter_confirmed';
+    case ReporterReopened = 'reporter_reopened';
 
     public function label(): string
     {

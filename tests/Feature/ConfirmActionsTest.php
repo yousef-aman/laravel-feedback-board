@@ -45,3 +45,13 @@ it('asks in the app’s language', function () {
         ->assertSeeHtml('wire:confirm="إنشاء issue على GitHub لهذا البلاغ؟ سيُرسل عنوانه ووصفه إلى GitHub."')
         ->assertSeeHtml('wire:confirm="إرسال هذا البلاغ للوكيل؟ سيقرأ عنوانه ووصفه، وقد يفتح طلب دمج (pull request)."');
 });
+
+it('asks before sending or discarding a prepared reply, in the app’s language', function () {
+    onCeiling('drafts');
+    app()->setLocale('ar');
+    prepare($item = openReport(), 'Fixed.');
+
+    Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackDetail::class, ['item' => $item])
+        ->assertSeeHtml('wire:click="sendPrepared" wire:confirm="إرسال هذا الرد لصاحب البلاغ وتحويل البلاغ إلى')
+        ->assertSeeHtml('wire:click="discardPrepared" wire:confirm="حذف هذا الرد الجاهز؟"');
+});

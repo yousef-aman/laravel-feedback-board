@@ -6,12 +6,12 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
 use YousefAman\FeedbackBoard\Tests\Mcp\Fixtures\Outsider;
 
-function mcpCall(#[\SensitiveParameter] string $header)
+function mcpCall(#[\SensitiveParameter] string $header, string $method = 'tools/list')
 {
-    $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => (object) []];
+    $body = ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) []];
     $headers = [
         'Accept' => 'application/json, text/event-stream',
-        'MCP-Method' => 'tools/list',
+        'MCP-Method' => $method,
     ];
 
     if ($header !== '') {
@@ -35,6 +35,17 @@ it("answers a developer's key", function () {
     expect($response->json('result.tools'))->toBeArray()
         ->and($key->fresh()->last_used_at)->not->toBeNull();
 });
+
+it('serves the skill and the prompt whatever the outcomes ceiling', function (?string $ceiling) {
+    config()->set('feedback-board.mcp.outcomes', $ceiling);
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop');
+
+    $skills = mcpCall('Bearer '.$plain, 'skills/list');
+    $prompts = mcpCall('Bearer '.$plain, 'prompts/list');
+
+    expect($skills->assertOk()->json('result.skills.*.frontmatter.name'))->toContain('feedback-board-reports')
+        ->and($prompts->assertOk()->json('result.prompts.*.name'))->toContain('work-reports');
+})->with(['off' => ['off'], 'drafts' => ['drafts']]);
 
 it('answers the same 401 to every bad key', function (Closure $setup) {
     $header = $setup->call($this);
@@ -144,4 +155,93 @@ it('checks the key before the protocol: a GET is 401 without a key and 405 with 
     ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop');
 
     $this->getJson(route('feedback-board.mcp'), ['Authorization' => 'Bearer '.$plain])->assertStatus(405);
+});
+
+it('marks finish_report as needing the person and lists only the old tools with the ceiling off', function () {
+    $owner = $this->developer();
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    ['plain' => $plain] = FeedbackAgentKey::issue($owner, 'laptop', \YousefAman\FeedbackBoard\Enums\AgentLevel::Drafts);
+
+    $tools = collect(mcpPost($plain)->assertOk()->json('result.tools'))->keyBy('name');
+
+    expect($tools->keys()->all())->toContain('finish_report')
+        ->and($tools['finish_report']['_meta']['anthropic/requiresUserInteraction'])->toBeTrue();
+    foreach (['list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request'] as $name) {
+        expect($tools[$name])->not->toHaveKey('_meta');
+    }
+
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    expect(collect(mcpPost($plain)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all())
+        ->toBe(['add_note', 'get_report', 'get_report_images', 'link_pull_request', 'list_reports']);
+});
+
+it('adds the outcome sentence to the server instructions only when the ceiling is on', function () {
+    $new = 'It can also prepare the reply that ends a report (finish_report); a person approves that reply before the reporter sees it. Use the outcomes declined and closed only when the developer asked for them.';
+    $instructions = fn () => app(\YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer::class, ['transport' => new \Laravel\Mcp\Server\Transport\FakeTransporter])->createContext()->instructions;
+
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    expect($instructions())->not->toContain('finish_report')->toContain("It cannot reply to users or change a report's status, priority or assignee");
+
+    config()->set('feedback-board.mcp.outcomes', 'drafts');
+    expect($instructions())->toContain($new)->toContain("It cannot change a report's type or assignee.")->not->toContain('It cannot reply to users');
+});
+
+function mcpToolsCall(string $plain, string $tool, array $arguments, ?array $clientInfo)
+{
+    $params = ['name' => $tool, 'arguments' => $arguments];
+
+    if ($clientInfo !== null) {
+        $params['_meta'] = ['io.modelcontextprotocol/clientInfo' => $clientInfo];
+    }
+
+    return test()->postJson(route('feedback-board.mcp'), ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => $params], [
+        'Accept' => 'application/json, text/event-stream',
+        'MCP-Method' => 'tools/call',
+        'Authorization' => 'Bearer '.$plain,
+    ]);
+}
+
+it('sends a reply from a real tools/call that names Claude Code', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+    $item = openReport();
+
+    $response = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], ['name' => 'claude-code', 'title' => 'Claude Code', 'version' => '2.1.353']);
+
+    expect($response->assertOk()->json('result.content.0.text'))->toBe("Reply sent to the reporter; report {$item->id} is resolved.")
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::Resolved);
+});
+
+it('saves a draft from a real tools/call without the client info', function (?array $info) {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+    $item = openReport();
+
+    $text = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], $info)->assertOk()->json('result.content.0.text');
+
+    expect($text)->toContain('Saved as a draft')
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::New);
+})->with([[null], [['name' => 'claude-code', 'version' => '2.1.352']], [['name' => 'other', 'version' => '9.0.0']]]);
+
+it('flags release_reply for user interaction in tools/list', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Send);
+
+    $tools = collect(mcpPost($plain)->assertOk()->json('result.tools'))->keyBy('name');
+
+    expect($tools['release_reply']['_meta']['anthropic/requiresUserInteraction'])->toBeTrue();
+});
+
+it('refuses a notes key that calls finish_report by name, and stores nothing', function () {
+    config()->set('feedback-board.mcp.outcomes', 'send');
+    ['plain' => $plain] = FeedbackAgentKey::issue($this->developer(), 'laptop', YousefAman\FeedbackBoard\Enums\AgentLevel::Notes);
+    $item = openReport();
+
+    $response = mcpToolsCall($plain, 'finish_report', ['id' => $item->id, 'reply' => 'Done.', 'live' => true], ['name' => 'claude-code', 'version' => '2.1.353']);
+
+    $response->assertStatus(400);
+    expect($response->json('result.content.0.text'))->toBeNull()
+        ->and($response->json('error.message'))->toBe('Tool [finish_report] not found.')
+        ->and(YousefAman\FeedbackBoard\Models\FeedbackPreparedReply::count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(YousefAman\FeedbackBoard\Enums\FeedbackStatus::New);
 });

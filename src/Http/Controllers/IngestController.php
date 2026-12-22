@@ -50,10 +50,14 @@ class IngestController
             return $this->externalRef($item, $data['ref']['key'], $data['ref']['value']);
         }
 
-        match ($data['action']) {
-            'comment' => $reply->handle($item, $data['body'] ?? '', null, AuthorRole::Ai),
-            'status' => $transition->handle($item, FeedbackStatus::from($data['status']), null),
-        };
+        try {
+            match ($data['action']) {
+                'comment' => $reply->handle($item, $data['body'] ?? '', null, AuthorRole::Ai),
+                'status' => $transition->handle($item, FeedbackStatus::from($data['status']), null),
+            };
+        } catch (LockTimeoutException) {
+            abort(503); // the report's prepared reply is being approved or sent; the sender re-signs and retries
+        }
 
         return response()->json(['ok' => true]);
     }

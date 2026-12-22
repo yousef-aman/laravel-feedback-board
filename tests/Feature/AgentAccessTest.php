@@ -20,3 +20,7 @@ it('explains what the server needs when it is off', function () {
         ->expectsOutputToContain('The MCP server needs laravel/mcp ^1.4 (composer require laravel/mcp) and FEEDBACK_BOARD_MCP=true.')
         ->assertExitCode(1);
 });
+
+it('registers no upload route while the server is off', function () {
+    expect(Route::has('feedback-board.mcp.fix-image'))->toBeFalse();
+});

@@ -1,6 +1,6 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
 use YousefAman\FeedbackBoard\Support\Ui;
 
 /** @return list<string> every .fb-* class name that has at least one rule */
@@ -19,7 +19,7 @@ it('styles every static fb- class used in the package views', function () {
         ...glob(__DIR__.'/../../ui/*/*.{ts,tsx}', GLOB_BRACE),
     ];
     // Element ids and the launcher's browser event share the prefix but are not classes.
-    $notClasses = ['fb-launcher-title', 'fb-drawer-title', 'fb-launcher-opened', 'fb-overlay-close', 'fb-launcher-panel', 'fb-open-report-form'];
+    $notClasses = ['fb-launcher-title', 'fb-drawer-title', 'fb-numbers-title', 'fb-launcher-opened', 'fb-overlay-close', 'fb-launcher-panel', 'fb-open-report-form'];
     $used = [];
 
     foreach ($views as $view) {
@@ -40,6 +40,7 @@ it('styles every dynamic badge, dot and comment variant the enums can produce', 
     $colors = array_unique([
         ...array_map(fn ($s) => $s->color(), FeedbackStatus::cases()),
         ...array_map(fn ($p) => $p->color(), FeedbackPriority::cases()),
+        ...array_map(fn ($a) => $a->color(), ReporterAnswer::cases()),
     ]);
     $expected = [
         ...array_map(fn ($c) => 'fb-badge--'.$c, $colors),

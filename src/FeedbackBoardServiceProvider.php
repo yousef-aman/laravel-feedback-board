@@ -8,6 +8,7 @@ use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use YousefAman\FeedbackBoard\Console\Commands\AgentKeyCommand;
+use YousefAman\FeedbackBoard\Console\Commands\ReleaseRepliesCommand;
 
 class FeedbackBoardServiceProvider extends PackageServiceProvider
 {
@@ -16,7 +17,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $package
             ->name('feedback-board')
             ->hasConfigFile()
-            ->hasCommand(AgentKeyCommand::class)
+            ->hasCommands([AgentKeyCommand::class, ReleaseRepliesCommand::class])
             ->hasMigrations([
                 'create_feedback_items_table',
                 'create_feedback_comments_table',
@@ -25,6 +26,9 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'update_feedback_items_add_reporter_columns',
                 'create_feedback_reads_table',
                 'create_feedback_agent_keys_table',
+                'update_feedback_agent_keys_add_level',
+                'create_feedback_prepared_replies_table',
+                'update_feedback_items_add_reporter_answer',
             ])
             ->hasTranslations()
             ->hasViews()
@@ -99,6 +103,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\SendFeedbackNotifications::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\DispatchToDestinations::class);
         \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\TriageNewFeedback::class);
+        \Illuminate\Support\Facades\Event::subscribe(\YousefAman\FeedbackBoard\Listeners\DiscardOutcomeReplyOnClose::class);
 
         // Registered always: CaptureErrors reads the config when an exception is reported.
         $this->callAfterResolving(\Illuminate\Contracts\Debug\ExceptionHandler::class, function ($handler): void {
@@ -144,6 +149,8 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
                 ->by('feedback-board-mcp:'.$request->attributes->get(\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateAgentKey::ATTRIBUTE)?->getKey()));
+
+            \Illuminate\Support\Facades\RateLimiter::for('feedback-board-fix-image', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('feedback-board-fix-image:'.$request->ip()));
 
             $this->loadRoutesFrom(__DIR__.'/../routes/mcp.php');
         }

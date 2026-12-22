@@ -22,6 +22,11 @@ abstract class AgentTool extends Tool
     final public function handle(Request $request): Response|ResponseFactory
     {
         try {
+            // laravel/mcp also hides such a tool from tools/call; this check does not rely on it.
+            if (method_exists($this, 'shouldRegister') && ! $this->shouldRegister()) {
+                return Response::error('This tool is not available for this key.');
+            }
+
             return $this->run($request);
         } catch (ValidationException $e) {
             return Response::error((string) collect($e->errors())->flatten()->first());

@@ -11,7 +11,11 @@ it('documents the MCP contract', function () {
         'Contract version: v1',
         'list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request',
         'status', 'type', 'priority', 'limit', 'page', 'id', 'thread_page', 'body', 'url',
-        '30,000', '8 MB',
+        '30,000', '8 MB', 'reporter_answer', '{answer, at, comment_id}',
+        'finish_report', 'release_reply', 'set_priority', 'attach_fix_image',
+        'reply', 'outcome', 'live', 'commit', 'replace', 'priority',
+        'FEEDBACK_BOARD_MCP_OUTCOMES', 'feedback-board:release-replies', 'work-reports',
+        'anthropic/requiresUserInteraction', '`notes`', '`drafts`', '`send`',
         ...ReportPresenter::USER_WRITTEN,
     ];
 
@@ -23,5 +27,5 @@ it('documents the MCP contract', function () {
 it('links the MCP docs from the README and names the switch', function () {
     $readme = file_get_contents(__DIR__.'/../../README.md');
 
-    expect($readme)->toContain('docs/mcp.md', 'FEEDBACK_BOARD_MCP');
+    expect($readme)->toContain('docs/mcp.md', 'FEEDBACK_BOARD_MCP', 'FEEDBACK_BOARD_MCP_OUTCOMES', 'feedback-board:release-replies');
 });

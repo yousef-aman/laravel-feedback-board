@@ -1,5 +1,6 @@
 <?php
 
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\FeedbackBoardServer;
 use YousefAman\FeedbackBoard\Mcp\Support\ReportPresenter;
 use YousefAman\FeedbackBoard\Mcp\Tools\GetReport;
@@ -39,4 +40,50 @@ it('answers the generic tool error for a description that is not valid UTF-8', f
     getReport(['id' => $item->id])
         ->assertHasErrors(['The tool failed; the error was reported to the app.'])
         ->assertDontSee(ReportPresenter::PREAMBLE);
+});
+
+it('shows the active prepared reply when outcomes are on', function () {
+    $this->keyFor($dev = $this->developer());
+    $item = openReport();
+    $reply = prepare($item, 'Fixed.', null, FeedbackStatus::Resolved, str_repeat('c', 40));
+
+    $text = (fn () => $this->response->toArray()['result']['content'][0]['text'])->call(getReport(['id' => $item->id])->assertOk());
+    $data = json_decode(substr($text, strlen(ReportPresenter::PREAMBLE) + 2), true);
+
+    expect($data['prepared_reply'])->toBe([
+        'outcome' => 'resolved',
+        'reply' => 'Fixed.',
+        'state' => 'draft',
+        'commit' => str_repeat('c', 40),
+        'has_image' => false,
+        'prepared_at' => $reply->created_at->toIso8601String(),
+    ])->and($text)->not->toContain('reporter@x.com')->not->toContain('Reporter');
+});
+
+it('leaves prepared_reply out with no active reply or with the ceiling off', function () {
+    $this->keyFor($this->developer());
+    $item = openReport();
+
+    expect(ReportPresenter::present($item))->not->toHaveKey('prepared_reply');
+
+    prepare($item, 'Fixed.');
+    expect(ReportPresenter::present($item->fresh()))->toHaveKey('prepared_reply');
+
+    config()->set('feedback-board.mcp.outcomes', 'off');
+    expect(ReportPresenter::present($item->fresh()))->not->toHaveKey('prepared_reply');
+});
+
+it('shows the reporter\'s answer with outcomes off, without their name or e-mail', function () {
+    $this->keyFor($this->developer(), 'drafts', 'off');
+    [$item, $reporter] = resolvedReport();
+    $reporter->update(['name' => 'Nora Person', 'email' => 'nora@example.com']);
+    $item->forceFill(['reporter_name' => 'Nora Person', 'reporter_email' => 'nora@example.com'])->save();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+
+    $text = (fn () => $this->response->toArray()['result']['content'][0]['text'])->call(getReport(['id' => $item->id])->assertOk());
+    $data = json_decode(substr($text, strlen(ReportPresenter::PREAMBLE) + 2), true);
+
+    expect($data['reporter_answer']['answer'])->toBe('not_fixed')
+        ->and($data['reporter_answer']['comment_id'])->toBe($item->comments()->sole()->id)
+        ->and($text)->not->toContain('Nora')->not->toContain('nora@example.com');
 });

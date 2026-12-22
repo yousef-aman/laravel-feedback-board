@@ -15,7 +15,7 @@ it('gives the skill the frontmatter Boost reads', function () {
     expect($frontmatter['name'])->toBe('feedback-board-reports')
         ->and($frontmatter['description'])->toBeString()->not->toBeEmpty();
 
-    foreach (['list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request', 'user_written'] as $word) {
+    foreach (['list_reports', 'get_report', 'get_report_images', 'add_note', 'link_pull_request', 'user_written', 'finish_report', 'release_reply', 'set_priority', 'attach_fix_image', 'live: true', 'replace: true'] as $word) {
         expect($parts[2])->toContain($word);
     }
 });
@@ -26,5 +26,5 @@ it('renders the guideline through Blade the way Boost does', function () {
 
     $rendered = str_replace(['___TICK___', '___X___'], ['`', '<x-'], Blade::render($source));
 
-    expect($rendered)->toContain('feedback-board:install', '<x-feedback-board::launcher />', 'resolveDevelopersUsing', 'feedback-board-reports');
+    expect($rendered)->toContain('feedback-board:install', '<x-feedback-board::launcher />', 'resolveDevelopersUsing', 'feedback-board-reports', 'FEEDBACK_BOARD_MCP_OUTCOMES', '`off`', '`drafts`', '`send`');
 });

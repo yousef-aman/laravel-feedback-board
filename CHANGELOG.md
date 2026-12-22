@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- **Ending a report over MCP.** Set `FEEDBACK_BOARD_MCP_OUTCOMES` to `drafts` or `send` (default `off`) and a connected agent can prepare the reply that ends a report with the new `finish_report` tool. Each key has a level, `notes`, `drafts` or `send`, chosen when it is created and never above the setting. A draft reaches nobody until a developer sends it from the board. At `send`, you can approve the words in Claude Code's prompt in your terminal (Claude Code 2.1.353 or later); any other client gets drafts. New config keys: `mcp.outcomes`, `mcp.reply_max_chars`. `release_reply` sends an approved reply once its fix is live. The contract stays `v1`; `get_report` and `list_reports` gain `prepared_reply`.
+- **A reply block on the card.** A prepared reply shows on the report's card with who wrote and approved it, and the buttons "Send now", "Approve, send when live", "Fix is live, send", "Edit" and "Discard". The board's card shows a "Reply ready" chip. The reporter gets one notification that carries the reply.
+- **An "after" screenshot on the reply.** `attach_fix_image` gives the agent a one-time upload command (valid for 10 minutes); the developer sees the image on the card before anything is sent.
+- **`set_priority`.** An agent with the level `drafts` or higher can set or clear a report's priority. Nothing is sent to the reporter.
+- **`feedback-board:release-replies`.** Sends the approved replies whose fix is live, for the end of a deploy script or the scheduler. It checks the pull request through GitHub when `destinations.github.token` is set, and the commit in the deployed code otherwise. Options: `--branch`, `--dry-run`, and report ids to send without the check.
+- **The skill and a prompt from the server.** The server serves the `feedback-board-reports` skill and a `work-reports` prompt that takes a report id. Claude Code 2.1.353 does not ask servers for skills yet, so install the skill with Boost or copy it as before.
+- **The reporter is asked whether the fix worked.** For 14 days after a report is resolved, as long as it is still Resolved, its window in "My reports" asks "Did this fix the problem?". Moving the report to Closed ends the question. "Yes, it's fixed" records the answer. "Not yet", with an optional note, moves the report to In review and sends your developers one `ReporterReopenedNotification` (payload `kind: reporter_reopened`). Only the reporter can answer. An answer belongs to one resolution: when the report is resolved again, the reporter is asked again.
+- **The reporter's answer on the board.** The report's card and its dialog show a badge, "Confirmed by the reporter" or "Not fixed yet". The dialog's activity shows who answered and when.
+- **The last 30 days in numbers.** Above its columns, the board shows the median time to resolve, how many reports were resolved, how many of those their reporter confirmed, and how many times a reporter answered "Not yet". With the MCP server on and `FEEDBACK_BOARD_MCP_OUTCOMES` at `drafts` or `send`, it also shows how many were resolved by an agent's reply. The README defines each number under "Board numbers".
+- **`reporter_answer` over MCP.** `get_report` and `list_reports` show the reporter's answer, whatever `FEEDBACK_BOARD_MCP_OUTCOMES` is. When the report is resolved again, it is empty until the reporter answers again. The skill tells the agent what to read before it works on a report that is still not fixed. The field is described in `docs/mcp.md`.
+- **The event `FeedbackReopened`.** It is dispatched when a reporter answers "Not yet", after the answer is saved. `item` is the report, and `note` is the comment that holds the reporter's note, or `null` without one.
+- **65 languages.** The package now ships in every language Filament ships, under the same locale codes. English and Arabic are reviewed by the maintainer; the others are machine-translated and checked by translating them back, not by native speakers. The README lists them under "i18n / RTL Support" and says how to correct a text.
+
+### Changed
+
+- **An app in one of the new languages shows the package in its own language after the upgrade.** Before, it showed your app's fallback language. Your own files under `lang/vendor/feedback-board` still win, text by text. In Persian, Hebrew, Urdu, Kurdish and Central Kurdish the package's screens and e-mails now run right to left.
+- **A status change decides from the stored report.** This matters if your own code calls `TransitionStatus`: it now writes the stored row back into the model you pass, so unsaved changes on that model are lost. Save them first.
+- **A status change does not overrule a "Not yet" the developer has not seen.** When the board or the card's dialog still shows a report as Resolved and its reporter has reopened it since, the change is not saved and a message says why.
+- **The resolved e-mail has one more line.** When the e-mail links to the report, it also says "If the problem is still there, open the report and tell us."
+
+### Upgrading
+
+- Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). Until you do, reporters are not asked whether a fix worked. What worked before keeps working while `FEEDBACK_BOARD_MCP_OUTCOMES` is `off`.
+- An agent can end no report until `FEEDBACK_BOARD_MCP_OUTCOMES` is set.
+- Once the migrations have run, reporters are also asked about the reports that were resolved in the 14 days before and are still Resolved.
+- If you published the package's views, your copies show no question, no numbers and no badges. To get them, delete your copies, or publish them again (`php artisan vendor:publish --tag=feedback-board-views --force`) and re-apply your changes. Until then, a published `feedback-detail` still refuses a status change that would overrule a "Not yet", but does not show why. A published `feedback-kanban` never refuses one, because it does not send the status the card showed.
+- `php artisan feedback-board:agent-key` has a new option, `--level`.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added
@@ -104,7 +136,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.1...v1.0.2

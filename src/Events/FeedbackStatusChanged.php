@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 
 class FeedbackStatusChanged
 {
@@ -19,5 +19,6 @@ class FeedbackStatusChanged
         public FeedbackStatus $from,
         public FeedbackStatus $to,
         public ?Model $actor,
+        public ?FeedbackComment $reply = null,
     ) {}
 }

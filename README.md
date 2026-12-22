@@ -51,7 +51,7 @@ Publish views (optional, for customisation):
 php artisan vendor:publish --tag=feedback-board-views
 ```
 
-Publish translation files (optional, for customisation):
+Publish translation files (optional, for customisation; see [i18n / RTL Support](#i18n--rtl-support)):
 
 ```bash
 php artisan vendor:publish --tag=feedback-board-translations
@@ -195,7 +195,7 @@ Then add `'database'` to `notifications.channels` in `config/feedback-board.php`
 
 Notifications are sent, and destination deliveries (webhook, Slack, GitHub) queued, only after the report, reply or status change is saved. If sending or queueing fails (for example, the mail server is down, or a Slack outage on the `sync` queue), the failure is reported to your exception handler and the user's action is still kept.
 
-**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. In the plain-text part of an e-mail, the escaping shows as a backslash before characters such as `[` or `*`. The new-report database notification's `feedback_title` key holds the raw report title.
+**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). When the reporter of a resolved report answers "Not yet" (see [Did this fix it?](#did-this-fix-it)), your developers get one notification, `Not fixed yet: {title}`, which carries the reporter's note when there is one. "Yes, it's fixed" notifies nobody. A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. In the plain-text part of an e-mail, the escaping shows as a backslash before characters such as `[` or `*`. The new-report database notification's `feedback_title` key holds the raw report title.
 
 **Links to the report.** Each e-mail has a "View report" button, with the link written out under it, and so does each Filament bell entry. The reporter's button opens "My reports" on the report; a developer's opens the board on the report. Database payloads also carry the link as `feedback_url`.
 
@@ -211,6 +211,25 @@ FeedbackBoard::linkReportsUsing(fn (FeedbackItem $item, string $audience, ?objec
     ? route('admin.feedback', ['report' => $item->id])
     : route('portal.reports', ['report' => $item->id]));
 ```
+
+#### Did this fix it?
+
+When a report is Resolved, its reporter is asked "Did this fix the problem?" in the report's window in "My reports". The question shows for 14 days after the report was resolved, as long as the report is still Resolved. Moving the report to Closed ends the question, so leave it in Resolved while you want an answer. There are two answers:
+
+- **"Yes, it's fixed"** records the answer. The report stays Resolved.
+- **"Not yet"** opens a form with one field, "What is still wrong? (optional)". Sending the form moves the report to In review and keeps its assignee. A note joins the conversation as the reporter's reply.
+
+Only the person who sent the report can answer. A developer can answer only for a report they sent themselves.
+
+An answer belongs to one resolution, and the reporter cannot change it. When the report is resolved again, the earlier answer is cleared and the reporter is asked again. An answer is also cleared when a developer reopens the report.
+
+Developers see the answer as a badge on the report's card and in its dialog: "Confirmed by the reporter" or "Not fixed yet". The dialog's activity shows who answered and when. If a developer's board still shows a report as Resolved after its reporter answered "Not yet", a status change made there is not saved, and a message says why.
+
+Your [destinations](#destinations-outbound) get a "Not yet" as an ordinary status change, and its note as an ordinary reply. A GitHub issue that `close_on_resolved` closed stays closed.
+
+To run your own code on a "Not yet", listen for the event `YousefAman\FeedbackBoard\Events\FeedbackReopened`, dispatched after the answer is saved. Its `item` is the report. Its `note` is the comment that holds the reporter's note, or `null` without one.
+
+After an upgrade, the question shows only once the `update_feedback_items_add_reporter_answer` migration has run. Package views that you published earlier show no question, no badges and no board numbers (see the upgrade notes in the changelog).
 
 ### 5. Link the pages
 
@@ -294,6 +313,18 @@ $panel->plugin(FeedbackBoardPlugin::make()->myReports(false));
 
 Only what happens after a developer's first board visit counts, so the first visit starts clean rather than lighting every old card. "New" applies to open reports only; a comment on a resolved report still rings the bell. The board's sidebar badge in the panel turns red with the number of cards that have something new and shows the open count when you hover it; it refreshes when the card dialog closes. The markers need the `create_feedback_reads_table` migration (see the upgrade notes in the changelog).
 
+**Board numbers.** Above its columns, the board shows the last 30 days in numbers, in a panel and on the standalone page. A *resolved report* here is one that was resolved in the last 30 days and is still Resolved or Closed. A reopened report is not one until it is resolved again, and a report counts once, by its latest resolution.
+
+| Number | What it is |
+|---|---|
+| Median time to resolve | The median time from sending a report to resolving it, over the resolved reports. With an even number of them it is the mean of the middle two; with none it is a dash |
+| Resolved | How many resolved reports there are |
+| by an agent | In brackets after "Resolved": resolved reports whose latest resolution came from a reply that an agent prepared and a person approved. It shows only while the MCP server is on and `FEEDBACK_BOARD_MCP_OUTCOMES` is `drafts` or `send` (see [Ending a report](#connect-your-coding-agent-mcp)) |
+| Confirmed | Resolved reports whose reporter answered "Yes, it's fixed" |
+| Not yet | How many times a reporter answered "Not yet" in the last 30 days, whatever happened to the report since. One report can count more than once |
+
+"Confirmed" and "Not yet" do not add up to "Resolved": not every reporter answers, and a "Not yet" takes its report out of "Resolved". The numbers ignore the type filter. On a panel with tenants they are the same for every tenant. Package views that you published before the numbers were added do not show them.
+
 **Colours.** Inside a panel the package follows the panel's primary colour, in light and dark mode, with readable text on it (white, or the colour's darkest shade for a light primary such as amber). Your own `--fb-accent` properties still win.
 
 **Tenant panels.** On a panel with `->tenant(...)`, the package's pages live under `/{panel}/{tenant}/…`, and reports are not scoped to a tenant: developers see every report whatever the tenant, while each reporter still sees only their own. Developer access is app-wide too, so a developer resolver that grants per-tenant admins lets them read the reports of every tenant. On a page of the panel that has no tenant (the profile page, tenant registration), the launcher links the standalone "My reports" page.
@@ -337,11 +368,21 @@ By default the package sees the user of the guard in use: inside a Filament pane
 
 ## i18n / RTL Support
 
-The package ships with English (`en`) and Arabic (`ar`) translations. The Arabic locale sets `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
+The package ships in 65 languages, the ones Filament ships, under the same locale codes. It follows your app's locale; there is nothing to publish or turn on.
 
-The package's e-mails follow the same direction: in Arabic their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
+Albanian (`sq`) · Amharic (`am`) · Arabic (`ar`) · Armenian (`hy`) · Azerbaijani (`az`) · Basque (`eu`) · Bengali (`bn`) · Bosnian (`bs`) · Bulgarian (`bg`) · Burmese (`my`) · Catalan (`ca`) · Chinese, Simplified (`zh_CN`) · Chinese, Traditional, Hong Kong (`zh_HK`) · Chinese, Traditional, Taiwan (`zh_TW`) · Croatian (`hr`) · Czech (`cs`) · Danish (`da`) · Dutch (`nl`) · English (`en`) · Estonian (`et`) · Filipino (`fil`) · Finnish (`fi`) · French (`fr`) · Georgian (`ka`) · German (`de`) · Greek (`el`) · Hebrew (`he`) · Hindi (`hi`) · Hungarian (`hu`) · Indonesian (`id`) · Italian (`it`) · Japanese (`ja`) · Khmer (`km`) · Korean (`ko`) · Kurdish (`ku`) · Kurdish, Central (`ckb`) · Latvian (`lv`) · Lithuanian (`lt`) · Macedonian (`mk`) · Malay (`ms`) · Mizo (`lus`) · Mongolian (`mn`) · Nepali (`ne`) · Norwegian Bokmål (`nb`) · Persian (`fa`) · Polish (`pl`) · Portuguese (`pt`) · Portuguese, Brazil (`pt_BR`) · Romanian (`ro`) · Russian (`ru`) · Serbian, Cyrillic (`sr_Cyrl`) · Serbian, Latin (`sr_Latn`) · Slovak (`sk`) · Slovenian (`sl`) · Spanish (`es`) · Swahili (`sw`) · Swedish (`sv`) · Tajik (`tg`) · Thai (`th`) · Turkish (`tr`) · Ukrainian (`uk`) · Urdu (`ur`) · Uzbek (`uz`) · Vietnamese (`vi`) · Welsh (`cy`)
 
-Supported locales: `en`, `ar`. Add more by publishing translations (`php artisan vendor:publish --tag=feedback-board-translations`) and creating your own locale directory under `lang/vendor/feedback-board/`, for example `lang/vendor/feedback-board/fr/feedback-board.php`. Do not create `resources/lang`: once that directory exists, Laravel loads all of your app's translations from it instead of `lang/`.
+English and Arabic are reviewed by the maintainer. The other languages are machine-translated and checked by translating them back, not by native speakers. If something reads wrong in yours, please open a pull request on `resources/lang/<code>/feedback-board.php`.
+
+**Changing a text.** Your own files under `lang/vendor/feedback-board/<locale>/feedback-board.php` win over the package's, text by text. The publish command (`php artisan vendor:publish --tag=feedback-board-translations`) copies every language: delete the ones you do not change, and keep in a file only the texts you do change, so the rest still follow the package's updates. A language that is not in the list works the same way: create its directory there. Do not create `resources/lang`: once that directory exists, Laravel loads all of your app's translations from it instead of `lang/`.
+
+**A text missing in a language** shows in your app's `fallback_locale`.
+
+**Times** such as "3 hours ago" come from [Carbon](https://carbon.nesbot.com), not from these files. Carbon has no Mizo, so `lus` shows English times, and it writes Kurdish (`ku`) and Uzbek (`uz`) times in another script than the texts: Kurdish in Latin letters, Uzbek in Cyrillic.
+
+**Direction.** Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`), Kurdish (`ku`) and Urdu (`ur`) set `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
+
+The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
 
 ## Styling & theming
 
@@ -377,7 +418,7 @@ The package never sets these properties itself (it only reads them with fallback
 
 Inside a Filament panel the package follows the panel's dark mode and primary colour on its own (see [Filament Integration](#filament-integration)); the properties above still override it.
 
-**Right-to-left.** Layout direction follows the locale's `dir` (`ar` is right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
+**Right-to-left.** Layout direction follows the locale's `dir` (`ar`, `ckb`, `fa`, `he`, `ku` and `ur` are right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
 
 **Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too.
 
@@ -483,9 +524,21 @@ The endpoint is `/{route_prefix}/mcp` (by default `/feedback-board/mcp`) and eve
 
 That limit is counted in the cache. On SQLite with the `database` cache store, which a new Laravel app uses, calls that arrive at the same moment can collide: one of them answers `500`, with `database is locked` in your log. Agents often send several calls at once. To avoid it, set `CACHE_STORE` to a store outside the database, such as `file` or `redis`, or move only the limiter with `'limiter' => 'file'` in `config/cache.php`.
 
-**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion and thread), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
+**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion, thread and the reporter's answer), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee, until you turn on outcomes (below). It never changes a report's type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
 
 **The skill.** A short skill tells the agent how to work a report. With [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` installs it with your other skills. Without Boost, copy `resources/boost/skills/feedback-board-reports/SKILL.md` from the package (`vendor/yousefaman/laravel-feedback-board/`) into `.claude/skills/feedback-board-reports/` in your app, or into the matching folder of your agent.
+
+**Ending a report.** Off until you set the ceiling in `.env`:
+
+```
+FEEDBACK_BOARD_MCP_OUTCOMES=drafts
+```
+
+With `drafts`, the agent can prepare the reply that ends a report, set a priority and attach an "after" screenshot. The reply waits on the report's card as a draft. A developer reads it and presses "Send now", or "Approve, send when live", and the reporter hears nothing before that. With `send`, a key can also send after you approve the words in Claude Code's own prompt in your terminal. Each key has its own level, `notes`, `drafts` or `send`, chosen when you create it (`--level` on `feedback-board:agent-key`) and never higher than the ceiling. Use `drafts` unless you approve the commands your agent runs; the limits of the terminal path are in [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md).
+
+An approved reply waits until its fix is live. Run `php artisan feedback-board:release-replies` at the end of a deploy script, or from the scheduler, to send the replies whose pull request is merged and deployed (with `destinations.github.token` set) or whose commit is in the deployed code. `--dry-run` shows what it would send, `--branch=` names the deployed branch, and report ids as arguments send those replies without the check. The agent's prompt `work-reports` comes from the server; the skill is installed as described above, with Boost or by copying it.
+
+**Upgrading.** Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). An agent can end no report until `FEEDBACK_BOARD_MCP_OUTCOMES` is set.
 
 The tools, their arguments, the limits and the user-written fields are in [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md).
 
@@ -517,6 +570,8 @@ Key configuration options in `config/feedback-board.php`:
 | `mcp.rate_limit` | int | Requests a minute per agent key (default: `60`); over it, the endpoint answers 429 |
 | `mcp.max_images` | int | Screenshots in one `get_report_images` result (default: `4`) |
 | `mcp.max_image_kb` | int | Largest screenshot sent, in kilobytes (default: `3072`); larger ones are listed, not sent |
+| `mcp.outcomes` | string | The most any agent key may do: `off`, `drafts` or `send` (`FEEDBACK_BOARD_MCP_OUTCOMES`, default: `off`) — see [Ending a report](#connect-your-coding-agent-mcp) |
+| `mcp.reply_max_chars` | int | Longest reply an agent can prepare, in characters (default: `2000`) |
 | `notifications.developers` | array\|callable | Developer e-mail addresses (`FEEDBACK_BOARD_DEVELOPER_EMAIL`, comma-separated; invalid entries are skipped); for models prefer `FeedbackBoard::notifyDevelopersUsing()` |
 | `notifications.channels` | array | Notification channels (default: `['mail']`; add `'database'` after `make:notifications-table` and `migrate`) |
 | `destinations.default` | string | Kept for contract parity; the `mail` driver is a no-op (default: `'mail'`) |
@@ -745,7 +800,7 @@ Reference implementations:
 
 Shipped in 1.0: destination drivers (signed webhook, Slack, GitHub Issues), in-app AI triage (Level A) and the AI runner contract (Level B/C).
 
-Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps.
+Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps. Shipped in 1.3: ending a report over MCP, the reporter's answer to a resolved report, and the board numbers.
 
 Planned: receiving signed reports from another system, and Filament Neo support once Neo reaches beta.
 

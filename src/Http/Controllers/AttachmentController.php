@@ -15,7 +15,7 @@ class AttachmentController
 {
     // Allow-listed images render inline (thumbnails, covers, the lightbox) under a policy that
     // allows no script and sandboxes the document; everything else, SVG included, downloads.
-    private const IMAGE_HEADERS = [
+    public const IMAGE_HEADERS = [
         'X-Content-Type-Options' => 'nosniff',
         'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
         'Cache-Control' => 'private, max-age=3600',

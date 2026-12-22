@@ -13,11 +13,16 @@
     <div @class(['fb-cover', 'fb-cover--empty' => $cover === null])>
         <div class="fb-cover__bar">
             <label class="fb-sr-only" for="{{ $uid }}-status">{{ __('feedback-board::feedback-board.board.status') }}</label>
-            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:change="changeStatus($event.target.value)">
+            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $statusListVersion }}" data-shown="{{ $item->status->value }}"
+                    @if ($moveRefused) x-init="$nextTick(() => document.activeElement === document.body && $el.focus())" @endif
+                    wire:change="changeStatus($event.target.value, $event.target.dataset.shown)">
                 @foreach ($statuses as $s)
                     <option value="{{ $s->value }}" @selected($item->status === $s)>{{ $s->label() }}</option>
                 @endforeach
             </select>
+            @if ($answer)
+                <span class="fb-cover__answer"><span class="fb-badge fb-badge--{{ $answer->color() }}">{{ $answer->label() }}</span></span>
+            @endif
             <button type="button" class="fb-round-btn" x-on:click="$dispatch('fb-overlay-close')">
                 <x-feedback-board::icon name="x-mark" />
                 <span class="fb-sr-only">{{ __('feedback-board::feedback-board.close') }}</span>
@@ -27,6 +32,9 @@
             <x-feedback-board::thumb :attachment="$cover" />
         @endif
     </div>
+    @if ($moveRefused)
+        <p class="fb-notice fb-notice--warning fb-cover__error" wire:key="refused-{{ $statusListVersion }}" role="alert">{{ __('feedback-board::feedback-board.answer.move_refused', ['id' => $item->id]) }}</p>
+    @endif
 
     <div class="fb-dialog__cols">
         <div class="fb-dialog__main">
@@ -305,6 +313,8 @@
                 @endif
             </form>
 
+            @include('feedback-board::partials.prepared-reply')
+
             <div class="fb-feed">
                 @forelse ($feed as $entry)
                     @if ($entry['kind'] === 'comment')
@@ -319,6 +329,9 @@
                                     <span @class(['fb-role', 'fb-role--team fb-tint' => $comment->author_role !== \YousefAman\FeedbackBoard\Enums\AuthorRole::Reporter])>{{ $comment->author_role->label() }}</span>
                                     @if ($comment->created_at)
                                         <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ $comment->created_at->diffForHumans() }}</time>
+                                    @endif
+                                    @if (($sent = $sentReplies->get($comment->id)) !== null)
+                                        <span class="fb-muted">{{ __('feedback-board::feedback-board.outcomes.written_by', ['name' => \YousefAman\FeedbackBoard\Support\Person::name($sent->preparedBy, $sent->prepared_by_id), 'key' => $sent->agent_key_name]) }}</span>
                                     @endif
                                     @if ($comment->is_internal)
                                         <span class="fb-lock-tag"><x-feedback-board::icon name="lock-closed" />{{ __('feedback-board::feedback-board.detail.internal_tag') }}</span>

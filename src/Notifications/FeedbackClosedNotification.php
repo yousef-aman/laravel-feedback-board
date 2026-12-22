@@ -8,8 +8,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
-use YousefAman\FeedbackBoard\Support\MailLayout;
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
 
 /** Tells the reporter that an open report was closed or declined, so ended without a resolution. */
 class FeedbackClosedNotification extends Notification
@@ -17,7 +17,7 @@ class FeedbackClosedNotification extends Notification
     use Queueable;
 
     /** @param  FeedbackStatus  $status  Closed or Declined */
-    public function __construct(public FeedbackItem $item, public FeedbackStatus $status) {}
+    public function __construct(public FeedbackItem $item, public FeedbackStatus $status, public ?FeedbackComment $reply = null) {}
 
     public function via(object $notifiable): array
     {
@@ -30,9 +30,11 @@ class FeedbackClosedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::message($this->item, 'reporter', $notifiable)
+        $mail = MailLayout::message($this->item, 'reporter', $notifiable)
             ->subject(__('feedback-board::feedback-board.mail.'.$this->kind().'_subject', ['title' => $this->item->title]))
             ->line(__('feedback-board::feedback-board.mail.'.$this->kind().'_line'));
+
+        return $this->reply === null ? $mail : $mail->line($this->replyLine($this->reply));
     }
 
     public function toArray(object $notifiable): array
@@ -41,9 +43,16 @@ class FeedbackClosedNotification extends Notification
             __('feedback-board::feedback-board.mail.'.$this->kind().'_subject', ['title' => e($this->item->title)]),
             $this->item,
             'reporter',
-            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()],
+            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),
             $notifiable,
         );
+    }
+
+    private function replyLine(FeedbackComment $reply): string
+    {
+        $body = trim((string) $reply->body);
+
+        return $body !== '' ? MailText::line($body) : __('feedback-board::feedback-board.mail.reply_images');
     }
 
     /** 'declined', or 'closed' for any other status. */

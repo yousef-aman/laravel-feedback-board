@@ -12,6 +12,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\{Description, Name};
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 
 #[Name('list_reports')]
@@ -47,8 +48,11 @@ final class ListReports extends AgentTool
         $page = (int) ($data['page'] ?? 1);
         $statuses = ($data['status'] ?? []) ?: array_column(FeedbackStatus::openCases(), 'value');
 
+        $outcomes = AgentAccess::outcomesOn();
+
         $items = FeedbackItem::query()
             ->withCount(['comments', 'attachments'])
+            ->when($outcomes, fn ($query) => $query->with('preparedReply'))
             ->whereIn('status', $statuses)
             ->when($data['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->when($data['priority'] ?? null, fn ($query, $priority) => $query->where('priority', $priority))
@@ -84,7 +88,8 @@ final class ListReports extends AgentTool
                 'comments' => $item->comments_count,
                 'attachments' => $item->attachments_count,
                 'has_context' => $item->context() !== null,
-            ])->all(),
+                'reporter_answer' => $item->reporterAnswer()?->value,
+            ] + ($outcomes ? ['prepared_reply' => $item->preparedReply?->state->value] : []))->all(),
             'page' => $page,
             'has_more' => $hasMore,
         ]);

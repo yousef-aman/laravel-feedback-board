@@ -33,6 +33,8 @@
             </ol>
         @endif
 
+        @include('feedback-board::partials.reporter-answer')
+
         <div class="fb-meta">
             <span><x-feedback-board::icon name="clock" />{{ __('feedback-board::feedback-board.item.sent_at', ['time' => $item->created_at?->diffForHumans()]) }}</span>
             @if (is_string($item->meta['url'] ?? null) && trim($item->meta['url']) !== '')

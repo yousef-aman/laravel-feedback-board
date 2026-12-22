@@ -3,7 +3,8 @@
 use Illuminate\Support\Facades\Notification;
 use YousefAman\FeedbackBoard\Actions\{CreateFeedbackItem, ReplyToFeedback, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, FeedbackType};
-use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Notifications\{FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -83,4 +84,40 @@ it('tells the reporter which report got the reply, in Arabic', function () {
 
     expect($mail->subject)->toBe('رد جديد على ملاحظتك: زر الحفظ لا يعمل')
         ->and($mail->introLines[0])->toBe('وصل رد جديد على البلاغ رقم '.$item->id.'.');
+});
+
+it('ends the resolved e-mail by asking the reporter to tell us when the problem is still there', function (string $locale, string $resolved, string $ask) {
+    app()->setLocale($locale);
+    $client = TestUser::create(['name' => 'C', 'email' => 'c@x.com']);
+    $item = FeedbackItem::factory()->for($client, 'reporter')->create();
+    $reply = FeedbackComment::factory()->for($item, 'item')->create(['body' => 'Fixed now']);
+
+    expect((new FeedbackResolvedNotification($item, $reply))->toMail($client)->introLines)->toBe([$resolved, "\u{2068}Fixed now\u{2069}", $ask])
+        ->and((new FeedbackResolvedNotification($item))->toMail($client)->introLines)->toBe([$resolved, $ask]);
+})->with([
+    'English' => ['en', 'Your report was resolved.', 'If the problem is still there, open the report and tell us.'],
+    'Arabic' => ['ar', 'تم حل ملاحظتك.', 'إذا كانت المشكلة ما زالت موجودة، فافتح البلاغ وأخبرنا.'],
+]);
+
+it('does not send the reporter to a report the resolved e-mail cannot link to', function () {
+    FeedbackBoard::linkReportsUsing(fn () => null);
+    $client = TestUser::create(['name' => 'C', 'email' => 'c@x.com']);
+    $item = FeedbackItem::factory()->for($client, 'reporter')->create();
+    $reply = FeedbackComment::factory()->for($item, 'item')->create(['body' => 'Fixed now']);
+
+    $mail = (new FeedbackResolvedNotification($item, $reply))->toMail($client);
+
+    expect($mail->actionUrl)->toBeNull()
+        ->and($mail->introLines)->toBe(['Your report was resolved.', "\u{2068}Fixed now\u{2069}"]);
+});
+
+it('keeps the question out of the resolved bell entry', function () {
+    $client = TestUser::create(['name' => 'C', 'email' => 'c@x.com']);
+    $item = FeedbackItem::factory()->for($client, 'reporter')->create(['title' => 'Checkout button broken']);
+    $reply = FeedbackComment::factory()->for($item, 'item')->create(['body' => 'Fixed now']);
+
+    $data = (new FeedbackResolvedNotification($item, $reply))->toArray($client);
+
+    expect($data)->toMatchArray(['feedback_item_id' => $item->id, 'kind' => 'resolved', 'feedback_comment_id' => $reply->id, 'reply' => 'Fixed now'])
+        ->and(json_encode($data))->not->toContain('still there');
 });

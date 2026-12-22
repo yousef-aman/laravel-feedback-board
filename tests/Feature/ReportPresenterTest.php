@@ -1,6 +1,9 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\AuthorRole;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
+use YousefAman\FeedbackBoard\Actions\TransitionStatus;
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\Support\ReportPresenter;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -147,4 +150,72 @@ it('returns an empty thread for a report without comments and past the last page
 
 it('lists the Inertia component as user-written', function () {
     expect(ReportPresenter::USER_WRITTEN)->toContain('context.page.inertia.component');
+});
+
+it('shows a yes after the links, without a comment id even after an earlier not yet', function () {
+    $this->freezeSecond();
+    [$item, $reporter] = resolvedReport();
+    $item->forceFill(['external_refs' => ['pr_url' => 'https://git.test/pr/1']])->save();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+    app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::Resolved, null);
+    reporterAnswers($item, ReporterAnswer::Fixed, $reporter);
+
+    $data = ReportPresenter::present($item->fresh());
+    $keys = array_keys($data);
+
+    expect($data['reporter_answer'])->toBe(['answer' => 'fixed', 'at' => now()->toIso8601String()])
+        ->and($keys[array_search('links', $keys, true) + 1])->toBe('reporter_answer');
+});
+
+it('points at the note of a not yet', function () {
+    $this->freezeSecond();
+    [$item, $reporter] = resolvedReport();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+
+    $data = ReportPresenter::present($item->fresh());
+    $note = $item->comments()->sole();
+
+    expect($data['reporter_answer'])->toBe(['answer' => 'not_fixed', 'at' => now()->toIso8601String(), 'comment_id' => $note->id])
+        ->and($data['comments'][0]['id'])->toBe($note->id)
+        ->and($data['comments'][0]['body'])->toBe('Still broken');
+});
+
+it('has no comment id for a not yet without a note', function () {
+    [$item, $reporter] = resolvedReport();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter);
+
+    expect(array_keys(ReportPresenter::present($item->fresh())['reporter_answer']))->toBe(['answer', 'at']);
+});
+
+it('takes the comment id from the latest not yet only', function (?string $latest) {
+    // Both rounds share one second, so only the id orders them.
+    $this->freezeSecond();
+    [$item, $reporter] = resolvedReport();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'First round');
+    app(TransitionStatus::class)->handle($item->fresh(), FeedbackStatus::Resolved, null);
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, $latest);
+
+    $answer = ReportPresenter::present($item->fresh())['reporter_answer'];
+
+    expect($answer['comment_id'] ?? null)->toBe($latest === null ? null : $item->comments()->where('body', $latest)->sole()->id)
+        ->and(array_key_exists('comment_id', $answer))->toBe($latest !== null);
+})->with(['with a note' => 'Second round', 'without a note' => null]);
+
+it('leaves reporter_answer out without an answer', function () {
+    [$item] = resolvedReport();
+
+    expect(ReportPresenter::present($item))->not->toHaveKey('reporter_answer');
+});
+
+it('leaves reporter_answer out before the migration has run, in strict mode too', function () {
+    [$item, $reporter] = resolvedReport();
+    reporterAnswers($item, ReporterAnswer::NotFixed, $reporter, 'Still broken');
+    Schema::table('feedback_items', fn ($t) => $t->dropColumn(['reporter_answer', 'reporter_answered_at']));
+    Model::preventAccessingMissingAttributes();
+
+    try {
+        expect(ReportPresenter::present($item->fresh()))->not->toHaveKey('reporter_answer');
+    } finally {
+        Model::preventAccessingMissingAttributes(false);
+    }
 });

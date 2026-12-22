@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus};
-use YousefAman\FeedbackBoard\Events\{FeedbackItemCreated, FeedbackReplied, FeedbackStatusChanged};
-use YousefAman\FeedbackBoard\Notifications\{FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterRepliedNotification};
+use YousefAman\FeedbackBoard\Events\{FeedbackItemCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
+use YousefAman\FeedbackBoard\Notifications\{FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification, NewFeedbackNotification, ReporterReopenedNotification, ReporterRepliedNotification};
 use YousefAman\FeedbackBoard\Support\DeveloperRecipients;
 
 class SendFeedbackNotifications
@@ -34,10 +34,18 @@ class SendFeedbackNotifications
 
         // developer reply -> notify reporter; reporter reply -> notify developers, naming the report
         if ($comment->author_role === AuthorRole::Reporter) {
+            if (! $event->notifyDevelopers) {
+                return;
+            }
+
             $this->sendAfterCommit(function () use ($comment) {
                 $this->notifyEach($this->recipients->resolve(), new ReporterRepliedNotification($comment));
             });
 
+            return;
+        }
+
+        if (! $event->notifyReporter) {
             return;
         }
 
@@ -51,9 +59,9 @@ class SendFeedbackNotifications
     public function onStatusChanged(FeedbackStatusChanged $event): void
     {
         $notification = match (true) {
-            $event->to === FeedbackStatus::Resolved => new FeedbackResolvedNotification($event->item),
+            $event->to === FeedbackStatus::Resolved => new FeedbackResolvedNotification($event->item, $event->reply),
             in_array($event->to, [FeedbackStatus::Closed, FeedbackStatus::Declined], true) && $event->from->isOpen()
-                => new FeedbackClosedNotification($event->item, $event->to),
+                => new FeedbackClosedNotification($event->item, $event->to, $event->reply),
             default => null,
         };
 
@@ -62,12 +70,20 @@ class SendFeedbackNotifications
         }
     }
 
+    public function onReopened(FeedbackReopened $event): void
+    {
+        $this->sendAfterCommit(function () use ($event) {
+            $this->notifyEach($this->recipients->resolve(), new ReporterReopenedNotification($event->item, $event->note));
+        });
+    }
+
     public function subscribe(Dispatcher $events): array
     {
         return [
             FeedbackItemCreated::class => 'onCreated',
             FeedbackReplied::class => 'onReplied',
             FeedbackStatusChanged::class => 'onStatusChanged',
+            FeedbackReopened::class => 'onReopened',
         ];
     }
 

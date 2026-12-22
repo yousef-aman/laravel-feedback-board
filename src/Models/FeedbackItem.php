@@ -10,12 +10,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{HasMany, HasOne, MorphTo};
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackItemFactory;
-use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
 use YousefAman\FeedbackBoard\Support\Images;
 
 class FeedbackItem extends Model
 {
     use HasFactory;
+
+    /** How long after its resolution a report asks its reporter whether the problem is fixed. */
+    public const ANSWER_DAYS = 14;
 
     protected $fillable = [
         'project', 'reporter_type', 'reporter_id', 'reporter_name', 'reporter_email',
@@ -31,12 +34,16 @@ class FeedbackItem extends Model
         'resolved_at' => 'datetime',
         'reporter_read_at' => 'datetime',
         'reporter_activity_at' => 'datetime',
+        'reporter_answer' => ReporterAnswer::class,
+        'reporter_answered_at' => 'datetime',
     ];
 
     public function reporter(): MorphTo { return $this->morphTo(); }
     public function assignee(): MorphTo { return $this->morphTo(); }
     public function comments(): HasMany { return $this->hasMany(FeedbackComment::class); }
     public function attachments(): HasMany { return $this->hasMany(FeedbackAttachment::class); }
+    public function preparedReplies(): HasMany { return $this->hasMany(FeedbackPreparedReply::class); }
+    public function preparedReply(): HasOne { return $this->hasOne(FeedbackPreparedReply::class)->active()->latestOfMany(); }
     public function activities(): HasMany { return $this->hasMany(FeedbackActivity::class)->latest('created_at'); }
 
     public function context(): ?array
@@ -89,6 +96,37 @@ class FeedbackItem extends Model
         return $user instanceof Model
             && $this->reporter_type === $user->getMorphClass()
             && (string) $this->reporter_id === (string) $user->getKey();
+    }
+
+    /** Inside a transaction: locks this report's row and returns it as stored now. */
+    public function lockStored(): static
+    {
+        $row = $this->newQueryWithoutScopes()->whereKey($this->getKey());
+
+        // The write comes first: SQLite waits for another writer only when the transaction has not read yet.
+        $row->toBase()->update(['status' => $row->raw($row->getGrammar()->wrap('status'))]);
+
+        return $row->lockForUpdate()->firstOrFail();
+    }
+
+    /** Null when the reporter has not answered, and when the app has not run the migration. */
+    public function reporterAnswer(): ?ReporterAnswer
+    {
+        return $this->storesAnswers() ? $this->reporter_answer : null;
+    }
+
+    public function asksReporter(mixed $user): bool
+    {
+        return $this->storesAnswers()
+            && $this->reporter_answer === null
+            && $this->status === FeedbackStatus::Resolved
+            && $this->resolved_at?->gt(now()->subDays(self::ANSWER_DAYS)) === true
+            && $this->isReportedBy($user);
+    }
+
+    private function storesAnswers(): bool
+    {
+        return array_key_exists('reporter_answer', $this->getAttributes());
     }
 
     /** Records that the reporter has seen the replies so far. Leaves updated_at alone. */

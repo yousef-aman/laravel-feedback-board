@@ -7,17 +7,22 @@ namespace YousefAman\FeedbackBoard\Livewire;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use YousefAman\FeedbackBoard\Enums\AgentLevel;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
+use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackPreparedReply};
 
 class AgentKeys extends Component
 {
     public bool $showing = false;
 
     public string $name = '';
+
+    public string $level = 'notes';
 
     // Not public: it must stay out of the Livewire snapshot, so only the create() response carries it.
     private ?string $plain = null;
@@ -32,15 +37,19 @@ class AgentKeys extends Component
     {
         $this->showing = false;
         $this->name = '';
+        $this->level = 'notes';
     }
 
     public function create(): void
     {
         $owner = $this->owner();
-        $this->validate(['name' => 'required|string|max:60']);
+        $this->validate([
+            'name' => 'required|string|max:60',
+            'level' => ['required', Rule::in(array_map(fn (AgentLevel $l) => $l->value, $this->levels()))],
+        ]);
 
         try {
-            ['plain' => $plain] = FeedbackAgentKey::issue($owner, $this->name);
+            ['plain' => $plain] = FeedbackAgentKey::issue($owner, $this->name, AgentLevel::from($this->level));
         } catch (\LengthException) {
             throw ValidationException::withMessages(['name' => __('feedback-board::feedback-board.agents.limit')]);
         } catch (LockTimeoutException) {
@@ -49,11 +58,15 @@ class AgentKeys extends Component
 
         $this->plain = $plain;
         $this->name = '';
+        $this->level = 'notes';
     }
 
     public function revoke(int $id): void
     {
-        FeedbackAgentKey::ownedBy($this->owner())->whereKey($id)->delete();
+        $owned = FeedbackAgentKey::ownedBy($this->owner())->whereKey($id);
+        if ($owned->delete() > 0 && Schema::hasTable('feedback_prepared_replies')) {
+            FeedbackPreparedReply::returnKeyApprovalsToDraft($id);
+        }
     }
 
     public function render(): View
@@ -76,9 +89,21 @@ class AgentKeys extends Component
             'allowed' => $allowed,
             'keys' => $allowed && $this->showing ? FeedbackAgentKey::ownedBy($user)->get() : collect(),
             'plain' => $this->plain,
+            'levels' => $this->levels(),
             'command' => $command,
             'json' => $json,
         ]);
+    }
+
+    /** @return list<AgentLevel> */
+    private function levels(): array
+    {
+        $ceiling = AgentAccess::ceiling();
+
+        return array_values(array_filter(
+            AgentLevel::cases(),
+            fn (AgentLevel $l) => $ceiling === null ? $l === AgentLevel::Notes : $ceiling->atLeast($l),
+        ));
     }
 
     private function owner(): Model
