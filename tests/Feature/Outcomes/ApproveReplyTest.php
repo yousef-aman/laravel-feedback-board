@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Notification;
-use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, EditOutcomeReply};
+use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, EditOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Support\OutcomeReplyProblem;
@@ -50,6 +50,21 @@ it('discards the reply when its report was closed while the ceiling was off', fu
     expect(fn () => approve($reply))->toThrow(fn (OutcomeReplyProblem $e) => $e->reason === 'not_open')
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
 });
+
+it('leaves a report as it is when a developer ends it right after the approval', function (FeedbackStatus $to) {
+    Notification::fake();
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $closer = outcomeDeveloper('closer@x.com');
+    beforeNextTransaction(fn () => app(TransitionStatus::class)->handle($item->fresh(), $to, $closer));
+
+    approve($reply);
+
+    expect($item->fresh()->status)->toBe($to)
+        ->and($item->fresh()->resolved_at === null)->toBe($to !== FeedbackStatus::Resolved)
+        ->and($item->activities()->sole()->actor_id)->toBe($closer->id)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+    Notification::assertCount(1);
+})->with([FeedbackStatus::Resolved, FeedbackStatus::Closed, FeedbackStatus::Declined]);
 
 it('refuses a reply that changed since its fingerprint was taken, and changes nothing', function () {
     $reply = prepare($item = openReport(), 'Fixed.');

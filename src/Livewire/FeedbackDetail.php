@@ -110,6 +110,7 @@ class FeedbackDetail extends Component
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
         $seen = FeedbackStatus::tryFrom((string) $shown) ?? FeedbackStatus::tryFrom((string) $this->shownStatus);
         $this->moveRefused = false;
+        $this->resetErrorBag('prepared');
 
         try {
             $transition->handle($this->item, $s, FeedbackBoard::user(), shown: $seen);
@@ -117,6 +118,9 @@ class FeedbackDetail extends Component
         } catch (ReopenedByReporter) {
             $this->moveRefused = true;
             $this->shownStatus = $seen?->value; // no longer the report's status, so render() draws a new list
+        } catch (LockTimeoutException) {
+            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.busy'));
+            $this->shownStatus = $s->value; // the list shows the choice, so render() draws a new list
         }
 
         $this->changed();

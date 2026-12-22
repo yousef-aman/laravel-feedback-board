@@ -427,6 +427,81 @@ it('keeps the edit open when saving finds the reply busy', function () {
     expect($reply->fresh()->body)->toBe('Fixed.');
 });
 
+it('asks to try again when a card is moved to an ending column while its reply is held', function () {
+    Notification::fake();
+    onCeiling('drafts');
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $board = Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class);
+    $lock = holdReplyLock($item);
+
+    try {
+        $board->call('moveTo', $item->id, 'resolved', 'new')->assertOk()
+            ->assertSeeHtml('role="alert">Try again in a moment.</p>')
+            ->assertViewHas('columns', fn ($columns) => $columns['new']->contains($item) && $columns['resolved']->isEmpty());
+    } finally {
+        $lock->release();
+    }
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::New)
+        ->and($item->activities()->count())->toBe(0)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
+    Notification::assertNothingSent();
+
+    $board->call('moveTo', $item->id, 'resolved', 'new')->assertHasNoErrors()->assertDontSee('Try again in a moment.');
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::Resolved)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('asks to try again when the status is changed in the card while its reply is held, and puts the list back', function () {
+    Notification::fake();
+    onCeiling('drafts');
+    $reply = prepare($item = openReport(), 'Fixed.');
+    $busy = 'Another change to this reply is in progress. Try again in a moment.';
+    $component = card($item)->assertSeeHtml('wire:key="status-0" data-shown="new"');
+    $lock = holdReplyLock($item);
+
+    try {
+        $component->call('changeStatus', 'resolved', 'new')->assertOk()->assertSee($busy)
+            ->assertSeeHtml('wire:key="status-1" data-shown="new"')
+            ->assertSeeHtml('<option value="new" selected>')->assertDontSeeHtml('<option value="resolved" selected>')
+            // The second pick of the same option must draw a new list again.
+            ->call('changeStatus', 'resolved', 'new')->assertSee($busy)->assertSeeHtml('wire:key="status-2" data-shown="new"');
+    } finally {
+        $lock->release();
+    }
+
+    expect($component->get('item')->status)->toBe(FeedbackStatus::New)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::New)
+        ->and($item->activities()->count())->toBe(0)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Draft);
+    Notification::assertNothingSent();
+
+    $component->call('changeStatus', 'resolved', 'new')->assertHasNoErrors()->assertDontSee($busy)
+        ->assertSeeHtml('<option value="resolved" selected>');
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::Resolved)
+        ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('drops the busy message when a later status change of the same request goes through', function () {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Fixed.');
+    $component = card($item);
+    $lock = holdReplyLock($item);
+    $pick = fn (string $status) => ['method' => 'changeStatus', 'params' => [$status, 'new'], 'path' => ''];
+
+    try {
+        $component->update(calls: [$pick('resolved'), $pick('in_review')])->assertOk()
+            ->assertDontSee('Another change to this reply is in progress.')
+            ->assertSeeHtml('<option value="in_review" selected>');
+    } finally {
+        $lock->release();
+    }
+
+    expect($item->fresh()->status)->toBe(FeedbackStatus::InReview);
+});
+
 it('still sends a terminal approval from the card after the ceiling is lowered to drafts', function () {
     onCeiling('send');
     $reply = approve(prepare($item = openReport(), 'Fixed.'), outcomeDeveloper('approver@x.com'), 'terminal');

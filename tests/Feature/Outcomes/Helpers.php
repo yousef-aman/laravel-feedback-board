@@ -2,7 +2,7 @@
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Route, Storage};
+use Illuminate\Support\Facades\{DB, Route, Storage};
 use YousefAman\FeedbackBoard\Actions\{ApproveOutcomeReply, PrepareOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\{AgentLevel, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -72,4 +72,13 @@ function replyWithImage(): FeedbackPreparedReply
     PendingFixImage::store($reply, UploadedFile::fake()->image('after.png'));
 
     return $reply->fresh();
+}
+
+// Runs once, right before the next transaction opens: by then its own writes are committed.
+function beforeNextTransaction(Closure $do): void
+{
+    DB::connection()->beforeStartingTransaction(function () use (&$do): void {
+        [$now, $do] = [$do, null];
+        $now !== null && $now();
+    });
 }

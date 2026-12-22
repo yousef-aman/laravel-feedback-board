@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Livewire;
 
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -95,6 +96,8 @@ class FeedbackKanban extends Component
             $transition->handle($item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $shown));
         } catch (ReopenedByReporter) {
             $this->addError('move', __('feedback-board::feedback-board.answer.move_refused', ['id' => $item->id]));
+        } catch (LockTimeoutException) {
+            $this->addError('move', __('feedback-board::feedback-board.agents.busy'));
         }
     }
 

@@ -50,7 +50,13 @@ class SendOutcomeReply
                 throw OutcomeReplyProblem::approverGone();
             }
 
-            $comment = DB::transaction(function () use ($fresh, $item, $via, $approver, $person): FeedbackComment {
+            $comment = DB::transaction(function () use ($fresh, $item, $via, $approver, $person): ?FeedbackComment {
+                // Somebody may have ended the report since the check above.
+                $item->setRawAttributes($item->lockStored()->getAttributes(), true);
+                if (! $item->status->isOpen()) {
+                    return null;
+                }
+
                 $columns = ['state' => PreparedReplyState::Sent, 'sent_via' => $via, 'sent_at' => now()];
                 if ($approver !== null) {
                     $columns += [
@@ -67,11 +73,18 @@ class SendOutcomeReply
                 $fresh->forceFill(['feedback_comment_id' => $comment->id])->save();
                 $this->transition->handle($item, $fresh->outcome, $person, $comment);
                 if ($fresh->outcome === FeedbackStatus::Resolved) {
-                    $fresh->forceFill(['sent_at' => $item->resolved_at])->save();
+                    $fresh->forceFill(['sent_at' => $item->resolved_at ?? $fresh->sent_at])->save();
                 }
 
                 return $comment;
             });
+
+            if ($comment === null) {
+                // Ending the report may have discarded the reply already.
+                $this->discard->discard($fresh->refresh());
+
+                throw OutcomeReplyProblem::notOpen($item);
+            }
 
             $reply->setRawAttributes($fresh->getAttributes(), true);
 

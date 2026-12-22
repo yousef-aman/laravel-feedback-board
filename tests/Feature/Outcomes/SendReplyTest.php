@@ -1,10 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\{Event, Notification, Storage};
+use Illuminate\Support\Facades\{Cache, Event, Notification, Storage};
 use YousefAman\FeedbackBoard\Actions\{EditOutcomeReply, ReplyToFeedback, SendOutcomeReply, TransitionStatus};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Events\{FeedbackReplied, FeedbackStatusChanged};
-use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
+use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Notifications\{FeedbackClosedNotification, FeedbackRepliedNotification, FeedbackResolvedNotification};
 use YousefAman\FeedbackBoard\Support\OutcomeReplyProblem;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -156,6 +156,66 @@ it('discards the reply when the report is no longer open', function () {
 
     expect(fn () => sendReply($reply))->toThrow(fn (OutcomeReplyProblem $e) => $e->reason === 'not_open')
         ->and($reply->fresh()->state)->toBe(PreparedReplyState::Discarded);
+});
+
+it('sends nothing when a developer ends the report between the check and the send', function (FeedbackStatus $to, string $mail) {
+    Notification::fake();
+    $reply = approve(replyWithImage());
+    [$item, $path] = [$reply->item, $reply->image_path];
+    $closer = outcomeDeveloper('closer@x.com');
+    beforeNextTransaction(function () use ($item, $to, $closer) {
+        // The developer's move took the reply's lock before the send did, and commits only now.
+        Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:prepared:'.$item->id)->forceRelease();
+        app(TransitionStatus::class)->handle($item->fresh(), $to, $closer);
+    });
+
+    expect(fn () => sendReply($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_open')
+        ->and($e->getMessage())->toContain('is '.$to->value));
+
+    $fresh = $reply->fresh();
+    expect($fresh->state)->toBe(PreparedReplyState::Discarded)
+        ->and($fresh->sent_at)->toBeNull()
+        ->and($fresh->image_path)->toBeNull()
+        ->and(Storage::disk('local')->exists($path))->toBeFalse()
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe($to)
+        ->and($item->activities()->latest('id')->first()->actor_id)->toBe($closer->id);
+    Notification::assertSentToTimes($item->reporter, $mail, 1);
+    Notification::assertCount(1);
+})->with([
+    'resolved' => [FeedbackStatus::Resolved, FeedbackResolvedNotification::class],
+    'closed' => [FeedbackStatus::Closed, FeedbackClosedNotification::class],
+]);
+
+it('discards the reply when the app itself closes the report between the check and the send', function () {
+    Notification::fake();
+    $reply = approve(replyWithImage());
+    [$item, $path] = [$reply->item, $reply->image_path];
+    beforeNextTransaction(fn () => FeedbackItem::whereKey($item->id)->update(['status' => FeedbackStatus::Closed]));
+
+    expect(fn () => sendReply($reply))->toThrow(fn (OutcomeReplyProblem $e) => expect($e->reason)->toBe('not_open'));
+
+    $fresh = $reply->fresh();
+    expect($fresh->state)->toBe(PreparedReplyState::Discarded)
+        ->and($fresh->sent_at)->toBeNull()
+        ->and($fresh->image_path)->toBeNull()
+        ->and(Storage::disk('local')->exists($path))->toBeFalse()
+        ->and($item->comments()->count())->toBe(0)
+        ->and($item->fresh()->status)->toBe(FeedbackStatus::Closed);
+    Notification::assertNothingSent();
+});
+
+it('stamps a resolving reply when a listener of the app resolved the report first', function () {
+    Notification::fake();
+    $reply = approve(prepare(openReport(), 'Fixed.'));
+    Event::listen(FeedbackReplied::class, function ($e) { FeedbackItem::whereKey($e->comment->feedback_item_id)->update(['status' => FeedbackStatus::Resolved]); });
+
+    $comment = sendReply($reply);
+
+    $fresh = $reply->fresh();
+    expect($fresh->state)->toBe(PreparedReplyState::Sent)
+        ->and($fresh->sent_at)->not->toBeNull()
+        ->and($fresh->feedback_comment_id)->toBe($comment->id);
 });
 
 it('still sends when the reporter was deleted', function () {

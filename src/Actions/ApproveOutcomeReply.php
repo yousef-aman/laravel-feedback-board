@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
@@ -44,8 +45,14 @@ class ApproveOutcomeReply
         });
 
         // After the lock: destination deliveries run after commit and must not wait on it.
-        if ($reply->outcome === FeedbackStatus::Resolved && in_array($item->status, [FeedbackStatus::New, FeedbackStatus::InReview], true)) {
-            $this->transition->handle($item, FeedbackStatus::InProgress, $approver);
+        $waiting = [FeedbackStatus::New, FeedbackStatus::InReview];
+        if ($reply->outcome === FeedbackStatus::Resolved && in_array($item->status, $waiting, true)) {
+            DB::transaction(function () use ($item, $approver, $waiting): void {
+                // Somebody may have ended the report since the approval.
+                if (in_array($item->lockStored()->status, $waiting, true)) {
+                    $this->transition->handle($item, FeedbackStatus::InProgress, $approver);
+                }
+            });
         }
 
         return $reply;
