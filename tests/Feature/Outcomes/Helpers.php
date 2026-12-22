@@ -12,6 +12,11 @@ use YousefAman\FeedbackBoard\Tests\TestUser;
 
 function onCeiling(string $value): void
 {
+    // Without laravel/mcp the package keeps agents' replies off, whatever the setting says.
+    if ($value !== 'off' && ! class_exists(\Laravel\Mcp\Server::class)) {
+        test()->markTestSkipped('laravel/mcp is not installed.');
+    }
+
     config()->set('feedback-board.mcp.enabled', true);
     config()->set('feedback-board.mcp.outcomes', $value);
     FeedbackBoard::resolveDevelopersUsing(fn ($user) => $user->email !== 'reporter@x.com');
