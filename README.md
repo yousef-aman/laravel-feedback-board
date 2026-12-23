@@ -12,7 +12,7 @@
 
 A self-hosted, embeddable feedback widget for Laravel applications. Clients submit bug reports and feature requests inside their own session — your data stays on your infrastructure, processed by your own runner.
 
-![Demo: a user reports a bug with a pasted screenshot; on the board, AI suggests its priority and your own AI agent sends back a fix and a pull request; the developer opens a GitHub issue, replies and drags the card to Resolved; the user gets an e-mail and reads the reply in My reports; then the same board in Arabic and dark mode](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
+![Demo: a customer reports a bug with a screenshot; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; then the same board in other languages, right to left included](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
 
 ## Positioning
 
@@ -499,9 +499,9 @@ The shape of the stored context, key by key, is in [`docs/report-context.md`](ht
 
 Each developer can connect their own coding agent to the board, so it can read a report with its code context and screenshots, write an internal note and link a pull request. The package ships no AI agent and never runs one: you bring your own, with a personal key. Off until you turn it on.
 
-A one-minute demo: a user reports a bug from the React button, then Claude Code reads the report, fixes the code, leaves a note and links a pull request.
+A one-minute demo: a customer reports a bug, then Claude Code reads the report, fixes the code, links a pull request and writes the reply. The developer approves the reply in the terminal, and the customer confirms the fix. It runs with `FEEDBACK_BOARD_MCP_OUTCOMES=send` and a key at that level; the default is `off`.
 
-https://github.com/user-attachments/assets/5383964b-e801-4528-a365-ef2c24f24e13
+https://github.com/user-attachments/assets/6d1c62d8-35e7-40fe-94b0-bdbc112e68ad
 
 1. Install the MCP package as a normal dependency, not `--dev` (a dev-only install is missing after `composer install --no-dev`):
 
