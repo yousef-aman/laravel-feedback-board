@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # Actions only: a library ships no lockfile, and its composer.json constraints are wide on purpose.
+  # No composer entry: a library ships no composer.lock, and its composer.json constraints are wide on purpose.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -12,3 +12,17 @@ updates:
       actions:
         patterns:
           - '*'
+  # The UI's test tools. A major version gets its own pull request, so one that breaks does not hold back the rest.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
