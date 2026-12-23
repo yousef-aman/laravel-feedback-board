@@ -35,8 +35,11 @@ jobs:
       # laravel/mcp 1.x needs a newer Laravel than the 12.0 floor, so that lane runs without it.
       - if: matrix.stability == 'prefer-lowest'
         run: composer remove --dev laravel/mcp --no-update --no-interaction
+      # Filament, a dev dependency, still requires openspout 4, which has no fixed version. Remove once Filament allows 5.
       - if: matrix.stability == 'prefer-stable'
-        run: composer update --prefer-stable --prefer-dist --no-interaction
+        run: |
+          composer config --json policy.advisories.ignore-id '["PKSA-fzw3-cjhk-3239"]'
+          composer update --prefer-stable --prefer-dist --no-interaction
       # Composer >= 2.9 skips versions with known advisories by default, which would hide the declared floors.
       - if: matrix.stability == 'prefer-lowest'
         run: composer update --prefer-lowest --prefer-dist --no-interaction
