@@ -115,6 +115,10 @@ pub struct McpSettings {
     /// The most that any key may do. Each key's own level can only be lower.
     #[env("FEEDBACK_BOARD_MCP_OUTCOMES", default = McpOutcomes::Off)]
     pub outcomes: McpOutcomes,
+
+    /// The most characters in an answer that an agent prepares.
+    #[section(default = 2000)]
+    pub reply_max_chars: usize,
 }
 
 /// When the screens are dark.

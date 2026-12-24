@@ -24,6 +24,22 @@ pub trait Directory: Send + Sync {
     fn people(&self, ids: Vec<String>) -> Answer<'_, HashMap<String, Person>>;
 }
 
+// Someone whom a row names, as the application knows them now.
+pub async fn find(kind: &str, id: &str) -> laravel::Result<Option<CurrentUser>> {
+    if kind != laravel::config().section::<Settings>().user_type {
+        return Ok(None);
+    }
+
+    let directory = laravel::resolve::<dyn Directory>().await?;
+    let mut people = directory.people(vec![id.to_owned()]).await?;
+
+    Ok(people.remove(id).map(|person| CurrentUser {
+        kind: kind.to_owned(),
+        id: id.to_owned(),
+        person,
+    }))
+}
+
 pub struct Users<U>(PhantomData<fn() -> U>);
 
 impl<U> Copy for Users<U> {}

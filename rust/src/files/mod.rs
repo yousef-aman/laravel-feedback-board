@@ -168,6 +168,22 @@ pub async fn add(
     .await?
 }
 
+// A disk can't undo a delete, so it waits until the change is saved.
+pub async fn delete_after_commit(disk: String, path: String) -> laravel::Result<()> {
+    db::after_commit(async move || {
+        if let Err(error) = delete(&disk, &path).await {
+            laravel::report(error);
+        }
+
+        Ok(())
+    })
+    .await
+}
+
+async fn delete(disk: &str, path: &str) -> laravel::Result<()> {
+    storage::disk(disk)?.delete(path).await
+}
+
 // The extension stays, because it tells whether the file is a picture.
 fn shortened(name: &str) -> String {
     let length = name.chars().count();
