@@ -26,7 +26,7 @@ impl Upload {
         let settings = config.section::<Settings>();
         let name = file.client_name();
 
-        let Some(mime) = kind::allowed_type(&file, &settings.extensions()).await? else {
+        let Some(mime) = kind::allowed_type(&file, &settings.allowed_extensions()).await? else {
             invalid!(file => words.fill("form.file_type_not_allowed", &[("name", name)]));
         };
         if file.size() > settings.max_bytes() {

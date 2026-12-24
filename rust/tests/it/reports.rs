@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::support::{REPORTS, User, configure, create, create_with, report};
 
 fn with_two_reports_a_minute() -> Application {
-    create_with(|settings| settings.rate_limit = 2)
+    create_with(|settings| settings.reports_per_minute = 2)
 }
 
 fn without_context() -> Application {

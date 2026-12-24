@@ -34,7 +34,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route.get("/config", config::show);
                 route
                     .post("/reports", reports::store)
-                    .middleware(limit("reports", settings.rate_limit));
+                    .middleware(limit("reports", settings.reports_per_minute));
                 route
                     .post("/reports/{feedback_item}/attachments", attachments::store)
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));

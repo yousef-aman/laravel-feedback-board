@@ -68,7 +68,7 @@ impl Documents<'_> {
             "attachments": {
                 "max_files": settings.max_files(),
                 "max_kb": settings.max_kb,
-                "extensions": settings.extensions(),
+                "extensions": settings.allowed_extensions(),
             },
             "types": self.types(),
             "strings": self.form_texts(),
@@ -95,7 +95,7 @@ impl Documents<'_> {
     fn form_texts(&self) -> BTreeMap<&'static str, String> {
         let words = &self.words;
         let settings = self.settings();
-        let extensions = settings.extensions().join(", ").to_uppercase();
+        let extensions = settings.allowed_extensions().join(", ").to_uppercase();
         let megabytes = settings.max_megabytes();
         let max_files = settings.max_files().to_string();
         let hint = [

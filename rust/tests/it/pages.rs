@@ -197,7 +197,7 @@ async fn a_reply_carries_the_images_that_a_report_accepts() -> laravel::Result<(
         (&["pdf"], json!(null)),
     ] {
         let app = create_with(move |settings| {
-            settings.allowed_mimes = allowed.iter().map(ToString::to_string).collect();
+            settings.extensions = allowed.iter().map(ToString::to_string).collect();
         });
 
         let page = page_of_a_developer(&app, REPORTS).await?;

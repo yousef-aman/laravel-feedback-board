@@ -44,9 +44,9 @@ pub struct Settings {
     #[section(default = 10)]
     pub max_files: usize,
 
-    /// The kinds of files that a report accepts, by extension.
+    /// The extensions of the files that a report accepts.
     #[section(default = ["jpg", "jpeg", "png", "gif", "webp", "pdf", "txt", "log"].map(str::to_owned).to_vec())]
-    pub allowed_mimes: Vec<String>,
+    pub extensions: Vec<String>,
 
     /// Whether to remove the location and the camera's details from JPEG, PNG, and WebP files.
     #[section(default = true)]
@@ -54,7 +54,7 @@ pub struct Settings {
 
     /// The reports that one user may send a minute.
     #[section(default = 10)]
-    pub rate_limit: u32,
+    pub reports_per_minute: u32,
 
     /// Whether a report keeps the page it was sent from and the application's version.
     #[env("FEEDBACK_BOARD_CONTEXT", default = true)]
@@ -75,15 +75,15 @@ impl Settings {
         self.max_files.max(1)
     }
 
-    pub(crate) fn extensions(&self) -> Vec<String> {
-        self.allowed_mimes
+    pub(crate) fn allowed_extensions(&self) -> Vec<String> {
+        self.extensions
             .iter()
             .map(|extension| extension.trim().to_lowercase())
             .collect()
     }
 
     pub(crate) fn image_extensions(&self) -> Vec<&'static str> {
-        let allowed = self.extensions();
+        let allowed = self.allowed_extensions();
 
         IMAGES
             .into_iter()
