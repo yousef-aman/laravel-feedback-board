@@ -7,6 +7,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table
                 .foreign_id("feedback_item_id")
                 .nullable()
+                .index()
                 .constrained()
                 .cascade_on_delete();
             table.string("reader_type");

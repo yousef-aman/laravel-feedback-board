@@ -28,5 +28,6 @@ mod screens;
 mod settings;
 mod signed_query;
 mod slow_uploads;
+mod tables;
 mod theme;
 mod without_agents;
