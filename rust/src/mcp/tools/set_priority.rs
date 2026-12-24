@@ -47,3 +47,36 @@ pub async fn run(arguments: &Arguments, agent: &Agent) -> laravel::Result<CallTo
         None => format!("Report {id} priority cleared."),
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::Application;
+
+    use super::*;
+    use crate::mcp::testing::{Client, with_send};
+    use crate::models::{AgentLevel, FeedbackActivity, FeedbackItem};
+
+    #[laravel::test(app = with_send)]
+    async fn a_new_priority_is_written_once_for_the_owner_of_the_key(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Drafts).await?;
+        let report = FeedbackItem::factory().create().await?;
+
+        for _ in 0..2 {
+            client
+                .says(NAME, json!({ "id": report.id, "priority": "high" }))
+                .await;
+        }
+
+        assert_eq!(
+            report.fresh().await?.unwrap().priority,
+            Some(Priority::High)
+        );
+        let changes = FeedbackActivity::all().await?;
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].actor_type, Some(client.owner.kind.clone()));
+        assert_eq!(changes[0].actor_id, Some(client.owner.id.clone()));
+        Ok(())
+    }
+}

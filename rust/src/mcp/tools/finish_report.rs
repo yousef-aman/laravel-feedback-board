@@ -192,3 +192,89 @@ fn is_for_the_board(error: &laravel::Error) -> bool {
         Some(Problem::ApproverGone | Problem::Changed | Problem::HasImage)
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::Application;
+
+    use super::*;
+    use crate::mcp::testing::{Client, with_send};
+    use crate::models::{
+        AgentLevel, AuthorRole, FeedbackComment, FeedbackPreparedReply, PreparedReplyState,
+    };
+
+    #[laravel::test(app = with_send)]
+    async fn a_client_that_asks_its_person_sends_for_the_owner_of_the_key(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Send).await?;
+        let report = FeedbackItem::factory().create().await?;
+        let ending = json!({ "id": report.id, "reply": "Fixed.", "live": true });
+
+        client.trusted(NAME, ending).await;
+
+        assert_eq!(report.fresh().await?.unwrap().status, Status::Resolved);
+        let comment = FeedbackComment::query().first_or_fail().await?;
+        assert_eq!(comment.author_id, Some(client.owner.id.clone()));
+        assert_eq!(comment.author_role, AuthorRole::Developer);
+        assert!(!comment.is_internal);
+        let reply = FeedbackPreparedReply::query().first_or_fail().await?;
+        assert_eq!(reply.state, PreparedReplyState::Sent);
+        assert_eq!(reply.agent_key_id, Some(client.key.id));
+        assert_eq!(reply.prepared_by_id, client.owner.id);
+        assert_eq!(reply.approved_by_id, Some(client.owner.id.clone()));
+        assert_eq!(reply.approved_via, Some(Via::Terminal));
+        assert_eq!(reply.sent_via, Some(Via::Terminal));
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn nothing_is_sent_without_the_level_and_the_client(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let sends = Client::new(&app, AgentLevel::Send).await?;
+        let drafts = Client::new(&app, AgentLevel::Drafts).await?;
+
+        for (client, is_trusted) in [(&sends, false), (&drafts, true), (&drafts, false)] {
+            let report = FeedbackItem::factory().create().await?;
+            let ending = json!({ "id": report.id, "reply": "Fixed.", "live": true });
+            match is_trusted {
+                true => client.trusted(NAME, ending).await,
+                false => client.says(NAME, ending).await,
+            };
+
+            let reply = FeedbackPreparedReply::waiting_on(&report).await?.unwrap();
+            assert_eq!(reply.state, PreparedReplyState::Draft);
+            assert_eq!(report.fresh().await?.unwrap().status, Status::New);
+        }
+        assert_eq!(FeedbackComment::query().count().await?, 0);
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn an_unsafe_address_prepares_nothing(app: Application) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Send).await?;
+        let report = FeedbackItem::factory().create().await?;
+
+        client
+            .trusted(
+                NAME,
+                json!({ "id": report.id, "reply": "Fixed.", "pr_url": "javascript:alert(1)" }),
+            )
+            .await;
+
+        assert_eq!(FeedbackPreparedReply::query().count().await?, 0);
+        assert_eq!(report.fresh().await?.unwrap().external_refs, None);
+        Ok(())
+    }
+
+    #[test]
+    fn a_reply_that_changed_meanwhile_waits_on_the_board() {
+        for problem in [Problem::ApproverGone, Problem::Changed, Problem::HasImage] {
+            assert!(is_for_the_board(&problem.into()));
+        }
+        for problem in [Problem::NotOpen, Problem::ApprovedExists] {
+            assert!(!is_for_the_board(&problem.into()));
+        }
+    }
+}

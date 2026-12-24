@@ -5,7 +5,7 @@ mod feed;
 mod numbers;
 mod prepared_reply;
 #[cfg(test)]
-mod queries;
+pub mod queries;
 mod report;
 
 pub use board::board;

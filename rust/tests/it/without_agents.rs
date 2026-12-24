@@ -64,3 +64,18 @@ async fn the_command_says_what_is_missing(app: Application) -> laravel::Result<(
     app.assert_database_count("feedback_agent_keys", 0).await;
     Ok(())
 }
+
+#[laravel::test(app = without_agents)]
+async fn there_is_no_server(app: Application) -> laravel::Result<()> {
+    let message = json!({ "jsonrpc": "2.0", "id": 1, "method": "ping" });
+
+    app.post("/feedback-board/mcp")
+        .token("fbk_1")
+        .json(message)
+        .await
+        .assert_not_found();
+    app.post("/feedback-board/mcp/fix-image/1?token=a")
+        .await
+        .assert_not_found();
+    Ok(())
+}

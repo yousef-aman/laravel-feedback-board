@@ -197,3 +197,69 @@ fn document(row: &Row, with_replies: bool) -> Value {
 
     report
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::Ordering;
+
+    use laravel::Application;
+    use laravel::model::create;
+
+    use super::*;
+    use crate::documents::developer::queries::count_queries;
+    use crate::factories::reporter;
+    use crate::mcp::testing::{Client, with_send};
+    use crate::models::{AgentLevel, FeedbackAttachment, FeedbackComment};
+
+    #[laravel::test(app = with_send)]
+    async fn the_list_has_every_project_and_names_no_reporter(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Notes).await?;
+        let lena = reporter().await?;
+        for project in ["default", "shop"] {
+            create!(FeedbackItem::factory() {
+                project,
+                reporter_type: Some(&lena.kind),
+                reporter_id: Some(&lena.id),
+            })
+            .await?;
+        }
+
+        let result = client.call(NAME, json!({})).await;
+
+        let reports = result["structuredContent"]["reports"].as_array().unwrap();
+        assert_eq!(reports.len(), 2);
+        let text = result.to_string();
+        assert!(!text.contains(&lena.person.name));
+        assert!(!text.contains(lena.person.email.as_deref().unwrap()));
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn a_longer_list_takes_no_more_queries(app: Application) -> laravel::Result<()> {
+        app.freeze_time();
+        let client = Client::new(&app, AgentLevel::Notes).await?;
+        client.call(NAME, json!({})).await;
+        let queries = count_queries("");
+        let mut counts = Vec::new();
+
+        for _ in 0..2 {
+            for _ in 0..3 {
+                let report = FeedbackItem::factory().create().await?;
+                FeedbackComment::factory().on(&report).create().await?;
+                FeedbackAttachment::factory().on(&report).create().await?;
+                FeedbackPreparedReply::factory()
+                    .on(&report)
+                    .create()
+                    .await?;
+            }
+            let before = queries.load(Ordering::Relaxed);
+            client.call(NAME, json!({})).await;
+            counts.push(queries.load(Ordering::Relaxed) - before);
+        }
+
+        assert_eq!(counts[0], counts[1]);
+        Ok(())
+    }
+}

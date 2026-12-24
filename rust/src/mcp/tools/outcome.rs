@@ -58,3 +58,46 @@ async fn status_now(report: &FeedbackItem) -> laravel::Result<Status> {
         .await?
         .map_or(report.status, |report| report.status))
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::Application;
+    use laravel::cache;
+    use laravel::testing::prelude::*;
+
+    use crate::mcp::testing::{Client, with_send};
+    use crate::models::{AgentLevel, FeedbackItem, FeedbackPreparedReply, Via};
+
+    #[laravel::test(app = with_send)]
+    async fn an_agent_waits_while_somebody_acts_on_the_reply(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Send).await?;
+        let report = FeedbackItem::factory().create().await?;
+        let reply = FeedbackPreparedReply::factory()
+            .on(&report)
+            .approved_by(&client.owner, Via::Board)
+            .create()
+            .await?;
+        let name = format!("feedback-board:prepared:{}", report.id);
+        let somebody = cache::lock(&name, 1.minute())?;
+        assert!(somebody.acquire().await?);
+        let id = json!({ "id": report.id });
+        let ending = json!({ "id": report.id, "reply": "Fixed.", "replace": true });
+
+        let (finish, release, attach) = tokio::join!(
+            client.trusted("finish_report", ending),
+            client.trusted("release_reply", id.clone()),
+            client.trusted("attach_fix_image", id),
+        );
+
+        for said in [finish, release, attach] {
+            assert_eq!(said, super::busy(report.id).to_string());
+        }
+        assert_eq!(
+            reply.fresh().await?.unwrap().fingerprint(),
+            reply.fingerprint()
+        );
+        Ok(())
+    }
+}

@@ -11,6 +11,8 @@ mod protocol;
 mod reply_text;
 mod server;
 mod skill;
+#[cfg(test)]
+mod testing;
 mod tools;
 
 use laravel::http::Method;

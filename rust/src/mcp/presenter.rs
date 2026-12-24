@@ -289,3 +289,163 @@ fn text(value: Option<&Value>) -> Option<&str> {
         .and_then(Value::as_str)
         .filter(|text| !text.is_empty())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::Ordering;
+
+    use laravel::model::create;
+
+    use super::*;
+    use crate::documents::developer::queries::count_queries;
+    use crate::factories::{developer, reporter};
+    use crate::support::create;
+
+    async fn says(report: &FeedbackItem, length: usize) -> laravel::Result<i64> {
+        let lena = reporter().await?;
+        let comment = create!(FeedbackComment::factory().on(report).by(&lena) {
+            author_role: AuthorRole::Reporter,
+            body: "a".repeat(length),
+        })
+        .await?;
+
+        Ok(comment.id)
+    }
+
+    fn shown(document: &Value) -> Vec<i64> {
+        let comments = document["comments"].as_array().unwrap();
+
+        comments
+            .iter()
+            .map(|comment| comment["id"].as_i64().unwrap())
+            .collect()
+    }
+
+    #[laravel::test(app = create)]
+    async fn a_long_thread_has_pages_of_whole_comments() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        let mut ids = Vec::new();
+        for _ in 0..4 {
+            ids.push(says(&report, 12_000).await?);
+        }
+
+        for (page, comments, has_older) in [
+            (1, &ids[2..], true),
+            (2, &ids[..2], false),
+            (3, &[][..], false),
+        ] {
+            let document = present(&report, page).await?;
+            assert_eq!(shown(&document), comments);
+            assert_eq!(document["has_older"], has_older);
+            assert_eq!(document["comments_total"], 4);
+        }
+
+        let long = says(&report, 40_000).await?;
+        let document = present(&report, 1).await?;
+        assert_eq!(shown(&document), [long]);
+        assert_eq!(
+            document["comments"][0]["body"].as_str().unwrap().len(),
+            40_000
+        );
+        assert_eq!(shown(&present(&report, 2).await?), ids[2..]);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn the_reporter_stays_unnamed() -> laravel::Result<()> {
+        let lena = reporter().await?;
+        let omar = developer().await?;
+        let report = create!(FeedbackItem::factory() {
+            reporter_type: Some(&lena.kind),
+            reporter_id: Some(&lena.id),
+        })
+        .await?;
+        for (author, role) in [
+            (&lena, AuthorRole::Reporter),
+            (&omar, AuthorRole::Developer),
+        ] {
+            create!(FeedbackComment::factory().on(&report).by(author) { author_role: role })
+                .await?;
+        }
+
+        let document = present(&report, 1).await?;
+        let text = document.to_string();
+
+        assert!(!text.contains(&lena.person.name));
+        assert!(!text.contains(lena.person.email.as_deref().unwrap()));
+        assert_eq!(document["comments"][0].get("author"), None);
+        assert_eq!(document["comments"][1]["author"], omar.person.name);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn a_longer_thread_takes_no_more_queries() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        let queries = count_queries("");
+        let mut counts = Vec::new();
+
+        for _ in 0..2 {
+            for _ in 0..3 {
+                let author = developer().await?;
+                FeedbackComment::factory()
+                    .on(&report)
+                    .by(&author)
+                    .create()
+                    .await?;
+                FeedbackAttachment::factory().on(&report).create().await?;
+            }
+            let before = queries.load(Ordering::Relaxed);
+            present(&report, 1).await?;
+            counts.push(queries.load(Ordering::Relaxed) - before);
+        }
+
+        assert_eq!(counts[0], counts[1]);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn only_the_latest_answer_has_its_comment() -> laravel::Result<()> {
+        let report = create!(FeedbackItem::factory() {
+            reporter_answer: Some(ReporterAnswer::NotFixed),
+            reporter_answered_at: Some(laravel::now()),
+        })
+        .await?;
+        for comment in [3, 8] {
+            create!(FeedbackActivity::factory().on(&report) {
+                action: ActivityAction::ReporterReopened,
+                properties: Some(json!({ "comment_id": comment })),
+            })
+            .await?;
+        }
+        let answer = present(&report, 1).await?["reporter_answer"].clone();
+        assert_eq!(answer["answer"], "not_fixed");
+        assert_eq!(answer["comment_id"], 8);
+
+        let fixed = create!(FeedbackItem::factory() {
+            reporter_answer: Some(ReporterAnswer::Fixed),
+            reporter_answered_at: Some(laravel::now()),
+        })
+        .await?;
+        let answer = present(&fixed, 1).await?["reporter_answer"].clone();
+        assert_eq!(answer.get("comment_id"), None);
+
+        let silent = FeedbackItem::factory().create().await?;
+        assert_eq!(present(&silent, 1).await?.get("reporter_answer"), None);
+        Ok(())
+    }
+
+    #[test]
+    fn an_address_loses_its_secrets() {
+        for (address, shown) in [
+            ("https://app.test/a?token=1#b", Some("https://app.test/a")),
+            (
+                "https://user:secret@app.test:8443/a",
+                Some("https://app.test:8443/a"),
+            ),
+            ("javascript:alert(1)", None),
+            ("/orders", None),
+        ] {
+            assert_eq!(without_query(address).as_deref(), shown, "{address}");
+        }
+    }
+}
