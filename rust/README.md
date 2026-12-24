@@ -144,7 +144,7 @@ Person::new(&self.name)
 
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
-To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts).
+To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts). Only its last line, "All rights reserved.", is Laravel's: it comes from your app's language files, like the messages of failed validation.
 
 ## Inertia
 
