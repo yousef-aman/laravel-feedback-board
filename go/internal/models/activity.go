@@ -24,10 +24,16 @@ func (Activity) TableName() string { return "feedback_activities" }
 
 // ActivityProperties has the fields of every action. An activity fills only those of its own.
 type ActivityProperties struct {
-	IsInternal   bool    `json:"is_internal,omitzero"`
-	AssigneeType RefText `json:"assignee_type,omitzero"`
-	AssigneeID   RefText `json:"assignee_id,omitzero"`
-	From         string  `json:"from,omitzero"`
-	To           string  `json:"to,omitzero"`
-	CommentID    int64   `json:"comment_id,omitzero"`
+	IsInternal bool      `json:"is_internal,omitzero"`
+	Assignee   *Assignee `json:",embed"`
+	From       string    `json:"from,omitzero"`
+	To         string    `json:"to,omitzero"`
+	CommentID  int64     `json:"comment_id,omitzero"`
+}
+
+// Assignee is a [UserRef] in the names of an activity. It is nobody for a report that was given back,
+// and is missing altogether from some older rows.
+type Assignee struct {
+	Type RefText `json:"assignee_type"`
+	ID   RefText `json:"assignee_id"`
 }

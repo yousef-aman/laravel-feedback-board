@@ -38,6 +38,14 @@ func (t *RefText) Scan(src any) error {
 	return nil
 }
 
+func (t RefText) MarshalJSON() ([]byte, error) {
+	if t == "" {
+		return []byte("null"), nil
+	}
+
+	return json.Marshal(string(t))
+}
+
 // UnmarshalJSON takes a number too, as an older row may hold the key of a user as one.
 func (t *RefText) UnmarshalJSON(data []byte) error {
 	if jsontext.Value(data).Kind() == jsontext.KindNumber {
