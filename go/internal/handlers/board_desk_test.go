@@ -3,7 +3,9 @@ package handlers_test
 import (
 	"fmt"
 	"testing"
+	"time"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
@@ -65,6 +67,15 @@ func (d desk) prepared(reply models.PreparedReply) models.PreparedReply {
 	d.t.Helper()
 
 	return testapp.CreatePreparedReply(d.t, d.Client, d.dana, reply)
+}
+
+// holdReplyOf is somebody else who decides about the reply of the report, and takes long.
+func (d desk) holdReplyOf(report models.Report) {
+	d.t.Helper()
+	held, err := cache.Lock(fmt.Sprintf("feedback-board:prepared:%d", report.ID), time.Hour).Acquire(d.Context())
+	if err != nil || !held {
+		d.t.Fatalf("the reply wasn't free: %v", err)
+	}
 }
 
 func developerPath(report models.Report) string {
