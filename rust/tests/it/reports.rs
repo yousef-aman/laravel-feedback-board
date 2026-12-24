@@ -1,14 +1,20 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use feedback_board::FeedbackCreated;
 use laravel::Application;
 use laravel::event::Event;
+use laravel::http::middleware::{ConvertEmptyStringsToNull, TrimStrings};
 use laravel::http::{HeaderValue, Next, Response};
 use laravel::model::update;
+use laravel::prelude::*;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::{db, event};
 use serde_json::Value;
 
-use crate::support::{REPORTS, User, configure, create, create_with, report, send_report};
+use crate::support::{
+    REPORTS, User, configure, create, create_with, document, report, send_report,
+};
 
 fn with_two_reports_a_minute() -> Application {
     create_with(|settings| settings.reports_per_minute = 2)
@@ -43,15 +49,42 @@ fn with_an_old_browser() -> Application {
         .create()
 }
 
+// An application that only has panels of Filament needs the spaces that people type there.
+fn without_trimming() -> Application {
+    configure()
+        .with_middleware(|middleware, _| {
+            middleware.remove::<TrimStrings>();
+            middleware.remove::<ConvertEmptyStringsToNull>();
+        })
+        .create()
+}
+
+fn with_an_order() -> Application {
+    configure()
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/orders/{order}", order);
+            });
+        })
+        .create()
+}
+
+async fn order() -> impl IntoResponse {
+    view("page", data! {})
+}
+
 fn with_a_listener_that_fails_once() -> Application {
+    let has_failed = AtomicBool::new(false);
+
     configure()
         .with_events(|events, _| {
-            events.listen(async |event: Event<FeedbackCreated>| {
-                if event.report_id == 1 {
-                    return Err(laravel::Error::msg("The mail server is down."));
-                }
+            events.listen(move |_: Event<FeedbackCreated>| {
+                let result = match has_failed.swap(true, Ordering::Relaxed) {
+                    true => Ok(()),
+                    false => Err(laravel::Error::msg("The mail server is down.")),
+                };
 
-                Ok(())
+                async move { result }
             });
         })
         .create()
@@ -296,6 +329,31 @@ async fn a_report_needs_its_fields(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+#[laravel::test(app = without_trimming)]
+async fn the_fields_are_trimmed_in_every_application(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let answer = app
+        .post(REPORTS)
+        .acting_as(&user)
+        .json(json!({ "type": "bug", "title": " Spaces around ", "description": " " }))
+        .await;
+
+    answer.assert_status(201);
+    app.assert_database_has(
+        "feedback_items",
+        json!({ "title": "Spaces around", "description": null }),
+    )
+    .await;
+    let id = &answer.json()["data"]["id"];
+    app.post(format!("{REPORTS}/{id}/replies"))
+        .acting_as(&user)
+        .json(json!({ "body": " " }))
+        .await
+        .assert_status(422);
+    Ok(())
+}
+
 #[laravel::test(app = create)]
 async fn the_fields_have_room_for_every_letter(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
@@ -407,6 +465,43 @@ async fn a_page_that_the_application_does_not_have_is_left_out(
         .assert_status(201);
 
     assert_eq!(origin().await?["context"]["page"], json!({ "path": "/a" }));
+    Ok(())
+}
+
+#[laravel::test(app = with_an_order)]
+async fn a_report_names_the_route_of_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let page = app.get("/orders/15").acting_as(&user).await.text();
+    let button = document(&page).unwrap();
+    let address = button["urls"]["reports"].as_str().unwrap();
+    assert!(!page.contains("reports::order"), "{page}");
+
+    for (url, expected) in [
+        (
+            "https://app.test/orders/15?tab=2",
+            json!({
+                "path": "/orders/15",
+                "route": { "uri": "orders/{order}" },
+                "handler": { "kind": "function", "class": "it::reports::order" },
+            }),
+        ),
+        // Here the page changed its address without asking the server.
+        (
+            "https://app.test/orders/16",
+            json!({ "path": "/orders/16" }),
+        ),
+    ] {
+        let mut body = report();
+        body["page"] = json!({ "url": url });
+        app.post(address)
+            .acting_as(&user)
+            .json(body)
+            .await
+            .assert_status(201);
+
+        assert_eq!(origin().await?["context"]["page"], expected);
+        db::table("feedback_items").delete().await?;
+    }
     Ok(())
 }
 

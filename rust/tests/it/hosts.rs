@@ -4,7 +4,7 @@ use laravel::auth::Authenticatable;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{Account, Member, User, create, host};
+use crate::support::{Account, Member, User, create, create_with, host};
 
 fn with_members() -> Application {
     host(FeedbackBoard::<Member>::new()).create()
@@ -83,4 +83,42 @@ async fn sends_and_follows_a_report<U: FeedbackUser + Authenticatable>(
     .acting_as(user)
     .await
     .assert_invalid(&["file"]);
+}
+
+#[laravel::test(app = create)]
+async fn a_user_of_another_type_is_a_guest(app: Application) -> laravel::Result<()> {
+    let member = create!(Member {
+        email: "member@app.test",
+        password: "password"
+    })
+    .await?;
+
+    app.get("/page")
+        .acting_as(&member)
+        .await
+        .assert_ok()
+        .assert_dont_see("feedback-board");
+    for path in ["config", "reports"] {
+        app.get(format!("/feedback-board/api/v1/{path}"))
+            .acting_as(&member)
+            .await
+            .assert_unauthorized()
+            .assert_exact_json(json!({ "message": "Unauthenticated." }));
+    }
+    app.get("/feedback-board/feedback")
+        .acting_as(&member)
+        .await
+        .assert_redirect_to("/login");
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_application_without_a_prefix_does_not_start() {
+    for prefix in ["", "/"] {
+        let app = create_with(move |settings| settings.route_prefix = prefix.to_owned());
+
+        let error = app.boot().await.expect_err("it started");
+
+        assert!(format!("{error:#}").contains("`route_prefix`"), "{error:#}");
+    }
 }

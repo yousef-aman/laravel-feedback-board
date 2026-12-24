@@ -3,12 +3,12 @@ use laravel::config::Section;
 use laravel::http::{StatusCode, header};
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::{db, lang};
+use laravel::{crypt, db, lang};
 use serde_json::{Value, json};
 
 use super::attachments;
 use super::once::{self, Once, Purpose};
-use crate::context::Context;
+use crate::context::{Context, PageRoute};
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackCreated;
 use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
@@ -34,16 +34,23 @@ pub struct NewReport {
     page: Option<Value>,
 }
 
+#[laravel::query]
+pub struct Address {
+    route: Option<String>,
+}
+
 pub async fn store(
     Extension(user): Extension<CurrentUser>,
     settings: Section<Settings>,
     context: Inject<Context>,
+    Query(address): Query<Address>,
     request: Request,
 ) -> laravel::Result<(StatusCode, Json<Value>)> {
     user.authorize(ReportPolicy::create, ()).await?;
     let input: NewReport = request.validate().await?;
 
-    let origin = origin(&request, input.page.as_ref(), &settings, &context).await;
+    let route = address.route.and_then(|route| crypt::decrypt(&route).ok());
+    let origin = origin(&request, input.page.as_ref(), route, &settings, &context).await;
     let project = settings.project.clone();
     let id = once::create(request.headers(), &user, Purpose::Report, {
         let user = user.clone();
@@ -123,6 +130,7 @@ async fn save(
 async fn origin(
     request: &Request,
     page: Option<&Value>,
+    route: Option<PageRoute>,
     settings: &Settings,
     context: &Context,
 ) -> Value {
@@ -136,7 +144,9 @@ async fn origin(
 
     let mut origin = json!({ "locale": lang::locale() });
     if settings.context {
-        origin["context"] = context.of_page(address.as_deref(), component).await;
+        origin["context"] = context
+            .of_page(address.as_deref(), component, route.as_ref())
+            .await;
     }
     if let Some(address) = address {
         origin["url"] = address.into();

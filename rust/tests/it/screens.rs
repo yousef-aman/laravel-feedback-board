@@ -50,7 +50,12 @@ async fn a_page_of_the_application_has_the_same_documents(app: Application) -> l
         .acting_as(&developer)
         .await
         .json();
-    assert_eq!(page.prop("feedbackBoard"), Some(&button["data"]));
+    let mut shared = page.prop("feedbackBoard").unwrap().clone();
+    // Only the button of a page knows a route.
+    let address = shared["urls"]["reports"].as_str().unwrap();
+    let (address, _) = address.split_once("&route=").unwrap();
+    shared["urls"]["reports"] = address.into();
+    assert_eq!(shared, button["data"]);
     for (screen, address) in [
         ("reports", "/feedback-board/feedback"),
         ("board", "/feedback-board/feedback/board"),

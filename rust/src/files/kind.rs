@@ -28,15 +28,22 @@ pub fn is_image(mime: Option<&str>, name: &str) -> bool {
     })
 }
 
+#[derive(Debug)]
+pub struct Kind {
+    pub extension: String,
+    pub mime: String,
+}
+
 // The content decides, because the name of a file can lie.
-pub async fn allowed_type(
+pub async fn allowed_kind(
     file: &UploadedFile,
     allowed: &[impl AsRef<str>],
-) -> io::Result<Option<String>> {
-    let allows = |extension: &str| {
+) -> io::Result<Option<Kind>> {
+    let find = |extension: &str| {
         allowed
             .iter()
-            .any(|allowed| usual(allowed.as_ref()) == usual(extension))
+            .map(AsRef::as_ref)
+            .find(|allowed| usual(allowed) == usual(extension))
     };
 
     if file.size() == 0 {
@@ -45,9 +52,12 @@ pub async fn allowed_type(
 
     // An SVG picture is XML too, so for XML the name is needed.
     if let Some((extension, mime)) = file.extension().zip(file.content_type())
-        && (extension != "xml" || allows("xml"))
+        && (extension != "xml" || find("xml").is_some())
     {
-        return Ok(allows(extension).then(|| mime.to_owned()));
+        return Ok(find(extension).map(|_| Kind {
+            extension: extension.to_owned(),
+            mime: mime.to_owned(),
+        }));
     }
 
     let Some(named) = file.client_extension().map(str::to_lowercase) else {
@@ -55,9 +65,9 @@ pub async fn allowed_type(
     };
     let is_text = is_text(file).await?;
     let is_other = infer::is_supported(usual(&named)) || (TEXTS.contains(&&*named) && !is_text);
-    if is_other || !allows(&named) {
+    let Some(extension) = find(&named).filter(|_| !is_other) else {
         return Ok(None);
-    }
+    };
 
     let mime = if is_text {
         "text/plain"
@@ -65,7 +75,10 @@ pub async fn allowed_type(
         "application/octet-stream"
     };
 
-    Ok(Some(mime.to_owned()))
+    Ok(Some(Kind {
+        extension: extension.to_owned(),
+        mime: mime.to_owned(),
+    }))
 }
 
 fn usual(extension: &str) -> &str {

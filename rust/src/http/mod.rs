@@ -13,7 +13,7 @@ mod once;
 mod refusal;
 
 use laravel::auth::Authenticate;
-use laravel::http::middleware::{LimitUploads, Throttle};
+use laravel::http::middleware::{ConvertEmptyStringsToNull, LimitUploads, Throttle, TrimStrings};
 use laravel::routing::Router;
 
 use crate::settings::Settings;
@@ -36,6 +36,8 @@ pub fn routes(route: &mut Router, settings: &Settings) {
 
         route
             .prefix("/api/v1")
+            // An application that only has panels of Filament takes these two out.
+            .middleware((TrimStrings::default(), ConvertEmptyStringsToNull::default()))
             .middleware((read_signed_query, Authenticate, identify))
             .group(|route| {
                 route.get("/config", config::show);

@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::NAMESPACE;
+use crate::context::PageRoute;
 use crate::current_user::{Access, CurrentUser};
 use crate::directory::Directory;
 use crate::documents::Documents;
@@ -89,7 +90,10 @@ pub async fn board_screen(request: &Request) -> laravel::Result<Screen> {
 /// }
 /// ```
 pub async fn button(request: &Request) -> laravel::Result<Option<Value>> {
-    for_reporter(request, |documents, access| documents.button(access)).await
+    for_reporter(request, |documents, access| {
+        documents.button(access, PageRoute::of(request).as_ref())
+    })
+    .await
 }
 
 async fn for_reporter(

@@ -24,7 +24,7 @@ pub async fn show(
     }
 
     let document = match user.access().await? {
-        Some(access) => Documents::new(&user, &texts, request.encrypter()?).button(access)?,
+        Some(access) => Documents::new(&user, &texts, request.encrypter()?).button(access, None)?,
         None => Value::Null,
     };
 

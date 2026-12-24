@@ -207,7 +207,8 @@ mod tests {
     #[laravel::test(app = support::create)]
     async fn a_key_belongs_to_one_user_and_one_purpose() -> laravel::Result<()> {
         let [lena, yara] = [reporter().await?, reporter().await?];
-        let mut made = vec![send("a1", &lena).await?, send("a1", &yara).await?];
+        send("a1", &lena).await?;
+        send("a1", &yara).await?;
 
         for purpose in [
             Purpose::Reply(7),
@@ -215,10 +216,10 @@ mod tests {
             Purpose::Comment(7),
             Purpose::Comment(8),
         ] {
-            made.push(create(&headers("a1"), &lena, purpose, save).await?);
+            create(&headers("a1"), &lena, purpose, save).await?;
         }
 
-        assert_eq!(made, [1, 2, 3, 4, 5, 6]);
+        assert_eq!(FeedbackItem::query().count().await?, 6);
         Ok(())
     }
 

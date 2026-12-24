@@ -132,8 +132,9 @@ async fn a_text_is_saved_as_it_is(app: Application) -> laravel::Result<()> {
         .await
         .assert_status(201);
 
-    disk.assert_contents(&path().await?, "GPS module failed")
-        .await;
+    let path = path().await?;
+    assert!(path.ends_with(".log"), "{path}");
+    disk.assert_contents(&path, "GPS module failed").await;
     app.assert_database_has("feedback_attachments", json!({ "mime": "text/plain" }))
         .await;
     Ok(())
