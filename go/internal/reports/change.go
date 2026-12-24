@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"unicode/utf8"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
@@ -183,7 +184,7 @@ var ErrPullRequest = fmt.Errorf("reports: a pull request needs an https address 
 func LinkPullRequest(ctx context.Context, id int64, address string) error {
 	// Developers open it from the board, so nothing in it may hide where it leads.
 	parsed, err := url.Parse(address)
-	if err != nil || len(address) > maxPullRequestLength || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil {
+	if err != nil || utf8.RuneCountInString(address) > maxPullRequestLength || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil {
 		return ErrPullRequest
 	}
 
