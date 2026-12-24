@@ -15,7 +15,7 @@ import (
 )
 
 func commentFilesPath(comment models.Comment) string {
-	return fmt.Sprintf("%s/api/v1/comments/%d/attachments", boardPath, comment.ID)
+	return fmt.Sprintf("%s/%d/attachments", commentsPath, comment.ID)
 }
 
 func uploadForComment(client *laraveltest.Client, comment models.Comment, file webtest.File) *webtest.Response {

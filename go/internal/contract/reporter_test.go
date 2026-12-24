@@ -46,6 +46,30 @@ func TestTheListOfAReporter(t *testing.T) {
 	scenario.AssertRecorded("reports", scenario.As("lena").GetJSON(api+"/reports").AssertOK().Body)
 }
 
+func TestAReportAsItsReporterReadsIt(t *testing.T) {
+	for name, test := range map[string]struct {
+		report int
+		reader string
+	}{
+		"closed":       {1, "lena"},
+		"declined":     {2, "lena"},
+		"confirmed":    {3, "lena"},
+		"reopened":     {4, "lena"},
+		"conversation": {5, "lena"},
+		"own":          {6, "omar"},
+		"suggestion":   {7, "yara"},
+		"asking":       {8, "lena"},
+		"waiting":      {10, "lena"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			scenario := contract.Start(t)
+
+			res := scenario.As(test.reader).GetJSON(fmt.Sprintf("%s/reports/%d", api, test.report)).AssertOK()
+			scenario.AssertRecorded("report-"+name, res.Body)
+		})
+	}
+}
+
 func TestSendingAReport(t *testing.T) {
 	scenario := contract.Start(t)
 	lena := scenario.As("lena")
