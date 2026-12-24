@@ -1,4 +1,5 @@
 use laravel::axum::Extension;
+use laravel::config::Section;
 use laravel::http::{StatusCode, UploadedFile, header};
 use laravel::prelude::*;
 use laravel::storage;
@@ -9,6 +10,7 @@ use super::refusal::Refusal;
 use crate::current_user::CurrentUser;
 use crate::files::{self, Upload};
 use crate::models::{FeedbackAttachment, FeedbackComment, FeedbackItem, ReportPolicy};
+use crate::settings::Settings;
 use crate::texts::Texts;
 
 pub const PER_MINUTE: u32 = 60;
@@ -27,6 +29,7 @@ pub struct NewFile {
 pub async fn store(
     report: FeedbackItem,
     Extension(user): Extension<CurrentUser>,
+    settings: Section<Settings>,
     texts: Inject<Texts>,
     request: Request,
 ) -> laravel::Result<(StatusCode, Json<Value>)> {
@@ -40,8 +43,8 @@ pub async fn store(
 
     let words = texts.current();
     let input: NewFile = request.validate().await?;
-    let upload = Upload::check(input.file, &words).await?;
-    let file = files::add_to_report(&report, upload, words).await?;
+    let upload = Upload::check(input.file, &settings.allowed_extensions(), &words).await?;
+    let file = files::add(report.id, None, upload, words).await?;
 
     Ok((
         StatusCode::CREATED,

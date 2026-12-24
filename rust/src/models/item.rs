@@ -37,6 +37,10 @@ pub struct FeedbackItem {
 }
 
 impl FeedbackItem {
+    pub async fn locked(id: i64) -> laravel::Result<Self> {
+        Self::query().lock_for_update().find_or_fail(id).await
+    }
+
     pub fn sent_by(user: &CurrentUser) -> Condition {
         Self::reporter_type.eq(&user.kind) & Self::reporter_id.eq(&user.id)
     }

@@ -301,7 +301,7 @@ class FeedbackScreen extends Component
 }
 ```
 
-A second class shows the board in the navigation of developers only:
+A second class gives the board a title in the user's language, and shows it in the navigation of developers only:
 
 ```php
 // app/Filament/FeedbackBoardPage.php
@@ -312,6 +312,11 @@ use Illuminate\Support\Facades\Gate;
 
 class FeedbackBoardPage extends Page
 {
+    public function getTitle(): string
+    {
+        return __('feedback-board::feedback-board.board.title');
+    }
+
     public function shouldRegisterNavigation(): bool
     {
         return Gate::allows('feedback-board.manage');
@@ -319,7 +324,10 @@ class FeedbackBoardPage extends Page
 }
 ```
 
-If a rule of yours says [who can report](../README.md#choosing-who-can-report), write such a class for "My reports" too, with `return FeedbackBoard::reportsConfig() !== null;`.
+A page without such a class takes its title from its slug, in English. "My reports" needs one too in either of these cases:
+
+- **Your panel has another language.** Return `__('feedback-board::feedback-board.board.my_reports')` from `getTitle()`.
+- **A rule of yours says [who can report](../README.md#choosing-who-can-report).** Return `FeedbackBoard::reportsConfig() !== null` from `shouldRegisterNavigation()`.
 
 Then add both pages to the panel, and build your assets:
 

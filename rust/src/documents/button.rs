@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 
 use super::{Documents, stylesheet};
 use crate::current_user::Access;
-use crate::http::{pages, reports};
+use crate::http::reports;
 use crate::models::ReportType;
+use crate::pages;
 
 const FORM_TEXTS: [&str; 22] = [
     "heading",
@@ -68,7 +69,7 @@ impl Documents<'_> {
             "attachments": {
                 "max_files": settings.max_files(),
                 "max_kb": settings.max_kb,
-                "extensions": settings.extensions(),
+                "extensions": settings.allowed_extensions(),
             },
             "types": self.types(),
             "strings": self.form_texts(),
@@ -95,7 +96,7 @@ impl Documents<'_> {
     fn form_texts(&self) -> BTreeMap<&'static str, String> {
         let words = &self.words;
         let settings = self.settings();
-        let extensions = settings.extensions().join(", ").to_uppercase();
+        let extensions = settings.allowed_extensions().join(", ").to_uppercase();
         let megabytes = settings.max_megabytes();
         let max_files = settings.max_files().to_string();
         let hint = [

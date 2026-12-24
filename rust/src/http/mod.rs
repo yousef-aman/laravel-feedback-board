@@ -1,6 +1,5 @@
 pub mod attachments;
 pub mod config;
-pub mod pages;
 pub mod reports;
 
 mod middleware;
@@ -10,9 +9,9 @@ use laravel::auth::Authenticate;
 use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::routing::Router;
 
-use crate::NAMESPACE;
 use crate::settings::Settings;
-pub use middleware::answer_as_api;
+use crate::{NAMESPACE, pages};
+pub use middleware::{answer_as_api, never_stored};
 use middleware::{identify, read_signed_query};
 pub use refusal::Refusal;
 
@@ -34,7 +33,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route.get("/config", config::show);
                 route
                     .post("/reports", reports::store)
-                    .middleware(limit("reports", settings.rate_limit));
+                    .middleware(limit("reports", settings.reports_per_minute));
                 route
                     .post("/reports/{feedback_item}/attachments", attachments::store)
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
