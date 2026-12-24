@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 // Copies what the Rust and Go packages share into rust/ and go/: the built screens, the words for relative times, the
-// translations as JSON, and the components for Filament. Run it after any of them changes: php scripts/share-files.php
+// translations as JSON, the components for Filament, and the skill for coding agents. Run it after any of them changes:
+// php scripts/share-files.php
 // With --check it writes nothing and fails when a copy differs.
 
-const PACKAGES = ['rust', 'go'];
+// Each package, and its folder for skills.
+const PACKAGES = ['rust' => 'resources/skills', 'go' => 'mcp/skills'];
 
 $root = dirname(__DIR__);
 $check = in_array('--check', $argv, true);
@@ -25,12 +27,14 @@ foreach (glob("{$root}/resources/lang/*/feedback-board.php") as $file) {
     )."\n";
 }
 
+$skill = 'feedback-board-reports/SKILL.md';
+$skillContents = file_get_contents("{$root}/resources/boost/skills/{$skill}");
 $stale = [];
 
-foreach (PACKAGES as $package) {
+foreach (PACKAGES as $package => $skills) {
     $kept = [];
 
-    foreach ($files as $name => $contents) {
+    foreach ([...$files, "{$skills}/{$skill}" => $skillContents] as $name => $contents) {
         $path = "{$root}/{$package}/{$name}";
         $kept[] = $path;
 
@@ -46,7 +50,7 @@ foreach (PACKAGES as $package) {
         }
     }
 
-    foreach (array_diff(glob("{$root}/{$package}/{dist,lang,time,ui}/*", GLOB_BRACE), $kept) as $path) {
+    foreach (array_diff(glob("{$root}/{$package}/{dist,lang,time,ui,{$skills}/*}/*", GLOB_BRACE), $kept) as $path) {
         $stale[] = substr($path, strlen($root) + 1).' (no longer shared)';
 
         if (! $check) {
@@ -61,5 +65,5 @@ if ($check && $stale !== []) {
 }
 
 echo $check
-    ? count($files).' files are the same in '.implode('/ and ', PACKAGES)."/.\n"
+    ? count($files) + 1 .' files are the same in '.implode('/ and ', array_keys(PACKAGES))."/.\n"
     : count($stale)." copies written.\n";

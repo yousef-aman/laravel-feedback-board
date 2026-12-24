@@ -1,0 +1,90 @@
+name: rust
+on:
+  push:
+    paths:
+      - '.github/workflows/rust.yml'
+      - 'resources/**'
+      - 'rust/**'
+      - 'tests/contract/**'
+      - 'ui/**'
+  pull_request:
+    paths:
+      - '.github/workflows/rust.yml'
+      - 'resources/**'
+      - 'rust/**'
+      - 'tests/contract/**'
+      - 'ui/**'
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+defaults:
+  run:
+    working-directory: rust
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version that Cargo.toml allows, and the newest.
+        rust: ['1.99', 'stable']
+    name: Rust ${{ matrix.rust }} · SQLite
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal && rustup default ${{ matrix.rust }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+      - run: cargo test --locked
+      - run: cargo test --locked --features mcp
+  databases:
+    runs-on: ubuntu-latest
+    name: Rust stable · MySQL 8.4 · PostgreSQL 17
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: board
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: board
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U test -d board" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+      - run: cargo test --locked --features mcp --lib --test it -- --test-threads=4
+        env:
+          TEST_DATABASE_URL: mysql://root:test@127.0.0.1:3306/board
+      - run: cargo test --locked --features mcp --lib --test it -- --test-threads=4
+        env:
+          TEST_DATABASE_URL: postgres://test:test@127.0.0.1:5432/board
+  package:
+    runs-on: ubuntu-latest
+    name: Format, lints, docs and crate
+    env:
+      RUSTDOCFLAGS: -D warnings
+      # The framework does not compile without a database driver, and the package leaves the choice to the app.
+      DRIVER: laravel-rust/database-sqlite
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features mcp -- -D warnings
+      - run: cargo doc --locked --no-deps --features "mcp,$DRIVER"
+      # Builds the crate from its own file, as `cargo publish` does.
+      - run: cargo package --locked --features "mcp,$DRIVER"

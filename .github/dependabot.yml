@@ -27,3 +27,20 @@ updates:
         update-types:
           - minor
           - patch
+  # What the crate is tested with: its Cargo.toml leaves the versions open. Before 1.0 a new minor version of
+  # the framework can break, so it gets its own pull request.
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      cargo:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'laravel-rust*'
+        update-types:
+          - minor
+          - patch
