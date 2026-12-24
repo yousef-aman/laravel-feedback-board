@@ -6,21 +6,20 @@ namespace YousefAman\FeedbackBoard\Livewire;
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\{Arr, Carbon, Collection};
+use Illuminate\Support\{Carbon, Collection};
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{ApplyTriageSuggestion, ApproveOutcomeReply, AssignFeedback, DiscardOutcomeReply, DispatchToRunner, EditOutcomeReply, ReplyToFeedback, RequestTriage, SendItemToGithub, SendOutcomeReply, SetPriority, TransitionStatus};
 use YousefAman\FeedbackBoard\Destinations\Support\DeliveryError;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackPriority, FeedbackStatus, PreparedReplyState};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
-use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, FeedbackItem, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
-use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Person, ReopenedByReporter, Time, Ui};
+use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Person, PreparedReplies, ReopenedByReporter, ReportDetails, Time, Ui};
 
 class FeedbackDetail extends Component
 {
@@ -170,7 +169,7 @@ class FeedbackDetail extends Component
     public function editPrepared(): void
     {
         $this->guard();
-        $reply = $this->currentPrepared();
+        $reply = PreparedReplies::waiting($this->item);
 
         if ($reply === null) {
             $this->addError('prepared', __('feedback-board::feedback-board.outcomes.gone'));
@@ -232,7 +231,7 @@ class FeedbackDetail extends Component
 
         $this->shownStatus = $this->item->status->value;
         $cover = $this->item->coverAttachment;
-        $prepared = $this->currentPrepared(['preparedBy', 'approvedBy']);
+        $prepared = PreparedReplies::waiting($this->item, ['preparedBy', 'approvedBy']);
         // The edit field hides the stored text and image, so an edit keeps the reply it began on.
         if (! $this->editingPrepared) {
             $this->preparedFingerprint = $prepared?->fingerprint();
@@ -263,7 +262,7 @@ class FeedbackDetail extends Component
             'prepared' => $prepared,
             'preparedApprover' => $prepared?->approvedBy !== null ? Person::name($prepared->approvedBy, $prepared->approved_by_id) : null,
             'preparedAuthor' => $prepared !== null ? Person::name($prepared->preparedBy, $prepared->prepared_by_id) : null,
-            'sentReplies' => $this->sentReplies(),
+            'sentReplies' => PreparedReplies::sent($this->item),
         ]);
     }
 
@@ -278,26 +277,16 @@ class FeedbackDetail extends Component
         $this->changed();
     }
 
-    /** The reply a developer may act on: none when the ceiling is off or the report is no longer open. */
-    private function currentPrepared(array $with = []): ?FeedbackPreparedReply
-    {
-        if (! AgentAccess::outcomesOn() || ! $this->item->status->isOpen()) {
-            return null;
-        }
-
-        return $this->item->preparedReply()->with($with)->first();
-    }
-
     private function withPrepared(callable $do): void
     {
         $this->guard();
         $this->resetErrorBag('prepared');
 
         try {
-            $reply = $this->currentPrepared() ?? throw OutcomeReplyProblem::notActive();
+            $reply = PreparedReplies::waiting($this->item) ?? throw OutcomeReplyProblem::notActive();
             $do($reply, $this->preparedFingerprint ?? throw OutcomeReplyProblem::changed());
         } catch (OutcomeReplyProblem $problem) {
-            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.'.(in_array($problem->reason, ['approver_gone', 'changed'], true) ? $problem->reason : 'gone')));
+            $this->addError('prepared', __('feedback-board::feedback-board.outcomes.'.PreparedReplies::refusal($problem)));
             $this->stopEditingPrepared();
         } catch (LockTimeoutException) {
             $this->addError('prepared', __('feedback-board::feedback-board.outcomes.busy'));
@@ -312,22 +301,6 @@ class FeedbackDetail extends Component
         $this->resetErrorBag('preparedBody');
     }
 
-    /** @return Collection<int, FeedbackPreparedReply> the replies sent into this report's thread, by comment id */
-    private function sentReplies(): Collection
-    {
-        if (! AgentAccess::outcomesOn()) {
-            return collect();
-        }
-
-        return FeedbackPreparedReply::query()
-            ->where('feedback_item_id', $this->item->id)
-            ->where('state', PreparedReplyState::Sent->value)
-            ->whereNotNull('feedback_comment_id')
-            ->with('preparedBy')
-            ->get()
-            ->keyBy('feedback_comment_id');
-    }
-
     /** Reloads the report and tells the board, which redraws its card. */
     private function changed(): void
     {
@@ -336,44 +309,15 @@ class FeedbackDetail extends Component
     }
 
     /**
-     * Comments and activity lines, newest first. "Replied" lines are left out: the comment itself
-     * is the record. Ties (same second) put comments first, then the higher id.
+     * The feed with the text a view prints: a comment's role when nobody is known, an activity's sentence.
      *
      * @return Collection<int, array<string, mixed>>
      */
     private function feed(): Collection
     {
-        $comments = $this->item->comments()->with(['attachments', 'author'])->get();
-        $activities = $this->item->activities()->with('actor')->where('action', '!=', ActivityAction::Replied->value)->get();
-        $assignees = FeedbackActivity::assigneeNames($activities);
-
-        return $comments
-            ->map(fn (FeedbackComment $comment) => [
-                'kind' => 'comment',
-                'model' => $comment,
-                'name' => $this->commentName($comment),
-                'at' => $comment->created_at?->getTimestamp() ?? 0,
-                'rank' => 1,
-                'id' => $comment->id,
-            ])
-            ->concat($activities->map(fn (FeedbackActivity $activity) => [
-                'kind' => 'activity',
-                'model' => $activity,
-                'sentence' => $activity->sentence(self::isolate(Person::name($activity->actor, $activity->actor_id)), self::isolate($assignees[$activity->id] ?? null)),
-                'at' => $activity->created_at?->getTimestamp() ?? 0,
-                'rank' => 0,
-                'id' => $activity->id,
-            ]))
-            ->sortBy([['at', 'desc'], ['rank', 'desc'], ['id', 'desc']])
-            ->values();
-    }
-
-    /** The author's name; a guest reporter's comment uses the report's reporter, an AI comment its role. */
-    private function commentName(FeedbackComment $comment): string
-    {
-        return Person::name($comment->author, $comment->author_id)
-            ?? ($comment->author_role === AuthorRole::Reporter ? $this->item->reporterLabel() : null)
-            ?? $comment->author_role->label();
+        return ReportDetails::feed($this->item)->map(fn (array $entry) => $entry['kind'] === 'comment'
+            ? [...$entry, 'name' => $entry['name'] ?? $entry['model']->author_role->label()]
+            : [...$entry, 'sentence' => $entry['model']->sentence(self::isolate($entry['actor']), self::isolate($entry['assignee']))]);
     }
 
     /** Unicode isolates (FSI … PDI), the text form of <bdi>: a Latin name keeps its order inside an Arabic sentence. */
@@ -407,7 +351,7 @@ class FeedbackDetail extends Component
     /** The linked pull request, unless the runner block already shows the same address. */
     private function pullRequest(): ?string
     {
-        $url = Ui::safeUrl(($this->item->external_refs ?? [])['pr_url'] ?? null);
+        $url = ReportDetails::pullRequest($this->item);
 
         return $url !== null && $url === $this->runnerPrUrl() ? null : $url;
     }
@@ -460,69 +404,14 @@ class FeedbackDetail extends Component
             && ! isset(($this->item->external_refs ?? [])['github']);
     }
 
-    /**
-     * Captured request context (page URL, browser, locale). The URL comes from the Referer header
-     * of the reporter's request, so it only becomes a link when it is http(s).
-     *
-     * @return list<array{label: string, value: string, href: ?string}>
-     */
+    /** @return list<array{label: string, value: string, href: ?string}> */
     private function context(): array
     {
-        $meta = is_array($this->item->meta) ? $this->item->meta : [];
-        $rows = [];
-
-        foreach (['url' => 'page_url', 'user_agent' => 'browser', 'locale' => 'locale'] as $key => $label) {
-            $value = $meta[$key] ?? null;
-
-            if (! is_string($value) || trim($value) === '') {
-                continue;
-            }
-
-            $rows[] = [
-                'label' => __('feedback-board::feedback-board.board.'.$label),
-                'value' => $value,
-                'href' => $key === 'url' ? Ui::safeUrl($value) : null,
-            ];
-        }
-
-        $context = $this->item->context() ?? [];
-        $route = Arr::get($context, 'page.route.name');
-        $route = is_string($route) && $route !== '' ? $route : Arr::get($context, 'page.route.uri');
-        $handler = Arr::get($context, 'page.handler');
-
-        $extra = [
-            'route' => $route,
-            'code' => is_array($handler) ? $this->codeLocation($handler) : null,
-            'frontend_file' => Arr::get($context, 'page.inertia.file'),
-            'app_version' => Arr::get($context, 'app.version'),
-        ];
-
-        foreach ($extra as $label => $value) {
-            if (is_string($value) && trim($value) !== '') {
-                $rows[] = ['label' => __('feedback-board::feedback-board.board.'.$label), 'value' => $value, 'href' => null];
-            }
-        }
-
-        return $rows;
-    }
-
-    private function codeLocation(array $handler): ?string
-    {
-        $file = $handler['file'] ?? null;
-
-        if (is_string($file) && $file !== '') {
-            return $file.(is_int($handler['line'] ?? null) ? ':'.$handler['line'] : '');
-        }
-
-        $class = $handler['class'] ?? null;
-
-        if (! is_string($class) || $class === '') {
-            return null;
-        }
-
-        $method = $handler['method'] ?? null;
-
-        return $class.(is_string($method) && $method !== '' ? '@'.$method : '');
+        return array_map(fn (array $row) => [
+            'label' => __('feedback-board::feedback-board.board.'.$row['field']),
+            'value' => $row['value'],
+            'href' => $row['href'],
+        ], ReportDetails::context($this->item));
     }
 
     /** @return list<array{class: string, message: string, location: ?string, when: ?string, frames: list<string>}> */

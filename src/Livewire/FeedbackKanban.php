@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Livewire;
 
-use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\{On, Url};
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
-use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
+use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
-use YousefAman\FeedbackBoard\Support\{BoardNumbers, DeveloperReads, Person, ReopenedByReporter};
+use YousefAman\FeedbackBoard\Support\{BoardCards, BoardNumbers, ReopenedByReporter};
 
 class FeedbackKanban extends Component
 {
@@ -114,24 +110,8 @@ class FeedbackKanban extends Component
 
         $type = self::typeFilter($this->type);
 
-        // One query for every card, with its counts; the cover and the assignee are eager-loaded.
-        // Nothing runs per card.
-        $user = FeedbackBoard::user();
-        $baseline = DeveloperReads::begin($user);
-        $items = FeedbackItem::query()
-            ->with(['coverAttachment', 'assignee'])
-            ->withCount([
-                'comments as replies_count' => fn (Builder $comments) => $comments->where('is_internal', false),
-                'comments as internal_count' => fn (Builder $comments) => $comments->where('is_internal', true),
-                'attachments',
-            ])
-            ->when(AgentAccess::outcomesOn(), fn (Builder $query) => $query->withExists(['preparedReplies as has_prepared_reply' => fn (Builder $replies) => $replies->active()]))
-            ->latest()
-            ->orderByDesc('id');
-
-        // Without a baseline the reads table may be missing, so the markers are left out.
-        $baseline !== null && DeveloperReads::apply($items, $user, $baseline);
-        $items = $items->get();
+        $cards = BoardCards::for(FeedbackBoard::user());
+        $items = $cards->items;
 
         $counts = ['all' => $items->count()];
 
@@ -153,25 +133,10 @@ class FeedbackKanban extends Component
                 'active' => $case === $type,
             ], [null, ...FeedbackType::cases()]),
             'counts' => $counts,
-            'cards' => $shown->mapWithKeys(fn (FeedbackItem $item) => [$item->id => $this->card($item, $user, $baseline)])->all(),
+            'cards' => $shown->mapWithKeys(fn (FeedbackItem $item) => [$item->id => $cards->card($item)])->all(),
             'selected' => $this->selectedId ? FeedbackItem::find($this->selectedId) : null,
             'numbers' => BoardNumbers::of($items),
         ]);
-    }
-
-    /** @return array{cover: ?FeedbackAttachment, reporter: ?string, assignee: ?string, news: ?array{new: bool, unread: int}, answer: ?ReporterAnswer} */
-    private function card(FeedbackItem $item, Model $user, ?CarbonInterface $baseline): array
-    {
-        $cover = $item->coverAttachment;
-
-        return [
-            // The relation filters by MIME type; isImage() also checks the extension.
-            'cover' => $cover?->isImage() ? $cover : null,
-            'reporter' => $item->reporterLabel(),
-            'assignee' => $item->assignee_id !== null ? Person::name($item->assignee, $item->assignee_id) : null,
-            'news' => $baseline !== null ? DeveloperReads::marker($item, $user, $baseline) : null,
-            'answer' => $item->reporterAnswer(),
-        ];
     }
 
     private static function typeFilter(mixed $value): ?FeedbackType
