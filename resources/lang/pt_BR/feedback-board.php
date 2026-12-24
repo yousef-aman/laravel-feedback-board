@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'O arquivo :name tem mais de :size MB.',
         'file_type_not_allowed' => 'O tipo do arquivo :name não é permitido.',
         'error_session' => 'Sua sessão expirou. Recarregue a página e tente novamente.',
+        'error_signed_out' => 'Sua sessão expirou. Faça login novamente em outra aba e tente de novo.',
         'error_rate_limited' => 'Muitos relatos em pouco tempo. Espere um minuto e tente novamente.',
         'error_generic' => 'Não foi possível enviar o relato. Tente novamente.',
     ],

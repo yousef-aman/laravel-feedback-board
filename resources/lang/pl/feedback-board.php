@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Plik :name jest większy niż :size MB.',
         'file_type_not_allowed' => 'Plik :name ma niedozwolony typ.',
         'error_session' => 'Twoja sesja wygasła. Odśwież stronę i spróbuj ponownie.',
+        'error_signed_out' => 'Twoja sesja wygasła. Zaloguj się ponownie w innej karcie przeglądarki i spróbuj jeszcze raz.',
         'error_rate_limited' => 'Zbyt wiele zgłoszeń w krótkim czasie. Poczekaj minutę i spróbuj ponownie.',
         'error_generic' => 'Nie udało się wysłać zgłoszenia. Spróbuj ponownie.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Súbor :name je väčší ako :size MB.',
         'file_type_not_allowed' => 'Súbor :name nie je povoleného typu.',
         'error_session' => 'Vaša relácia vypršala. Obnovte stránku a skúste to znova.',
+        'error_signed_out' => 'Vaša relácia vypršala. Prihláste sa znova na inej karte prehliadača a skúste to ešte raz.',
         'error_rate_limited' => 'Príliš veľa hlásení v krátkom čase. Počkajte minútu a skúste to znova.',
         'error_generic' => 'Hlásenie sa nepodarilo odoslať. Skúste to znova.',
     ],

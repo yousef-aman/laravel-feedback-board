@@ -32,6 +32,7 @@ return [
         'file_too_large' => ':name is larger than :size MB.',
         'file_type_not_allowed' => ':name is not an allowed file type.',
         'error_session' => 'Your session has expired. Reload the page and try again.',
+        'error_signed_out' => 'Your session has expired. Sign in again in another tab, then try again.',
         'error_rate_limited' => 'Too many reports in a short time. Wait a minute and try again.',
         'error_generic' => 'The report could not be sent. Try again.',
     ],

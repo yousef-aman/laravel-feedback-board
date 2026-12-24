@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'A fájl mérete meghaladja a megengedett :size MB-ot: :name',
         'file_type_not_allowed' => 'Nem engedélyezett fájltípus: :name',
         'error_session' => 'A munkameneted lejárt. Töltsd újra az oldalt, és próbáld meg ismét.',
+        'error_signed_out' => 'A munkameneted lejárt. Jelentkezz be újra egy másik böngészőlapon, és próbáld meg ismét.',
         'error_rate_limited' => 'Túl sok bejelentés érkezett rövid idő alatt. Várj egy percet, és próbáld újra.',
         'error_generic' => 'A bejelentést nem sikerült elküldeni. Próbáld újra.',
     ],

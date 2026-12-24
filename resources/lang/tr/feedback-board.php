@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name dosyası :size MB sınırından büyük.',
         'file_type_not_allowed' => ':name izin verilen bir dosya türünde değil.',
         'error_session' => 'Oturumunuzun süresi doldu. Sayfayı yenileyip tekrar deneyin.',
+        'error_signed_out' => 'Oturumunuzun süresi doldu. Başka bir sekmede yeniden oturum açıp tekrar deneyin.',
         'error_rate_limited' => 'Kısa sürede çok fazla talep gönderildi. Bir dakika bekleyip tekrar deneyin.',
         'error_generic' => 'Talep gönderilemedi. Tekrar deneyin.',
     ],

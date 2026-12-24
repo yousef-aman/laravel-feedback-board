@@ -59,5 +59,5 @@
                   alone && places.every(Boolean) && preventDefault();
               });
           })">
-    <p class="{{ $class ?? 'fb-error' }}" role="alert" x-init="$el.scrollIntoView({ block: 'center' })">{{ __('feedback-board::feedback-board.form.error_session') }}</p>
+    <p class="{{ $class ?? 'fb-error' }}" role="alert" x-init="$el.scrollIntoView({ block: 'center' })">{{ __('feedback-board::feedback-board.form.error_signed_out') }}</p>
 </template>

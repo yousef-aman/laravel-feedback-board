@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name lebih besar dari :size MB.',
         'file_type_not_allowed' => 'Jenis berkas :name tidak diizinkan.',
         'error_session' => 'Sesi Anda telah berakhir. Muat ulang halaman, lalu coba lagi.',
+        'error_signed_out' => 'Sesi Anda telah berakhir. Masuk kembali di tab lain, lalu coba lagi.',
         'error_rate_limited' => 'Terlalu banyak laporan dalam waktu singkat. Tunggu satu menit, lalu coba lagi.',
         'error_generic' => 'Laporan gagal dikirim. Silakan coba lagi.',
     ],

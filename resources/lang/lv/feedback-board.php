@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Fails :name ir lielāks par :size MB.',
         'file_type_not_allowed' => 'Faila :name tips nav atļauts.',
         'error_session' => 'Jūsu sesija ir beigusies. Pārlādējiet lapu un mēģiniet vēlreiz.',
+        'error_signed_out' => 'Jūsu sesija ir beigusies. Pierakstieties no jauna citā cilnē un mēģiniet vēlreiz.',
         'error_rate_limited' => 'Pārāk daudz ziņojumu īsā laikā. Uzgaidiet minūti un mēģiniet vēlreiz.',
         'error_generic' => 'Ziņojumu neizdevās nosūtīt. Mēģiniet vēlreiz.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Fail :name on suurem kui :size MB.',
         'file_type_not_allowed' => 'Faili :name tüüp ei ole lubatud.',
         'error_session' => 'Teie seanss on aegunud. Laadige leht uuesti ja proovige veel kord.',
+        'error_signed_out' => 'Teie seanss on aegunud. Logige teisel vahekaardil uuesti sisse ja proovige veel kord.',
         'error_rate_limited' => 'Lühikese aja jooksul on saadetud liiga palju pöördumisi. Oodake minut ja proovige uuesti.',
         'error_generic' => 'Pöördumist ei õnnestunud saata. Proovige uuesti.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name faylı :size MB həddindən böyükdür.',
         'file_type_not_allowed' => ':name icazə verilən fayl növündə deyil.',
         'error_session' => 'Sessiyanızın vaxtı bitib. Səhifəni yeniləyib təkrar cəhd edin.',
+        'error_signed_out' => 'Sessiyanızın vaxtı bitib. Başqa vərəqdə yenidən daxil olub təkrar cəhd edin.',
         'error_rate_limited' => 'Qısa müddətdə həddindən çox müraciət göndərildi. Bir dəqiqə gözləyib təkrar cəhd edin.',
         'error_generic' => 'Müraciəti göndərmək mümkün olmadı. Təkrar cəhd edin.',
     ],

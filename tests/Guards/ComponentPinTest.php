@@ -107,7 +107,7 @@ it('has a place in every component that says so in the language of the page', fu
     $this->signIn($this->dev, 'web');
 
     Livewire::test($component, property_exists($component, 'item') ? ['item' => $this->report] : [])
-        ->assertSeeHtml('<template data-fb-session')->assertSee('انتهت الجلسة');
+        ->assertSeeHtml('<template data-fb-session')->assertSee('سجِّل الدخول من جديد في تبويب آخر');
 })->with(fbComponents());
 
 it('saves nothing for the person who signed in on the same guard since', function () {

@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name fitxategiak :size MB baino gehiago ditu.',
         'file_type_not_allowed' => ':name fitxategiaren mota ez dago baimenduta.',
         'error_session' => 'Zure saioa iraungi da. Kargatu berriz orrialdea eta saiatu berriro.',
+        'error_signed_out' => 'Zure saioa iraungi da. Hasi saioa berriz beste fitxa batean eta saiatu berriro.',
         'error_rate_limited' => 'Abisu gehiegi denbora gutxian. Itxaron minutu bat eta saiatu berriro.',
         'error_generic' => 'Ezin izan da abisua bidali. Saiatu berriro.',
     ],
