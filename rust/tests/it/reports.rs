@@ -252,6 +252,11 @@ async fn a_report_keeps_the_address_of_its_page(app: Application) -> laravel::Re
             None,
             json!(null),
         ),
+        (
+            json!({ "url": "https://app.test/a\0b" }),
+            None,
+            json!("https://app.test/a\0b"),
+        ),
         (json!("https://app.test/a"), None, json!(null)),
         (json!(null), Some(&*too_long), json!(null)),
         (json!(null), None, json!(null)),
