@@ -36,7 +36,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rust
-      - run: cargo test --locked --all-features
+      - run: cargo test --locked
+      - run: cargo test --locked --features mcp
   databases:
     runs-on: ubuntu-latest
     name: Rust stable · MySQL 8.4 · PostgreSQL 17
@@ -62,10 +63,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rust
-      - run: cargo test --locked --all-features --lib --test it -- --test-threads=4
+      - run: cargo test --locked --features mcp --lib --test it -- --test-threads=4
         env:
           TEST_DATABASE_URL: mysql://root:test@127.0.0.1:3306/board
-      - run: cargo test --locked --all-features --lib --test it -- --test-threads=4
+      - run: cargo test --locked --features mcp --lib --test it -- --test-threads=4
         env:
           TEST_DATABASE_URL: postgres://test:test@127.0.0.1:5432/board
   package:
@@ -82,7 +83,8 @@ jobs:
         with:
           workspaces: rust
       - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
-      - run: cargo doc --locked --no-deps --all-features --features "$DRIVER"
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features mcp -- -D warnings
+      - run: cargo doc --locked --no-deps --features "mcp,$DRIVER"
       # Builds the crate from its own file, as `cargo publish` does.
-      - run: cargo package --locked --features "$DRIVER"
+      - run: cargo package --locked --features "mcp,$DRIVER"
