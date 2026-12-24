@@ -2,6 +2,9 @@
 //!
 //! `cargo run --example host` serves it at <http://127.0.0.1:8000>. `SERVER_PORT` chooses another
 //! port, and `APP_LOCALE=ar` another language. The data stays in `target/example`.
+//!
+//! An application of yours needs four things of it: `FeedbackUser` in `user.rs`, the provider in
+//! `configure`, `{{ feedback_board() }}` in the layout, and a login page that Laravel knows.
 
 mod user;
 
