@@ -438,7 +438,7 @@ Add it to your listeners as `laravel.Listen(CountFixedReports)`.
 
 ## Personal data
 
-**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
+**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. A damaged picture that the package cannot read is stored as it was sent. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
 
 A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
 
