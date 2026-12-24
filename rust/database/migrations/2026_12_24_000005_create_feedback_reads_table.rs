@@ -11,7 +11,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
                 .constrained()
                 .cascade_on_delete();
             table.string("reader_type");
-            table.string("reader_id").length(64);
+            table.string("reader_id");
             table.timestamp("read_at");
 
             table

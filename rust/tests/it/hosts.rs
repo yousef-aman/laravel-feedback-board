@@ -47,6 +47,20 @@ async fn a_user_has_a_text_as_key(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+#[laravel::test(app = with_accounts)]
+async fn a_key_can_have_255_characters(app: Application) -> laravel::Result<()> {
+    let code = "c".repeat(255);
+    let account = create!(Account {
+        code: &code,
+        email: "long@app.test",
+        password: "password"
+    })
+    .await?;
+
+    sends_and_follows_a_report(&app, &account, &code).await;
+    Ok(())
+}
+
 async fn sends_and_follows_a_report<U: FeedbackUser + Authenticatable>(
     app: &Application,
     user: &U,
