@@ -1,4 +1,4 @@
-mod attachment;
+pub mod attachment;
 mod button;
 pub mod reporter;
 mod screens;

@@ -50,6 +50,12 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route
                     .post("/reports/{feedback_item}/answer", answers::store)
                     .middleware(limit("replies", replies::PER_MINUTE));
+                route
+                    .post(
+                        "/comments/{feedback_comment}/attachments",
+                        attachments::store_on_comment,
+                    )
+                    .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
             });
     });
 }

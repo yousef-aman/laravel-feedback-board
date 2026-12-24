@@ -2,6 +2,7 @@ mod support;
 
 mod answers;
 mod attachments;
+mod comment_images;
 mod config;
 mod hosts;
 mod launcher;

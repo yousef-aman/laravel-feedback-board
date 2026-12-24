@@ -217,6 +217,34 @@ async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+#[laravel::test(app = create_recorded)]
+async fn an_image_for_a_comment(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+    let lena = scenario.person("lena");
+    let reply = app
+        .post(format!("{REPORTS}/10/replies"))
+        .acting_as(lena)
+        .json(json!({ "body": "Here it is." }))
+        .await
+        .json();
+    let add = |comment: &Value, name: &str| {
+        app.post(format!(
+            "/feedback-board/api/v1/comments/{comment}/attachments"
+        ))
+        .acting_as(lena)
+        .attach("file", Attachment::from_data(pictures::PNG, name))
+    };
+
+    let image = add(&reply["data"]["comment_id"], "menu.png").await;
+    let late = add(&json!(13), "late.png").await;
+
+    image.assert_status(201);
+    assert_recorded("comment-attachment", &image.json());
+    late.assert_status(409);
+    assert_recorded("comment-refused-attachment", &late.json());
+    Ok(())
+}
+
 #[test]
 #[should_panic(expected = ".data.name: \"other.png\", recorded as \"search.png\"")]
 fn another_answer_is_noticed() {
