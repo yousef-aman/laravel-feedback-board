@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createReport, uploadFile } from '../../../ui/core/client'
 import { loadButtonConfig } from '../../../ui/core/screens'
 import type { ReportInput } from '../../../ui/core/types'
-import { answer, failure, fakeFetch, FakeUpload, file } from './fakes'
+import { answer, failure, fakeFetch, FakeUpload, file, showPage } from './fakes'
 
 const REPORTS = 'http://localhost/feedback-board/api/v1/reports?signature=abc'
 const input: ReportInput = { type: 'bug', title: 'T', description: 'D', page: { url: 'http://localhost/orders/5' } }
@@ -46,6 +46,22 @@ describe('timeouts', () => {
         expect((await failed).status).toBe(0)
     })
 
+    it('gives the answer its 30 seconds again when the browser brings the page back', async () => {
+        vi.useFakeTimers()
+        hangingFetch()
+        const failed = failure(createReport(REPORTS, input))
+        let settled = false
+        void failed.then(() => (settled = true))
+
+        await vi.advanceTimersByTimeAsync(29_999)
+        showPage(true)
+        await vi.advanceTimersByTimeAsync(29_999)
+        expect(settled).toBe(false)
+        await vi.advanceTimersByTimeAsync(1)
+
+        expect((await failed).status).toBe(0)
+    })
+
     it('cuts an upload only after 60 seconds without progress', async () => {
         vi.useFakeTimers()
         const failed = failure(uploadFile('http://localhost/up', file('a.png'), noProgress))
@@ -82,6 +98,8 @@ describe('timeouts', () => {
         FakeUpload.last.onerror?.()
         await lost
 
+        expect(vi.getTimerCount()).toBe(0)
+        showPage(true)
         expect(vi.getTimerCount()).toBe(0)
     })
 })
