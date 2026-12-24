@@ -11,6 +11,7 @@ it('has an index for every column that a report is found by', function (string $
     ['feedback_attachments', 'feedback_item_id'],
     ['feedback_attachments', 'feedback_comment_id'],
     ['feedback_activities', 'feedback_item_id'],
+    ['feedback_reads', 'feedback_item_id'],
     ['feedback_prepared_replies', 'feedback_item_id'],
 ]);
 

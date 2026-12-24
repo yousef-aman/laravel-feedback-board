@@ -11,6 +11,7 @@ return new class extends Migration {
         ['feedback_attachments', 'feedback_item_id'],
         ['feedback_attachments', 'feedback_comment_id'],
         ['feedback_activities', 'feedback_item_id'],
+        ['feedback_reads', 'feedback_item_id'],
     ];
 
     public function up(): void {
