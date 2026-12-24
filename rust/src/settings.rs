@@ -1,0 +1,169 @@
+use std::str::FromStr;
+
+use laravel::config::Section;
+use serde::Serialize;
+
+use crate::files::IMAGES;
+
+/// How the feedback board behaves.
+///
+/// Settings with a `FEEDBACK_BOARD_*` variable are read from the environment. Change any of them
+/// where the application sets its configuration:
+///
+/// ```no_run
+/// # let mut config = laravel::config::Config::default();
+/// config.section_mut::<feedback_board::Settings>().max_files = 5;
+/// ```
+#[derive(Clone, Debug, Section)]
+pub struct Settings {
+    /// The project that new reports are filed under, for applications that share a database.
+    #[env("FEEDBACK_BOARD_PROJECT", default = "default")]
+    pub project: String,
+
+    /// The first part of every address of the package.
+    #[section(default = "feedback-board")]
+    pub route_prefix: String,
+
+    /// When the screens are dark.
+    #[env("FEEDBACK_BOARD_THEME", default = Theme::Class)]
+    pub theme: Theme,
+
+    /// The disk that keeps the files. It should be private: the package checks who may open one.
+    #[env("FEEDBACK_BOARD_DISK", default = "local")]
+    pub disk: String,
+
+    /// The directory of the files on their disk.
+    #[section(default = "feedback-board")]
+    pub directory: String,
+
+    /// The most kilobytes in one file.
+    #[section(default = 10_240)]
+    pub max_kb: u64,
+
+    /// The most files in the report form, and in one reply. At least 1.
+    #[section(default = 10)]
+    pub max_files: usize,
+
+    /// The kinds of files that a report accepts, by extension.
+    #[section(default = ["jpg", "jpeg", "png", "gif", "webp", "pdf", "txt", "log"].map(str::to_owned).to_vec())]
+    pub allowed_mimes: Vec<String>,
+
+    /// Whether to remove the location and the camera's details from JPEG, PNG, and WebP files.
+    #[section(default = true)]
+    pub strip_metadata: bool,
+
+    /// The reports that one user may send a minute.
+    #[section(default = 10)]
+    pub rate_limit: u32,
+
+    /// Whether a report keeps the page it was sent from and the application's version.
+    #[env("FEEDBACK_BOARD_CONTEXT", default = true)]
+    pub context: bool,
+
+    /// The version to keep with a report. Without one, it is the short commit hash, if the
+    /// application runs from a Git checkout.
+    #[env("FEEDBACK_BOARD_APP_VERSION")]
+    pub app_version: Option<String>,
+
+    /// The name for the application's users in the `*_type` columns.
+    #[section(default = "user")]
+    pub user_type: String,
+}
+
+impl Settings {
+    pub(crate) fn max_files(&self) -> usize {
+        self.max_files.max(1)
+    }
+
+    pub(crate) fn extensions(&self) -> Vec<String> {
+        self.allowed_mimes
+            .iter()
+            .map(|extension| extension.trim().to_lowercase())
+            .collect()
+    }
+
+    pub(crate) fn image_extensions(&self) -> Vec<&'static str> {
+        let allowed = self.extensions();
+
+        IMAGES
+            .into_iter()
+            .map(|(image, _)| image)
+            .filter(|image| allowed.iter().any(|extension| extension == image))
+            .collect()
+    }
+
+    pub(crate) const fn max_bytes(&self) -> u64 {
+        self.max_kb.saturating_mul(1024)
+    }
+
+    /// The most megabytes in one file, for people: `10`, `0.5`.
+    pub(crate) fn max_megabytes(&self) -> String {
+        let megabytes = format!("{:.1}", self.max_kb as f64 / 1024.0);
+
+        megabytes
+            .strip_suffix(".0")
+            .unwrap_or(&megabytes)
+            .to_owned()
+    }
+}
+
+/// What a coding agent may do through the MCP server.
+#[derive(Clone, Debug, Section)]
+pub struct McpSettings {
+    #[env("FEEDBACK_BOARD_MCP", default = false)]
+    pub enabled: bool,
+
+    /// The most that any key may do. Each key's own level can only be lower.
+    #[env("FEEDBACK_BOARD_MCP_OUTCOMES", default = McpOutcomes::Off)]
+    pub outcomes: McpOutcomes,
+}
+
+/// When the screens are dark.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    /// When an element around the screen has the class `dark`.
+    Class,
+    /// When the reader's operating system is.
+    System,
+    Light,
+    Dark,
+}
+
+/// How far a coding agent may go with an answer to the reporter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum McpOutcomes {
+    /// It writes notes for the developers only.
+    Off,
+    /// It prepares answers, and a developer sends them.
+    Drafts,
+    /// It sends an answer that a developer approved.
+    Send,
+}
+
+impl FromStr for Theme {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.trim().to_lowercase().as_str() {
+            "class" => Ok(Self::Class),
+            "system" => Ok(Self::System),
+            "light" => Ok(Self::Light),
+            "dark" => Ok(Self::Dark),
+            _ => Err("it isn't `class`, `system`, `light`, or `dark`".to_owned()),
+        }
+    }
+}
+
+impl FromStr for McpOutcomes {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.trim().to_lowercase().as_str() {
+            "off" => Ok(Self::Off),
+            "drafts" => Ok(Self::Drafts),
+            "send" => Ok(Self::Send),
+            _ => Err("it isn't `off`, `drafts`, or `send`".to_owned()),
+        }
+    }
+}
