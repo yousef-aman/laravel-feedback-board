@@ -2,7 +2,7 @@
 
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Exceptions, Notification, Route, Schema, Storage};
+use Illuminate\Support\Facades\{Cache, DB, Exceptions, Notification, Route, Schema, Storage};
 use YousefAman\FeedbackBoard\Actions\{DiscardOutcomeReply, SendOutcomeReply};
 use YousefAman\FeedbackBoard\Enums\PreparedReplyState;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackPreparedReply};
@@ -112,6 +112,20 @@ it('deletes the old file when a new upload replaces it', function () {
     expect($reply->image_name)->toBe('after.png')
         ->and(Storage::disk('local')->exists($old))->toBeFalse()
         ->and(Storage::disk('local')->exists($reply->image_path))->toBeTrue();
+});
+
+it('adds no image to a reply that was approved while the disk was writing', function () {
+    [$reply, $url] = replyWithUploadLink();
+    beforeNextTransaction(function () use ($reply) {
+        Cache::store(config('feedback-board.destinations.lock_store'))->lock('feedback-board:prepared:'.$reply->feedback_item_id)->forceRelease();
+        approve($reply->fresh());
+    });
+
+    $this->post($url, ['image' => UploadedFile::fake()->image('after.png')])->assertNotFound();
+
+    expect($reply->fresh()->state)->toBe(PreparedReplyState::Approved)
+        ->and($reply->fresh()->image_path)->toBeNull()
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
 it('returns an approved reply to draft when a link is issued', function () {

@@ -48,6 +48,12 @@ final class PendingFixImage
 
         try {
             DB::transaction(function () use ($reply, $disk, $path, $size, $file, $extension, $old): void {
+                // A slow disk outlasts the lock, and nobody may have approved an image they did not see.
+                $now = FeedbackPreparedReply::lockForUpdate()->find($reply->getKey());
+                if ($now === null || $now->state !== $reply->state || $now->upload_token_hash !== $reply->upload_token_hash) {
+                    throw OutcomeReplyProblem::notActive();
+                }
+
                 $reply->forceFill([
                     'image_disk' => $disk,
                     'image_path' => $path,
