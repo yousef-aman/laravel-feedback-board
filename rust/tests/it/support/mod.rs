@@ -16,6 +16,7 @@ use laravel::testing::MakesHttpRequests;
 use laravel::view::Html;
 use serde_json::{Value, json};
 
+pub use contract::{assert_recorded, recording};
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};
 

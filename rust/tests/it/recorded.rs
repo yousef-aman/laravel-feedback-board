@@ -1,0 +1,126 @@
+//! The answers that every edition of the package gives for the same data.
+
+use laravel::Application;
+use laravel::http::client::Attachment;
+use laravel::model::update;
+use laravel::testing::prelude::*;
+
+use crate::support::{Scenario, assert_recorded, create_recorded, document, pictures, recording};
+
+#[laravel::test(app = create_recorded)]
+async fn the_button_of_a_reporter(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let answer = app
+        .get("/feedback-board/api/v1/config?lang=en")
+        .acting_as(scenario.person("lena"))
+        .await;
+
+    answer.assert_ok();
+    assert_recorded("config-form", &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn the_link_of_someone_who_may_not_report_any_more(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+    let mut lena = scenario.person("lena").clone();
+    update!(lena { can_report: false }).await?;
+
+    let answer = app
+        .get("/feedback-board/api/v1/config?lang=en")
+        .acting_as(&lena)
+        .await;
+
+    answer.assert_ok();
+    assert_recorded("config-reports", &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn the_screen_of_the_reporters(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let page = app
+        .get("/feedback-board/feedback")
+        .acting_as(scenario.person("lena"))
+        .await;
+
+    assert_recorded("reports-screen", &document(&page.text()).unwrap());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn the_screen_of_the_developers(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let page = app
+        .get("/feedback-board/feedback/board")
+        .acting_as(scenario.person("omar"))
+        .await;
+
+    assert_recorded("board-screen", &document(&page.text()).unwrap());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn a_new_report_and_its_file(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+    let lena = scenario.person("lena");
+    let button = app
+        .get("/feedback-board/api/v1/config?lang=en")
+        .acting_as(lena)
+        .await
+        .json();
+
+    let report = app
+        .post(button["data"]["urls"]["reports"].as_str().unwrap())
+        .acting_as(lena)
+        .json(json!({
+            "type": "bug",
+            "title": "The search finds nothing",
+            "description": "Not even my own name.",
+        }))
+        .await;
+
+    report.assert_status(201);
+    assert_recorded("report-created", &report.json());
+
+    let file = app
+        .post(
+            report.json()["data"]["attachments"]["url"]
+                .as_str()
+                .unwrap(),
+        )
+        .acting_as(lena)
+        .attach("file", Attachment::from_data(pictures::PNG, "search.png"))
+        .await;
+
+    file.assert_status(201);
+    assert_recorded("report-attachment", &file.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let answer = app
+        .post("/feedback-board/api/v1/reports/10/attachments")
+        .acting_as(scenario.person("lena"))
+        .attach("file", Attachment::from_data(pictures::PNG, "late.png"))
+        .await;
+
+    answer.assert_status(409);
+    assert_recorded("report-refused-attachment", &answer.json());
+    Ok(())
+}
+
+#[test]
+#[should_panic(expected = ".data.name: \"other.png\", recorded as \"search.png\"")]
+fn another_answer_is_noticed() {
+    let mut answer = recording("report-attachment");
+    answer["data"]["name"] = "other.png".into();
+
+    assert_recorded("report-attachment", &answer);
+}
