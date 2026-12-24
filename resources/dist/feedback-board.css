@@ -2768,6 +2768,13 @@
     max-inline-size: none;
 }
 
+/* The whole page is the package's surface here, so the forced themes need no second one. */
+.fb-standalone .fb-reports,
+.fb-standalone .fb-kanban {
+    padding: 0;
+    background: none;
+}
+
 @media (min-width: 40rem) {
     .fb-appbar__inner {
         padding-inline: 2rem;

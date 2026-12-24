@@ -93,5 +93,5 @@ it('no longer promises the hub', function () {
     expect($readme)->not->toContain('developer hub')
         ->and($readme)->toContain('Receiving signed reports from another system is planned — see the [Roadmap](#roadmap).')
         ->and($readme)->toContain('Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps.')
-        ->and($readme)->toContain('Planned: receiving signed reports from another system, and Filament Neo support.');
+        ->and($readme)->toContain('Planned: receiving signed reports from another system, and a plugin for Filament\'s React panels.');
 });

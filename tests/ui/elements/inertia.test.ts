@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReportPage } from '../../../ui/react/ReportSheet'
 import '../../../ui/elements/button'
-import { answer, fakeFetch } from '../core/fakes'
+import { answer, fakeFetch, showPage } from '../core/fakes'
 import { formConfig, reportsConfig } from '../react/helpers'
 import { dialogHosts, loadStylesheets, printed, put, rootOf, serveForm, settled, standInForm } from './helpers'
 
@@ -327,5 +327,20 @@ describe('feedback-board:refresh', () => {
         await settled()
         expect(file.shown[2]).toMatchObject({ open: true, config: other })
         expect(scope?.dir).toBe('rtl')
+    })
+})
+
+describe('the link in a page that the browser brings back', () => {
+    it.each([
+        ['goes when nobody is signed in any more', printed(reportsConfig()), answer(401, { message: 'Unauthenticated.' }), null],
+        ['comes for somebody who may only follow earlier reports', '', answer(200, { data: reportsConfig() }), 'My reports'],
+    ])('%s', async (_, before, reply, after) => {
+        fakeFetch(reply)
+        const element = put(NAME, before, { 'data-config': CONFIG_URL })
+
+        showPage(true)
+        await settled()
+
+        expect(label(element)).toBe(after)
     })
 })

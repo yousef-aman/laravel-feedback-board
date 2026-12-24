@@ -107,6 +107,11 @@ export class FakeUpload implements Sent {
     }
 }
 
+/** The browser shows the page: a new one, or one that it kept as it was left. */
+export function showPage(persisted: boolean): void {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }))
+}
+
 export function file(name: string, type = 'image/png'): File {
     return new File(['0123456789'], name, { type })
 }

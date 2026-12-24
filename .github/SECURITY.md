@@ -2,9 +2,11 @@
 
 ## Supported versions
 
-| Version | Supported |
-|---------|-----------|
-| 1.x     | Yes       |
+| Package | Version | Supported |
+|---------|---------|-----------|
+| Laravel (PHP) | 1.x | Yes |
+| Laravel for Rust | 0.1.x | Yes |
+| Laravel for Go | 0.1.x | Yes |
 
 ## Reporting a vulnerability
 
@@ -14,7 +16,7 @@ Report them privately through GitHub instead: open the repository's **Security**
 
 Please include:
 
-- the package version and your Laravel, Livewire and (if used) Filament versions;
+- which of the three packages it is, its version, and your Laravel, Livewire and (if used) Filament versions;
 - what an attacker can do, and under which configuration (for example, which destinations, AI triage or the ingest endpoint are enabled);
 - steps or a minimal proof of concept to reproduce it.
 
