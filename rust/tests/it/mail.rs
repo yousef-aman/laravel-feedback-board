@@ -1,12 +1,17 @@
+use std::time::Duration;
+
 use feedback_board::FeedbackBoard;
+use laravel::config::mail::{Mail, MailerConfig};
 use laravel::db::{self, col, values};
 use laravel::http::client::Attachment;
-use laravel::mail::{self, MailFake, Message};
+use laravel::mail::{self, Email, MailFake, Message, SentMessage, Transport};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::Value;
+use tokio::sync::Notify;
+use tokio::time::timeout;
 
 use crate::board::BOARD;
 use crate::board::desk::Desk;
@@ -35,9 +40,43 @@ fn without_mail() -> Application {
         .create()
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("the mail server is down")]
+struct ServerIsDown;
+
+struct BrokenTransport;
+
+impl Transport for BrokenTransport {
+    async fn send(&self, _: &Email) -> laravel::Result<SentMessage> {
+        Err(ServerIsDown.into())
+    }
+}
+
+static LOGGED: Notify = Notify::const_new();
+
 fn with_a_broken_mailer() -> Application {
     configure()
-        .with_envs([DEVELOPERS, ("MAIL_MAILER", "resend")])
+        .with_envs([DEVELOPERS, ("MAIL_MAILER", "broken")])
+        .with_config(|config, _| {
+            let mailer = MailerConfig::custom("broken");
+            config.section_mut::<Mail>().add_mailer("broken", mailer);
+        })
+        .with_services(|app| {
+            app.mail()
+                .extend("broken", async |_, _| Ok(BrokenTransport));
+        })
+        // The framework writes what it reports to the log.
+        .with_errors(|errors, _| {
+            errors.report(|_: &ServerIsDown| LOGGED.notify_one());
+        })
+        .create()
+}
+
+fn with_its_own_template() -> Application {
+    let base = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/own-mail");
+
+    configure()
+        .with_envs([DEVELOPERS, ("APP_BASE_PATH", base)])
         .create()
 }
 
@@ -455,7 +494,24 @@ async fn a_list_that_fails_stops_no_report(app: Application) -> laravel::Result<
 }
 
 #[laravel::test(app = with_a_broken_mailer)]
-async fn a_mail_that_fails_stops_no_report(app: Application) -> laravel::Result<()> {
+async fn a_mail_that_fails_is_logged_and_stops_no_report(app: Application) -> laravel::Result<()> {
     send_report(&app, &User::factory().create().await?).await;
+
+    timeout(Duration::from_secs(5), LOGGED.notified())
+        .await
+        .expect("nothing was logged");
+    app.assert_database_count("feedback_items", 1).await;
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_template)]
+async fn an_application_replaces_the_template(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+
+    send_report(&app, &User::factory().create().await?).await;
+
+    let (html, text) = texts_of(&mail, "omar@app.test");
+    assert!(html.contains("<p>Acme says: A new report was submitted.</p>"));
+    assert!(text.contains("Acme says: A new report was submitted."));
     Ok(())
 }

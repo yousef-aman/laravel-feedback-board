@@ -161,6 +161,7 @@ async fn release(reply: &FeedbackPreparedReply, dry_run: bool, reason: &str) -> 
 
 #[cfg(test)]
 mod tests {
+    use laravel::db::{self, col, values};
     use laravel::model::{create, update};
     use laravel::process;
     use laravel::testing::prelude::*;
@@ -340,6 +341,50 @@ mod tests {
         for reply in [&by_terminal, &declined, &unknown] {
             assert_eq!(state_of(reply).await?, PreparedReplyState::Approved);
         }
+        Ok(())
+    }
+
+    #[laravel::test(app = with_drafts)]
+    async fn a_reply_that_fails_does_not_stop_the_next(app: Application) -> laravel::Result<()> {
+        let omar = developer().await?;
+        let broken = approved(&omar, Via::Board).await?;
+        let next = approved(&omar, Via::Board).await?;
+        db::table("feedback_items")
+            .filter(col("id").eq(broken.feedback_item_id))
+            .update(values! { status: "unknown" })
+            .await?;
+        let _processes = process::fake().with("git merge-base *", process::result());
+
+        app.command("feedback-board:release-replies")
+            .await
+            .assert_successful()
+            .assert_output_contains(&format!(
+                "Report {}: failed to send. The log says why.",
+                broken.feedback_item_id
+            ))
+            .assert_output_contains(&format!("Report {}: sent", next.feedback_item_id));
+
+        assert_eq!(state_of(&broken).await?, PreparedReplyState::Approved);
+        assert_eq!(state_of(&next).await?, PreparedReplyState::Sent);
+        Ok(())
+    }
+
+    #[laravel::test(app = with_drafts)]
+    async fn replies_that_cannot_be_read_fail_the_command(app: Application) -> laravel::Result<()> {
+        let reply = approved(&developer().await?, Via::Board).await?;
+        db::table("feedback_prepared_replies")
+            .update(values! { approved_via: "unknown" })
+            .await?;
+        let processes = process::fake();
+
+        for arguments in [String::new(), format!(" {}", reply.feedback_item_id)] {
+            app.command(&format!("feedback-board:release-replies{arguments}"))
+                .await
+                .assert_exit_code(1);
+        }
+
+        processes.assert_nothing_ran();
+        app.assert_database_count("feedback_comments", 0).await;
         Ok(())
     }
 
