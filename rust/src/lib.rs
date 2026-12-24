@@ -4,10 +4,15 @@
 //! An application implements [`FeedbackUser`] for its users and adds [`FeedbackBoard`] to its
 //! providers.
 
+#[cfg_attr(not(test), expect(dead_code, reason = "no route calls them yet"))]
+mod actions;
 mod context;
 mod current_user;
 mod directory;
 mod documents;
+mod events;
+#[cfg(test)]
+mod factories;
 mod files;
 mod http;
 mod launcher;
@@ -31,6 +36,8 @@ extern crate self as feedback_board;
 )]
 mod support;
 
+pub use events::FeedbackStatusChanged;
+pub use models::Status;
 pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};

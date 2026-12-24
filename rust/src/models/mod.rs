@@ -10,7 +10,7 @@ pub use activity::{ActivityAction, FeedbackActivity};
 pub use agent_key::AgentLevel;
 pub use attachment::FeedbackAttachment;
 pub use comment::FeedbackComment;
-pub use item::{FeedbackItem, ReportPolicy, ReportType};
+pub use item::{FeedbackItem, Priority, ReportPolicy, ReportType, ReporterAnswer, Status};
 
 #[cfg_attr(
     not(test),
