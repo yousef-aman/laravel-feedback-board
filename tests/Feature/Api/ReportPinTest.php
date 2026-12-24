@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Http\UploadedFile;
+use Illuminate\Http\{Request, UploadedFile};
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\TestUser;
@@ -188,3 +189,26 @@ it('keeps the user in the attachments URL', function () {
     $this->actingAs(TestUser::create(['name' => 'Someone else', 'email' => 'other@x.com']))
         ->postJson($url, ['file' => UploadedFile::fake()->image('b.png')])->assertUnauthorized();
 });
+
+it('takes a page that was signed before the key of the app changed', function () {
+    Storage::fake('local');
+    $this->actingAs($this->user);
+    $page = ReportPin::query('web', 'ar');
+    config()->set('app.previous_keys', [config('app.key')]);
+    config()->set('app.key', 'base64:'.base64_encode(str_repeat('b', 32)));
+
+    $attachments = $this->postJson(pinnedStoreUrl($page), ['type' => 'bug', 'title' => 'Save fails'])->assertCreated()->json('data.attachments.url');
+
+    expect($attachments)->not->toContain($page['signature']);
+    $this->post($attachments, ['file' => UploadedFile::fake()->image('a.png')])->assertCreated();
+});
+
+it('takes no page signed with a key the app does not have, nor with an empty one', function (string $key) {
+    $current = config('app.key');
+    config()->set('app.key', $key);
+    $page = ReportPin::query('web', 'ar');
+    config()->set('app.key', $current);
+    config()->set('app.previous_keys', ['', 'base64:'.base64_encode(str_repeat('b', 32))]);
+
+    expect(fn () => ReportPin::verify(Request::create('/', 'GET', $page)))->toThrow(HttpException::class);
+})->with(['another key' => 'base64:'.base64_encode(str_repeat('c', 32)), 'an empty key' => '']);

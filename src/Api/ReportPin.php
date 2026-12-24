@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Api;
 
+use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use YousefAman\FeedbackBoard\FeedbackBoard;
@@ -21,7 +22,7 @@ final class ReportPin
     {
         $user = self::exists($guard) ? app(FeedbackBoard::class)->userOn($guard) : null;
 
-        return self::signed($guard, $locale, $user === null ? null : self::digest($guard, $user));
+        return self::signed($guard, $locale, $user === null ? null : self::digest($guard, $user, self::keys()[0]));
     }
 
     /**
@@ -45,7 +46,7 @@ final class ReportPin
 
         abort_unless(
             is_string($guard) && is_string($locale) && ($user === null || is_string($user)) && is_string($signature)
-                && hash_equals(self::sign($guard, $locale, $user), $signature)
+                && self::matches($signature, fn (string $key) => self::sign($guard, $locale, $user, $key))
                 && self::exists($guard)
                 && self::isLocale($locale),
             403,
@@ -67,7 +68,7 @@ final class ReportPin
     {
         $pinned = $request->attributes->get(self::USER_ATTRIBUTE);
 
-        return $pinned === null || hash_equals($pinned, self::digest($guard, $user));
+        return $pinned === null || self::matches($pinned, fn (string $key) => self::digest($guard, $user, $key));
     }
 
     public static function isLocale(string $locale): bool
@@ -86,22 +87,37 @@ final class ReportPin
             'guard' => $guard,
             'locale' => $locale,
             ...($user === null ? [] : ['user' => $user]),
-            'signature' => self::sign($guard, $locale, $user),
+            'signature' => self::sign($guard, $locale, $user, self::keys()[0]),
         ];
     }
 
-    private static function digest(string $guard, Authenticatable $user): string
+    private static function digest(string $guard, Authenticatable $user, #[\SensitiveParameter] string $key): string
     {
-        return substr(self::hash('feedback-board.pin-user|'.$guard.'|'.$user->getAuthIdentifier()), 0, 16);
+        return substr(hash_hmac('sha256', 'feedback-board.pin-user|'.$guard.'|'.$user->getAuthIdentifier(), $key), 0, 16);
     }
 
-    private static function sign(string $guard, string $locale, ?string $user): string
+    private static function sign(string $guard, string $locale, ?string $user, #[\SensitiveParameter] string $key): string
     {
-        return self::hash('feedback-board.pin|'.$guard.'|'.$locale.($user === null ? '' : '|'.$user));
+        return hash_hmac('sha256', 'feedback-board.pin|'.$guard.'|'.$locale.($user === null ? '' : '|'.$user), $key);
     }
 
-    private static function hash(string $text): string
+    /** @param  Closure(string): string  $hash  given a key */
+    private static function matches(string $given, Closure $hash): bool
     {
-        return hash_hmac('sha256', $text, (string) config('app.key'));
+        foreach (self::keys() as $key) {
+            if (hash_equals($hash($key), $given)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return non-empty-list<string> the current key first; a page opened before a rotation was signed with an older one */
+    private static function keys(): array
+    {
+        $previous = array_filter((array) config('app.previous_keys', []), fn (mixed $key) => is_string($key) && $key !== '');
+
+        return [(string) config('app.key'), ...array_values($previous)];
     }
 }
