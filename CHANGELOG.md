@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The React button's fields cannot be changed while the report is being sent.** What was typed meanwhile was not in the report, and was gone once it had arrived.
 - **The React button starts empty for another user.** When an app changed the user without loading a new page, for example to act as somebody else, the form still had the text that was typed before.
 - **The React button says that the session has expired also in an app that sends guests to its login page.** It said only that the report could not be sent.
+- **The React button's window works in Safari as in other browsers.** The Tab key left the window after the last text field, a screenshot could be pasted only while the cursor was in a field, and a dropped file was sometimes refused.
 - **The React button gets past the cookie of another app.** When another Laravel app on the same domain had written the `XSRF-TOKEN` cookie, every report failed with "Your session has expired". The button now tries the page's `csrf-token` meta tag as well.
 - **The React button sends files in an app with its own `report` binding.** Where the app's routes bind `{report}` to a model of its own, every file failed.
 - **A page stays usable after a change of the app key.** The report button's signed address got `403` until the page was loaded again. It now works as long as the old key is in `APP_PREVIOUS_KEYS`.
@@ -46,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The report dialog on the board stays in its place.** Searching for a text on the page could scroll the whole dialog, with its close button, out of view.
 - **The mark on a board card no longer covers its badges.** "New" hid part of "Reply ready", and in German part of the report's type.
 - **Links keep their underline in a Filament panel, and in an app with Tailwind.** The reset of both took it away from the links in a report's dialog, and only their colour told them from the text around them.
+- **An iPhone that is held sideways does not zoom into a field.** The fields now have larger text on every touch screen, and not only on a narrow one.
+- **One click selects a new agent key in Safari too.** There, a click selected nothing.
+- **No grey frame around what a new agent key may do.** The browser drew one on the board, except in apps whose CSS removes it.
 - **The screens keep their meaning in forced colours.** With a contrast theme of Windows, the progress of a report, the mark of a new reply and the edges of a window were not drawn.
 
 ### Upgrading

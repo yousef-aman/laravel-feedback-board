@@ -108,7 +108,7 @@ function Keys({ levels, titleId, creating, onClose }: KeysProps) {
                 />
                 <Problem text={problems.name} />
                 {choice && (
-                    <fieldset className="fb-field">
+                    <fieldset className="fb-field fb-fieldset">
                         <legend className="fb-label">{t('agents.level')}</legend>
                         {levels.map((one) => (
                             <label key={one} className="fb-agents__level">
