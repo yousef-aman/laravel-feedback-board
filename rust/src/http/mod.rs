@@ -40,7 +40,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
 
         route
             .prefix("/api/v1")
-            // An application that only has panels of Filament takes these two out.
+            // An application that only has panels of Filament for Rust takes these two out.
             .middleware((TrimStrings::default(), ConvertEmptyStringsToNull::default()))
             .middleware((read_signed_query, Authenticate, identify))
             .group(|route| {
