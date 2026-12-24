@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The report dialog on the board stays in its place.** Searching for a text on the page could scroll the whole dialog, with its close button, out of view.
 - **The mark on a board card no longer covers its badges.** "New" hid part of "Reply ready", and in German part of the report's type.
 - **Links keep their underline in a Filament panel, and in an app with Tailwind.** The reset of both took it away from the links in a report's dialog, and only their colour told them from the text around them.
+- **An iPhone that is held sideways does not zoom into a field.** The fields now have larger text on every touch screen, and not only on a narrow one.
+- **One click selects a new agent key in Safari too.** There, a click selected nothing.
+- **No grey frame around what a new agent key may do.** The browser drew one on the board, except in apps whose CSS removes it.
 - **The screens keep their meaning in forced colours.** With a contrast theme of Windows, the progress of a report, the mark of a new reply and the edges of a window were not drawn.
 
 ### Upgrading
