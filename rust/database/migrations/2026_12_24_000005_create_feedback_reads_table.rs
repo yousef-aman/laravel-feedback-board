@@ -4,7 +4,6 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("feedback_reads", |table| {
             table.id();
-            // NULL marks a developer's first visit to the board.
             table
                 .foreign_id("feedback_item_id")
                 .nullable()

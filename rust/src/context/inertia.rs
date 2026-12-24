@@ -5,8 +5,7 @@ use tokio::fs;
 const PAGES: &str = "resources/js/pages";
 const EXTENSIONS: [&str; 6] = ["tsx", "jsx", "vue", "svelte", "ts", "js"];
 
-/// The file of an Inertia page, from the root of the application. The name comes from a browser,
-/// so it only finds a file that is one of the pages.
+// The name comes from a browser, so it may only find a file that is one of the pages.
 pub async fn page_file(root: &Path, component: &str) -> Option<String> {
     if !is_component(component) {
         return None;

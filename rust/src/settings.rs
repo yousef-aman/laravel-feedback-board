@@ -96,7 +96,6 @@ impl Settings {
         self.max_kb.saturating_mul(1024)
     }
 
-    /// The most megabytes in one file, for people: `10`, `0.5`.
     pub(crate) fn max_megabytes(&self) -> String {
         let megabytes = format!("{:.1}", self.max_kb as f64 / 1024.0);
 

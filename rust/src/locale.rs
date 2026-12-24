@@ -1,4 +1,4 @@
-/// Names that stand for another one: Serbian and Chinese are written in two scripts.
+// Serbian and Chinese are written in two scripts.
 const ALIASES: [(&str, &str); 5] = [
     ("sr", "sr_Latn"),
     ("sr_RS", "sr_Cyrl"),
@@ -7,7 +7,6 @@ const ALIASES: [(&str, &str); 5] = [
     ("zh_MO", "zh_HK"),
 ];
 
-/// Whether a request may choose this locale.
 pub fn is_locale(name: &str) -> bool {
     (1..=35).contains(&name.len())
         && name
@@ -15,7 +14,6 @@ pub fn is_locale(name: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'@' | b'-'))
 }
 
-/// A locale as a BCP 47 tag: `pt_BR` is `pt-BR`, and `sr_RS@latin` is `sr-Latn-RS`.
 pub fn tag(locale: &str) -> String {
     let locale = locale.replace('_', "-");
     let mut parts = locale.split('@');
@@ -32,7 +30,6 @@ pub fn tag(locale: &str) -> String {
     }
 }
 
-/// The names of the files to look in for a locale, the closest first: `pt_BR` and `pt` for `pt-br`.
 pub fn file_names(locale: &str) -> Vec<String> {
     let tag = tag(locale);
     let parts: Vec<String> = tag
@@ -54,7 +51,6 @@ pub fn file_names(locale: &str) -> Vec<String> {
         .collect()
 }
 
-/// A part of a tag in its usual case: `zh`, `Hant`, `TW`.
 fn cased(index: usize, part: &str) -> String {
     let part = part.to_ascii_lowercase();
 

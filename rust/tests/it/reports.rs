@@ -39,7 +39,6 @@ fn with_an_old_browser() -> Application {
         .create()
 }
 
-/// What the only report keeps about where it came from.
 async fn origin() -> laravel::Result<Value> {
     let origin: Option<Value> = db::table("feedback_items").value("meta").await?;
 
@@ -252,6 +251,11 @@ async fn a_report_keeps_the_address_of_its_page(app: Application) -> laravel::Re
             json!({ "url": "", "inertia": "settings/profile" }),
             None,
             json!(null),
+        ),
+        (
+            json!({ "url": "https://app.test/a\0b" }),
+            None,
+            json!("https://app.test/a\0b"),
         ),
         (json!("https://app.test/a"), None, json!(null)),
         (json!(null), Some(&*too_long), json!(null)),

@@ -6,7 +6,6 @@ use serde_json::Value;
 
 use super::item::Status;
 
-/// One line of a report's history.
 #[model]
 pub struct FeedbackActivity {
     pub id: i64,

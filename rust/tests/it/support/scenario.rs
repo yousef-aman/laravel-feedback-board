@@ -12,17 +12,16 @@ use sha2::{Digest, Sha256};
 use super::User;
 use super::contract::recording;
 
-/// Where the numbers of the history lines start that a comment leaves.
+// Far above the numbers of the other history lines.
 const REPLIED_FROM: i64 = 1000;
 
-/// The data behind the recorded answers, in every table of the package.
 pub struct Scenario {
     people: HashMap<String, User>,
     disk: FakeDisk,
 }
 
 impl Scenario {
-    /// Fills the tables, and stops the clock at the moment of the recordings.
+    // It stops the clock at the moment of the recordings.
     pub async fn insert(app: &Application) -> laravel::Result<Self> {
         let rows = recording("scenario");
         for (table, last) in [
@@ -83,7 +82,7 @@ impl Scenario {
         Ok(scenario)
     }
 
-    /// `omar` and `dana` are developers. `lena` and `yara` send reports.
+    // `omar` and `dana` are developers. `lena` and `yara` send reports.
     pub fn person(&self, key: &str) -> &User {
         &self.people[key]
     }
@@ -303,7 +302,6 @@ impl Scenario {
         Ok(())
     }
 
-    /// The two columns that name a person.
     fn columns(&self, key: &Value) -> (Option<&'static str>, Option<String>) {
         let person = key.as_str().map(|key| self.person(key));
 
@@ -313,7 +311,6 @@ impl Scenario {
         )
     }
 
-    /// Puts a file on the disk, whose content is its name without the extension.
     async fn write(&self, report: &Value, stem: &str, name: &Value) -> laravel::Result<String> {
         let extension = Path::new(name.as_str().unwrap())
             .extension()
@@ -336,8 +333,7 @@ fn last_id(rows: &Value) -> i64 {
         .unwrap()
 }
 
-/// Chooses the number of a table's next row. The recordings have the numbers of a new database,
-/// and a database server counts on from the rows of earlier tests.
+// A database server counts on from the rows of earlier tests, and the recordings start at 1.
 async fn count_from(table: &str, id: i64) -> laravel::Result<()> {
     let connection = db::default_connection()?.outside_transaction();
     let statement = match connection.driver() {
@@ -355,8 +351,7 @@ async fn count_from(table: &str, id: i64) -> laravel::Result<()> {
     Ok(())
 }
 
-/// The recordings are of an application with two kinds of users, whose numbers overlap. Here they
-/// are in one table, so the reporters get the numbers after the developers'.
+// The numbers of the recorded reporters and developers overlap, but here they share a table.
 async fn insert_person(person: &Value) -> laravel::Result<User> {
     let id = person["id"].as_i64().unwrap();
     let is_developer = person["developer"].as_bool().unwrap();
@@ -376,7 +371,6 @@ fn time(text: &Value) -> Option<Timestamp> {
     Some(text.as_str()?.parse().unwrap())
 }
 
-/// What the package keeps about the page of a report.
 fn meta(context: &Value) -> Value {
     let code = context["code"]
         .as_str()
@@ -409,7 +403,6 @@ fn meta(context: &Value) -> Value {
     compact(meta)
 }
 
-/// A document without its empty parts.
 fn compact(document: Value) -> Value {
     let Value::Object(parts) = document else {
         return document;

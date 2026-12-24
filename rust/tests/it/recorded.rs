@@ -1,5 +1,3 @@
-//! The answers that every edition of the package gives for the same data.
-
 use laravel::Application;
 use laravel::http::client::Attachment;
 use laravel::model::update;

@@ -11,10 +11,9 @@ use crate::files::{self, Upload};
 use crate::models::{FeedbackAttachment, FeedbackComment, FeedbackItem, ReportPolicy};
 use crate::texts::Texts;
 
-/// The files that one user may add a minute.
 pub const PER_MINUTE: u32 = 60;
 
-/// A picture opens in the browser, where nothing in it can run.
+// A picture opens in the browser, where nothing in it may run.
 const PICTURE_POLICY: &str =
     "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
 
@@ -25,7 +24,6 @@ pub struct NewFile {
     file: UploadedFile,
 }
 
-/// Adds a file to a report that was sent a moment ago.
 pub async fn store(
     report: FeedbackItem,
     Extension(user): Extension<CurrentUser>,
@@ -51,12 +49,10 @@ pub async fn store(
     ))
 }
 
-/// When a report stops taking files.
 pub fn open_until(report: &FeedbackItem) -> Timestamp {
     report.created_at + 30.minutes()
 }
 
-/// Opens a file for the reporter and the developers. The files of a note are the developers' own.
 pub async fn show(
     file: FeedbackAttachment,
     Extension(user): Extension<CurrentUser>,
@@ -87,12 +83,12 @@ pub async fn show(
         .with_header(header::CACHE_CONTROL, "private, max-age=3600"))
 }
 
-/// Whether a file belongs to a note. A comment that isn't there any more could have been one.
 async fn is_internal(file: &FeedbackAttachment) -> laravel::Result<bool> {
     let Some(id) = file.feedback_comment_id else {
         return Ok(false);
     };
 
+    // A comment that isn't there any more could have been a note.
     Ok(FeedbackComment::find(id)
         .await?
         .is_none_or(|comment| comment.is_internal))

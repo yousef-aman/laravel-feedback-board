@@ -1,5 +1,3 @@
-//! What the addresses in a page say about it: its language, and the user it was made for.
-
 use laravel::Application;
 use laravel::db;
 use laravel::http::client::Attachment;
@@ -65,7 +63,7 @@ async fn a_changed_address_is_refused(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-/// Someone can sign in as another user in a second tab, and then send the form of the first one.
+// Someone can sign in as another user in a second tab, and then send the form of the first one.
 #[laravel::test(app = create)]
 async fn a_page_of_someone_else_is_not_used(app: Application) -> laravel::Result<()> {
     let [first, second] = [

@@ -14,10 +14,7 @@ use crate::settings::Settings;
 use crate::signed_query::SignedQuery;
 use crate::time::iso;
 
-/// The most characters in the address of a page.
 const MAX_ADDRESS: usize = 2048;
-
-/// The most characters in the columns for the reporter.
 const MAX_REPORTER: usize = 255;
 
 #[laravel::input]
@@ -30,11 +27,10 @@ pub struct NewReport {
     title: String,
     #[validate(not_regex(r"\x00"), max_length(16_000))]
     description: Option<String>,
-    /// What the browser knows of its page. It comes with the report, and never costs the report.
+    // Nothing in here is checked, because it must never cost the report.
     page: Option<Value>,
 }
 
-/// Saves a report, and says where its files go.
 pub async fn store(
     Extension(user): Extension<CurrentUser>,
     settings: Section<Settings>,
@@ -107,7 +103,6 @@ async fn create(
     .await
 }
 
-/// Where a report comes from: its page, the browser, the language, and the application.
 async fn origin(
     request: &Request,
     page: Option<&Value>,
@@ -136,7 +131,7 @@ async fn origin(
     origin
 }
 
-/// A header can be in any encoding, but the database and JSON only take UTF-8.
+// A header can be in any encoding, but the database and JSON only take UTF-8.
 fn header_text(request: &Request, name: header::HeaderName) -> Option<String> {
     let value = request.headers().get(name)?;
 
