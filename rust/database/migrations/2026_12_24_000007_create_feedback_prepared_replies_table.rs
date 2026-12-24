@@ -16,9 +16,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.big_integer("agent_key_id").unsigned().nullable();
             table.string("agent_key_name").length(60);
             table.string("prepared_by_type");
-            table.string("prepared_by_id").length(64);
+            table.string("prepared_by_id");
             table.string("approved_by_type").nullable();
-            table.string("approved_by_id").length(64).nullable();
+            table.string("approved_by_id").nullable();
             table.string("approved_via").length(16).nullable();
             table.timestamp("approved_at").nullable();
             table.string("sent_via").length(16).nullable();

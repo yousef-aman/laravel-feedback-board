@@ -51,15 +51,11 @@ fn counted(count: u64) -> String {
 async fn release_replies(
     /// Report IDs to send without the live check
     ids: Vec<String>,
-    /// The branch that is deployed. It has no effect yet: the commit in the deployed code counts
-    #[arg(long)]
-    branch: Option<String>,
     /// Show what would be sent
     #[arg(long)]
     dry_run: bool,
     console: &mut Console,
 ) -> laravel::Result<()> {
-    let _ = branch;
     let config = laravel::config();
     let settings = config.section::<McpSettings>();
     if !settings.outcomes_on() {
@@ -308,7 +304,7 @@ mod tests {
             (
                 0,
                 "true",
-                " --dry-run --branch=main",
+                " --dry-run",
                 "live, would send (the commit is in the deployed code).",
                 PreparedReplyState::Approved,
             ),

@@ -182,7 +182,7 @@ mod tests {
             events.assert_dispatched_where::<FeedbackStatusChanged>(|event| {
                 event.to == outcome
                     && event.actor_id == dana.id
-                    && event.reply_id == Some(comment.id)
+                    && event.comment_id == Some(comment.id)
             });
         }
         assert_eq!(FeedbackComment::query().count().await?, 3);

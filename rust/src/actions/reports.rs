@@ -55,7 +55,7 @@ pub async fn change_status(
     report: &mut FeedbackItem,
     to: Status,
     user: &CurrentUser,
-    reply_id: Option<i64>,
+    comment_id: Option<i64>,
 ) -> laravel::Result<()> {
     let from = report.status;
     if from == to {
@@ -96,7 +96,7 @@ pub async fn change_status(
         from,
         to,
         actor_id: user.id.clone(),
-        reply_id,
+        comment_id,
     }
     .dispatch()
     .await
@@ -218,7 +218,7 @@ mod tests {
                 && event.from == Status::New
                 && event.to == Status::Resolved
                 && event.actor_id == omar.id
-                && event.reply_id.is_none()
+                && event.comment_id.is_none()
         });
         Ok(())
     }

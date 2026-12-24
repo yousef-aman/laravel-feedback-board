@@ -68,6 +68,7 @@ async fn strip(report: FeedbackItem, kind: &str, id: &str) -> laravel::Result<()
     let theirs: Vec<i64> = FeedbackComment::query()
         .filter(FeedbackComment::feedback_item_id.eq(report.id))
         .filter(FeedbackComment::author_role.eq(AuthorRole::Reporter))
+        .lock_for_update()
         .pluck(FeedbackComment::id)
         .await?;
 
@@ -139,6 +140,7 @@ pub async fn delete_report(report_id: i64) -> laravel::Result<bool> {
 
         let pictures = FeedbackPreparedReply::query()
             .filter(FeedbackPreparedReply::feedback_item_id.eq(report_id))
+            .lock_for_update()
             .get()
             .await?
             .into_iter()
@@ -158,6 +160,7 @@ pub async fn delete_report(report_id: i64) -> laravel::Result<bool> {
 async fn delete_files(which: Condition) -> laravel::Result<()> {
     let attachments = FeedbackAttachment::query()
         .filter(which.clone())
+        .lock_for_update()
         .get()
         .await?;
     FeedbackAttachment::query().filter(which).delete().await?;
@@ -170,6 +173,9 @@ async fn delete_files(which: Condition) -> laravel::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use laravel::db::Driver;
     use laravel::model::{create, update};
     use laravel::storage;
     use laravel::testing::prelude::*;
@@ -371,6 +377,36 @@ mod tests {
             assert!(is_unchanged(&report.fresh().await?.unwrap()).await?);
             assert!(disk.exists("report.png").await?);
             assert_eq!(FeedbackAttachment::query().count().await?, 1);
+        }
+        Ok(())
+    }
+
+    // On MySQL, a plain read in a transaction can be older than the lock on the report.
+    #[laravel::test(app = create)]
+    async fn what_is_deleted_is_read_with_a_lock() -> laravel::Result<()> {
+        let connection = db::default_connection()?;
+        if connection.driver() == Driver::Sqlite {
+            return Ok(());
+        }
+        let lena = reporter().await?;
+        let report = sent_by(&lena).await?;
+        let reads: Arc<Mutex<Vec<String>>> = Arc::default();
+        db::listen({
+            let reads = Arc::clone(&reads);
+            move |query| {
+                if query.sql.starts_with("select") && query.sql.contains("feedback_") {
+                    reads.lock().unwrap().push(query.sql.to_string());
+                }
+            }
+        });
+
+        forget_reporter(&lena.id).await?;
+        delete_report(report.id).await?;
+
+        let reads = reads.lock().unwrap();
+        assert_eq!(reads.len(), 7);
+        for read in reads.iter() {
+            assert!(read.ends_with("for update"), "{read}");
         }
         Ok(())
     }

@@ -53,6 +53,14 @@ impl FeedbackItem {
         Self::query().lock_for_update().find_or_fail(id).await
     }
 
+    // The reporter can be forgotten after they were allowed to send something.
+    pub async fn locked_for(reporter: &CurrentUser, id: i64) -> laravel::Result<Self> {
+        let report = Self::locked(id).await?;
+        reporter.authorize(ReportPolicy::follow, &report).await?;
+
+        Ok(report)
+    }
+
     pub fn sent_by(user: &CurrentUser) -> Condition {
         Self::reporter_type.eq(&user.kind) & Self::reporter_id.eq(&user.id)
     }

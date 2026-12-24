@@ -67,7 +67,7 @@ use feedback_board::FeedbackBoard;
 {{ feedback_board() }}
 ```
 
-A guest gets no button, so a layout that also serves your sign-in page needs no check.
+A guest gets no button, so a layout that also serves your sign-in page needs no check. In an Inertia app that `laravel new` made, the layout is `resources/views/app.html`, and the button needs [one more prop](#inertia).
 
 **5. Create the tables:**
 
@@ -142,9 +142,11 @@ Person::new(&self.name)
     .locale(&self.locale)
 ```
 
+A coding agent or a terminal command has no page. The mail it causes is in your app's default language (`APP_LOCALE`), unless you named the person's own.
+
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
-To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts).
+To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts). Only its last line, "All rights reserved.", is Laravel's: it comes from your app's language files, like the messages of failed validation.
 
 ## Inertia
 
@@ -204,7 +206,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 
 | Setting | Variable | Default | |
 |---|---|---|---|
-| `project` | `FEEDBACK_BOARD_PROJECT` | `default` | The project that new reports are filed under, for apps that share a database. |
+| `project` | `FEEDBACK_BOARD_PROJECT` | `default` | The name that new reports are filed under. It is only a label: apps with different users must not share these tables. |
 | `theme` | `FEEDBACK_BOARD_THEME` | `class` | When the screens are dark. See [Dark mode and colours](#dark-mode-and-colours). |
 | `disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
 | `context` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
@@ -414,7 +416,7 @@ pub async fn count_fixed_reports(event: Event<FeedbackStatusChanged>) -> laravel
 
 ## Personal data
 
-**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `strip_metadata = false` turns this off.
+**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. A damaged picture that the package cannot read is stored as it was sent. Other files are stored as they were sent. `strip_metadata = false` turns this off.
 
 A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
 

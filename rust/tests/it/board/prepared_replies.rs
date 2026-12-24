@@ -74,7 +74,7 @@ async fn to_send_a_reply_ends_the_report(app: Application) -> laravel::Result<()
     // One message to the reporter, about both.
     let id = comment["id"].as_i64();
     events.assert_dispatched_times::<FeedbackStatusChanged>(1);
-    events.assert_dispatched_where::<FeedbackStatusChanged>(move |event| event.reply_id == id);
+    events.assert_dispatched_where::<FeedbackStatusChanged>(move |event| event.comment_id == id);
     Ok(())
 }
 

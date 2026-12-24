@@ -2,7 +2,6 @@ use laravel::axum::Extension;
 use laravel::config::Section;
 use laravel::http::header;
 use laravel::prelude::*;
-use laravel::storage;
 
 use super::attachments::PICTURE_POLICY;
 use crate::current_user::CurrentUser;
@@ -31,7 +30,7 @@ pub async fn show(
         laravel::abort!(404);
     };
     laravel::abort_if(!files::is_image(Some(&mime), &name), 404)?;
-    let disk = storage::disk(&disk)?;
+    let disk = files::disk(&disk)?;
     laravel::abort_if(disk.missing(&path).await?, 404)?;
 
     Ok(disk

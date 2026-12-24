@@ -93,6 +93,7 @@ mod tests {
 
     use super::*;
     use crate::factories::developer;
+    use crate::files::testing;
     use crate::mcp::testing::with_send;
     use crate::models::{FeedbackAttachment, FeedbackItem, PreparedReplyState, ReplyImage, Via};
     use crate::support::pictures::{JPEG, PNG};
@@ -288,6 +289,25 @@ mod tests {
         upload(&app, "1?token=a".to_owned(), PNG)
             .await
             .assert_status(429);
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn a_reply_that_was_approved_meanwhile_takes_no_image() -> laravel::Result<()> {
+        let disk = storage::fake("local")?;
+        let mut reply = reply().await?;
+        let token = prepared_replies::ask_for_image(&reply).await?;
+        let seen = reply.fresh().await?.unwrap();
+        update!(reply {
+            state: PreparedReplyState::Approved
+        })
+        .await?;
+
+        let refused = prepared_replies::add_image(&seen, token, testing::upload(PNG).await?).await;
+
+        assert!(refused.unwrap_err().is::<Problem>());
+        assert_eq!(reply.fresh().await?.unwrap().image.path, None);
+        assert_eq!(files(&disk).await?, 0);
         Ok(())
     }
 }

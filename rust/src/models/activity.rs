@@ -25,8 +25,8 @@ impl FeedbackActivity {
         (self.actor_type.as_deref(), self.actor_id.as_deref())
     }
 
-    // An older row has the ID as a number, or without a kind. Alone it is sure to be of a user only
-    // when they took the report themselves.
+    // A row that the package for PHP wrote has the ID as a number, and an older one has no kind.
+    // Alone the ID is sure to be of a user only when they took the report themselves.
     pub fn assignee(&self) -> Option<Assignee> {
         let id = match self.property("assignee_id")? {
             Value::String(id) => id.clone(),

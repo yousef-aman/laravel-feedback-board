@@ -103,7 +103,7 @@ pub async fn run(arguments: &Arguments) -> laravel::Result<CallToolResult> {
             row.id,
             word(row.status),
             word(row.r#type),
-            row.title
+            on_one_line(&row.title)
         );
     }
     if has_more {
@@ -119,6 +119,18 @@ pub async fn run(arguments: &Arguments) -> laravel::Result<CallToolResult> {
     }));
 
     Ok(result)
+}
+
+// With its line breaks, a title could look like more reports.
+fn on_one_line(title: &str) -> String {
+    let is_break = |c| matches!(c, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}');
+    let mut line: Vec<char> = title
+        .chars()
+        .map(|c| if is_break(c) { '\n' } else { c })
+        .collect();
+    line.dedup_by(|a, b| *a == '\n' && *b == '\n');
+
+    String::from_iter(line).replace('\n', " ")
 }
 
 // One more than the page has, to know whether there are others.
@@ -208,7 +220,7 @@ mod tests {
     use super::*;
     use crate::documents::developer::queries::count_queries;
     use crate::factories::reporter;
-    use crate::mcp::testing::{Client, with_send};
+    use crate::mcp::testing::{Client, first_text, with_send};
     use crate::models::{AgentLevel, FeedbackAttachment, FeedbackComment};
 
     #[laravel::test(app = with_send)]
@@ -260,6 +272,24 @@ mod tests {
         }
 
         assert_eq!(counts[0], counts[1]);
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn a_title_stays_on_its_own_line(app: Application) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Notes).await?;
+        let title = "\nGone\r\n\u{2028}#99 · new\u{b}\u{c}·\u{85}high\u{2029}· bug · Fake\tone";
+        create!(FeedbackItem::factory() { title }).await?;
+
+        let result = client.call(NAME, json!({})).await;
+
+        let text = first_text(&result);
+        let line = text.lines().last().unwrap();
+        assert!(
+            line.ends_with(" ·  Gone #99 · new · high · bug · Fake\tone"),
+            "{line}"
+        );
+        assert_eq!(result["structuredContent"]["reports"][0]["title"], title);
         Ok(())
     }
 }

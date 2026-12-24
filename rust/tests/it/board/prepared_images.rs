@@ -67,9 +67,14 @@ async fn there_is_no_image_where_there_is_none_to_show(app: Application) -> lara
     let page = reply_with_image(&desk, "page.html", "text/html").await?;
     let named_as_page = reply_with_image(&desk, "page.html", "image/png").await?;
     let lost = reply_with_image(&desk, "after.png", "image/png").await?;
+    let on_an_old_disk = reply_with_image(&desk, "after.png", "image/png").await?;
     disk.delete(PATH).await?;
+    db::table("feedback_prepared_replies")
+        .filter(col("id").eq(on_an_old_disk))
+        .update(values! { image_disk: "old" })
+        .await?;
 
-    for id in [without, page, named_as_page, lost, 999_999] {
+    for id in [without, page, named_as_page, lost, on_an_old_disk, 999_999] {
         app.get(format!("/feedback-board/prepared-replies/{id}/image"))
             .acting_as(&desk.omar)
             .await

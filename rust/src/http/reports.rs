@@ -19,6 +19,7 @@ use crate::time::iso;
 
 const MAX_ADDRESS: usize = 2048;
 const MAX_REPORTER: usize = 255;
+const MAX_BROWSER: usize = 2048;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -90,7 +91,6 @@ async fn save(
     project: &str,
     once: &Once,
 ) -> laravel::Result<i64> {
-    let cut = |text: &str| text.chars().take(MAX_REPORTER).collect::<String>();
     let now = laravel::now().timestamp();
 
     db::transaction(async |_| {
@@ -98,8 +98,12 @@ async fn save(
             project,
             reporter_type: Some(&user.kind),
             reporter_id: Some(&user.id),
-            reporter_name: Some(cut(&user.person.name)),
-            reporter_email: user.person.email.as_deref().map(cut),
+            reporter_name: Some(cut(&user.person.name, MAX_REPORTER)),
+            reporter_email: user
+                .person
+                .email
+                .as_deref()
+                .map(|email| cut(email, MAX_REPORTER)),
             title: &input.title,
             description: input.description.as_ref(),
             r#type: input.r#type,
@@ -152,10 +156,14 @@ async fn origin(
         origin["url"] = address.into();
     }
     if let Some(browser) = header_text(request, header::USER_AGENT) {
-        origin["user_agent"] = browser.into();
+        origin["user_agent"] = cut(&browser, MAX_BROWSER).into();
     }
 
     origin
+}
+
+fn cut(text: &str, length: usize) -> String {
+    text.chars().take(length).collect()
 }
 
 // A header can be in any encoding, but the database and JSON only take UTF-8.
@@ -163,4 +171,39 @@ fn header_text(request: &Request, name: header::HeaderName) -> Option<String> {
     let value = request.headers().get(name)?;
 
     Some(String::from_utf8_lossy(value.as_bytes()).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use laravel::http::HeaderMap;
+
+    use super::*;
+    use crate::person::Person;
+    use crate::support::create;
+
+    #[laravel::test(app = create)]
+    async fn a_long_name_and_address_are_cut() -> laravel::Result<()> {
+        let lena = CurrentUser {
+            kind: "user".to_owned(),
+            id: "7".to_owned(),
+            person: Person::new("ص".repeat(300)).email("e".repeat(300)),
+        };
+        let input = NewReport {
+            r#type: ReportType::Bug,
+            title: "The button is gone".to_owned(),
+            description: None,
+            page: None,
+        };
+
+        let headers = HeaderMap::new();
+        let id = once::create(&headers, &lena, Purpose::Report, {
+            let lena = lena.clone();
+            async move |once| save(&lena, input, json!({}), "default", &once).await
+        });
+
+        let report = FeedbackItem::find_or_fail(id.await?).await?;
+        assert_eq!(report.reporter_name, Some("ص".repeat(255)));
+        assert_eq!(report.reporter_email, Some("e".repeat(255)));
+        Ok(())
+    }
 }

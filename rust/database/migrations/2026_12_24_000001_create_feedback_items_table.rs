@@ -6,7 +6,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.id();
             table.string("project").default("default").index();
             table.string("reporter_type").nullable();
-            table.string("reporter_id").length(64).nullable();
+            table.string("reporter_id").nullable();
             table.string("reporter_name").nullable();
             table.string("reporter_email").nullable();
             table.string("title");
@@ -15,7 +15,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("status").default("new").index();
             table.string("priority").nullable();
             table.string("assignee_type").nullable();
-            table.string("assignee_id").length(64).nullable();
+            table.string("assignee_id").nullable();
             table.json("meta").nullable();
             table.json("external_refs").nullable();
             table.json("ai_state").nullable();

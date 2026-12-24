@@ -2,7 +2,6 @@ use laravel::axum::Extension;
 use laravel::config::Section;
 use laravel::http::{Created, StatusCode, UploadedFile, header};
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
@@ -45,7 +44,7 @@ pub async fn store(
     let words = texts.current();
     let input: NewFile = request.validate().await?;
     let upload = Upload::check(input.file, &settings.allowed_extensions(), &words).await?;
-    let file = files::add(report.id, None, upload, words).await?;
+    let file = files::add(report.id, None, Some(user), upload, words).await?;
 
     Ok((
         StatusCode::CREATED,
@@ -64,7 +63,8 @@ pub async fn store_on_comment(
         laravel::abort!(403);
     }
     // What the comment itself was allowed by.
-    if comment.author_role == AuthorRole::Reporter {
+    let is_reporter = comment.author_role == AuthorRole::Reporter;
+    if is_reporter {
         let report = FeedbackItem::find_or_fail(comment.feedback_item_id).await?;
         user.authorize(ReportPolicy::follow, &report).await?;
     } else {
@@ -78,7 +78,14 @@ pub async fn store_on_comment(
 
     let input: NewFile = request.validate().await?;
     let upload = Upload::check(input.file, &settings.image_extensions(), &words).await?;
-    let file = files::add(comment.feedback_item_id, Some(comment.id), upload, words).await?;
+    let file = files::add(
+        comment.feedback_item_id,
+        Some(comment.id),
+        is_reporter.then_some(user),
+        upload,
+        words,
+    )
+    .await?;
 
     Ok(Created(json!({ "data": attachment(&file)? })))
 }
@@ -97,7 +104,7 @@ pub async fn show(
         user.authorize(ReportPolicy::manage, ()).await?;
     }
 
-    let disk = storage::disk(&file.disk)?;
+    let disk = files::disk(&file.disk)?;
     if disk.missing(&file.path).await? {
         laravel::abort!(404);
     }

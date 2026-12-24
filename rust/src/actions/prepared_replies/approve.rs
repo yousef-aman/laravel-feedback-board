@@ -113,7 +113,7 @@ mod tests {
             events.assert_dispatched_where::<FeedbackStatusChanged>(|event| {
                 event.report_id == report.id
                     && event.actor_id == omar.id
-                    && event.reply_id.is_none()
+                    && event.comment_id.is_none()
             });
         }
         Ok(())
