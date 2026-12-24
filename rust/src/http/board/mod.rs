@@ -7,8 +7,8 @@ use laravel::cache::LockTimeout;
 use laravel::http::{Next, Response, middleware};
 use laravel::prelude::*;
 use laravel::routing::Router;
-use laravel::task;
 
+use super::middleware::to_the_end;
 use super::{Refusal, uploads};
 use crate::actions::reports::ReopenedByReporter;
 use crate::current_user::CurrentUser;
@@ -53,13 +53,6 @@ async fn only_developers(
     user.authorize(ReportPolicy::manage, ()).await?;
 
     Ok(next.run(request).await)
-}
-
-// A browser that goes away stops its request. A change would then be saved without anyone hearing
-// of it.
-#[middleware]
-async fn to_the_end(request: Request, next: Next) -> laravel::Result<Response> {
-    Ok(task::spawn(async move { next.run(request).await }).await?)
 }
 
 fn refused_move(

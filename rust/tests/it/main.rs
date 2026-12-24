@@ -7,6 +7,7 @@ mod board;
 mod caching;
 mod comment_images;
 mod config;
+mod given_up;
 mod hosts;
 mod launcher;
 mod leaks;
