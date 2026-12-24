@@ -17,10 +17,6 @@ type Answer<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 'a
 pub trait Directory: Send + Sync {
     fn current<'a>(&'a self, request: &'a Request) -> Answer<'a, Option<CurrentUser>>;
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the conversation of a report names its authors")
-    )]
     fn people(&self, ids: Vec<String>) -> Answer<'_, HashMap<String, Person>>;
 }
 

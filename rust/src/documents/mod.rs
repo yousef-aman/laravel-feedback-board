@@ -1,5 +1,6 @@
 mod attachment;
 mod button;
+pub mod developer;
 pub mod reporter;
 mod screens;
 

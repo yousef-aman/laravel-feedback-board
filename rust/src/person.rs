@@ -42,6 +42,18 @@ impl Person {
         self.can_report = can_report;
         self
     }
+
+    pub(crate) fn label(&self) -> Option<&str> {
+        label(Some(&self.name), self.email.as_deref())
+    }
+}
+
+// How the developers see someone. A name can be missing, or only spaces.
+pub(crate) fn label<'a>(name: Option<&'a str>, email: Option<&'a str>) -> Option<&'a str> {
+    [name, email]
+        .into_iter()
+        .flatten()
+        .find(|text| !text.trim().is_empty())
 }
 
 /// Tells the feedback board who a user of the application is.

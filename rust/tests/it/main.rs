@@ -1,6 +1,7 @@
 mod support;
 
 mod attachments;
+mod board;
 mod config;
 mod hosts;
 mod launcher;

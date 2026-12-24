@@ -4,8 +4,8 @@ use laravel::str;
 use crate::FeedbackUser;
 use crate::current_user::CurrentUser;
 use crate::models::{
-    FeedbackAgentKey, FeedbackItem, FeedbackPreparedReply, PreparedReplyState, ReplyImage,
-    ReportType, Status, Via,
+    ActivityAction, FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackComment,
+    FeedbackItem, FeedbackPreparedReply, PreparedReplyState, ReplyImage, ReportType, Status, Via,
 };
 use crate::support::User;
 
@@ -37,6 +37,73 @@ impl FeedbackItemFactory {
             title: fake.sentence(),
             r#type: ReportType::Bug,
         })
+    }
+}
+
+#[factory(FeedbackComment)]
+pub struct FeedbackCommentFactory;
+
+impl FeedbackCommentFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<FeedbackComment> {
+        create!(FeedbackComment {
+            body: fake.sentence(),
+            ..
+        })
+    }
+
+    pub fn on(self, report: &FeedbackItem) -> Self {
+        let report_id = report.id;
+        self.state(move |comment, _| comment.feedback_item_id(report_id))
+    }
+
+    pub fn by(self, author: &CurrentUser) -> Self {
+        let author = author.clone();
+        self.state(move |comment, _| {
+            comment
+                .author_type(Some(&author.kind))
+                .author_id(Some(&author.id))
+        })
+    }
+
+    pub fn internal(self) -> Self {
+        self.state(|comment, _| comment.is_internal(true))
+    }
+}
+
+#[factory(FeedbackAttachment)]
+pub struct FeedbackAttachmentFactory;
+
+impl FeedbackAttachmentFactory {
+    fn definition(_: &mut Faker) -> impl IntoCreate<FeedbackAttachment> {
+        create!(FeedbackAttachment {
+            disk: "local",
+            path: str::random(40),
+            original_name: "screen.png",
+            mime: Some("image/png"),
+            ..
+        })
+    }
+
+    pub fn on(self, report: &FeedbackItem) -> Self {
+        let report_id = report.id;
+        self.state(move |file, _| file.feedback_item_id(report_id))
+    }
+}
+
+#[factory(FeedbackActivity)]
+pub struct FeedbackActivityFactory;
+
+impl FeedbackActivityFactory {
+    fn definition(_: &mut Faker) -> impl IntoCreate<FeedbackActivity> {
+        create!(FeedbackActivity {
+            action: ActivityAction::Created,
+            ..
+        })
+    }
+
+    pub fn on(self, report: &FeedbackItem) -> Self {
+        let report_id = report.id;
+        self.state(move |change, _| change.feedback_item_id(report_id))
     }
 }
 

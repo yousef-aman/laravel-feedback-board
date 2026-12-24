@@ -19,6 +19,7 @@ mod launcher;
 mod locale;
 #[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
+mod names;
 pub mod pages;
 mod person;
 mod provider;

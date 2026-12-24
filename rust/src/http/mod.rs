@@ -4,6 +4,7 @@ pub mod my_reports;
 pub mod replies;
 pub mod reports;
 
+mod board;
 mod middleware;
 mod new_comment;
 mod once;
@@ -46,6 +47,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route
                     .post("/reports/{feedback_item}/replies", replies::store)
                     .middleware((limit("replies", replies::PER_MINUTE), uploads(settings)));
+                board::routes(route);
             });
     });
 }
