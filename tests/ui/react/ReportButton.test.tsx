@@ -158,6 +158,24 @@ describe('ReportButton', () => {
         expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' }).value).toBe('Save does nothing')
     })
 
+    it('keeps the draft for the same user only', async () => {
+        const user = userEvent.setup()
+        const { rerender } = render(<ReportButton config={formConfig()} />)
+        fireEvent.load(stylesheetLink())
+        await user.click(launcher())
+        const title = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' })
+        await user.type(title(), 'Save does nothing')
+
+        rerender(<ReportButton config={formConfig()} />)
+        expect(title().value).toBe('Save does nothing')
+
+        const { urls } = formConfig()
+        rerender(<ReportButton config={formConfig({ urls: { ...urls, reports: `${urls.reports}&user=OTHER` } })} />)
+        expect(screen.queryByRole('dialog')).toBeNull()
+        await user.click(launcher())
+        expect(title().value).toBe('')
+    })
+
     it('starts a fresh form when reopened after a send', async () => {
         send.mockImplementation((_config, _input, _files, onState) => {
             onState({ step: 'sending' })
@@ -179,5 +197,21 @@ describe('ReportButton', () => {
         await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Another one')
         await user.click(screen.getByRole('button', { name: 'Send report' }))
         expect(send).toHaveBeenCalledTimes(2)
+    })
+
+    it('tells the page about a sent report', async () => {
+        send.mockImplementation((_config, _input, _files, onState) => {
+            onState({ step: 'sent', report: createdReport(), failed: [] })
+            return Promise.resolve()
+        })
+        const told = vi.fn<(event: Event) => void>()
+        document.addEventListener('feedback-board:sent', told, { once: true })
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        await user.type(within(dialog).getByRole('textbox', { name: 'Title' }), 'Save does nothing')
+        await user.click(within(dialog).getByRole('button', { name: 'Send report' }))
+
+        expect(told).toHaveBeenCalledTimes(1)
+        expect(told.mock.calls[0]?.[0]).toMatchObject({ detail: { id: createdReport().id } })
     })
 })

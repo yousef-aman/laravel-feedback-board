@@ -192,6 +192,27 @@ describe('ReportPanel', () => {
         expect(screen.getByRole('dialog')).toBe(dialog)
     })
 
+    it('keeps what was typed as it is while sending', async () => {
+        holdStates({ step: 'sending' })
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        const title = await fillTitle(user, dialog)
+        const details = within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: 'Details' })
+        const feature = within(dialog).getByRole<HTMLInputElement>('radio', { name: /^Feature request/ })
+        await user.click(sendButton(dialog))
+
+        await user.type(title, ' at all')
+        await user.type(details, 'Nothing happens')
+        await user.click(feature)
+        expect([title.value, details.value, feature.checked]).toEqual(['Save does nothing', '', false])
+
+        act(() => emit({ step: 'failed', status: 500, errors: {} }))
+        await user.type(title, ' at all')
+        await user.type(details, 'Nothing happens')
+        await user.click(feature)
+        expect([title.value, details.value, feature.checked]).toEqual(['Save does nothing at all', 'Nothing happens', true])
+    })
+
     it('adds no files while sending or after a send', async () => {
         holdStates({ step: 'sending' })
         const user = userEvent.setup()

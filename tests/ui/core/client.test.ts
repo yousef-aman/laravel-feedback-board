@@ -1,3 +1,4 @@
+// @vitest-environment-options {"url": "http://localhost/"}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createReport, ReportApiError, uploadFile } from '../../../ui/core/client'
 import type { ReportInput } from '../../../ui/core/types'
@@ -44,6 +45,7 @@ describe('createReport', () => {
         expect(init.headers).toEqual({
             'Accept': 'application/json',
             'Content-Type': 'application/json',
+            'Idempotency-Key': expect.stringMatching(/^[0-9a-f]{32}$/) as string,
             'X-Requested-With': 'XMLHttpRequest',
             'X-XSRF-TOKEN': 'a=b/c',
         })
@@ -117,6 +119,7 @@ class FakeXhr {
     onerror: (() => void) | null = null
     status = 0
     responseText = ''
+    responseURL = ''
     method = ''
     url = ''
     headers: Record<string, string> = {}
@@ -129,7 +132,7 @@ class FakeXhr {
 
     open(method: string, url: string): void {
         this.method = method
-        this.url = url
+        this.url = this.responseURL = url
     }
 
     setRequestHeader(name: string, value: string): void {

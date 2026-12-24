@@ -1,4 +1,7 @@
 import { createReport, ReportApiError, uploadFile } from './client'
+import type { PostedComment } from './contract'
+import { attachToComment } from './screens'
+import type { Api } from './screens'
 import type { CreatedReport, FormConfig, ReportInput } from './types'
 
 export type SendState =
@@ -30,4 +33,30 @@ export async function sendReport(config: FormConfig, input: ReportInput, files: 
     }
 
     onState({ step: 'sent', report, failed })
+}
+
+/** Posts a comment with its first image, then attaches the others one by one; the percent counts them all. */
+export async function sendComment<Report>(
+    api: Api,
+    files: readonly File[],
+    post: (file: File | null, onProgress: (percent: number) => void) => Promise<PostedComment<Report>>,
+    onProgress: (percent: number) => void,
+): Promise<{ posted: PostedComment<Report>; failed: readonly string[] }> {
+    const progressOf = (index: number) => (percent: number) => onProgress(Math.round((index * 100 + percent) / files.length))
+    const [first = null, ...others] = files
+    if (first !== null) onProgress(0)
+    const posted = await post(first, progressOf(0))
+
+    const failed: string[] = []
+    for (const [index, file] of others.entries()) {
+        const progress = progressOf(index + 1)
+        progress(0)
+        try {
+            await attachToComment(api, posted.comment_id, file, progress)
+        } catch {
+            failed.push(file.name)
+        }
+    }
+
+    return { posted, failed }
 }
