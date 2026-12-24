@@ -1,0 +1,72 @@
+package reports
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+)
+
+const filesWindow = 30 * time.Minute
+
+type Draft struct {
+	Type        models.Type
+	Title       string
+	Description *string
+	Meta        models.Meta
+}
+
+func Create(ctx context.Context, project string, reporter people.Person, draft Draft) (*models.Report, error) {
+	now := date.Now(ctx)
+	report := &models.Report{
+		Project:            project,
+		Reporter:           reporter.Ref,
+		ReporterName:       optional(reporter.Name),
+		ReporterEmail:      optional(reporter.Email),
+		Title:              draft.Title,
+		Description:        draft.Description,
+		Type:               draft.Type,
+		Status:             models.StatusNew,
+		Meta:               new(db.NewJSON(draft.Meta)),
+		ReporterActivityAt: new(now),
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Create(ctx, report); err != nil {
+			return err
+		}
+
+		return model.Create(ctx, &models.Activity{
+			ReportID:  report.ID,
+			Actor:     reporter.Ref,
+			Action:    models.ActionCreated,
+			ToStatus:  new(models.StatusNew),
+			CreatedAt: now,
+		})
+	})
+	if err != nil {
+		return nil, fmt.Errorf("reports: storing a report: %w", err)
+	}
+
+	return report, nil
+}
+
+func FilesUntil(report models.Report) time.Time {
+	return report.CreatedAt.Add(filesWindow)
+}
+
+func optional(text string) *string {
+	if text == "" {
+		return nil
+	}
+
+	return &text
+}

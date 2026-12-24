@@ -1,0 +1,53 @@
+// Package reports holds the rules of a report's life.
+package reports
+
+import (
+	"context"
+	"fmt"
+
+	"go.laravel.com/model"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+)
+
+// Access is empty for someone who has nothing to do here.
+type Access string
+
+const (
+	AccessForm    Access = "form"    // sends reports, and follows them
+	AccessReports Access = "reports" // follows the reports sent earlier
+)
+
+func AccessOf(ctx context.Context, person *people.Person) (Access, error) {
+	if person == nil {
+		return "", nil
+	}
+	if person.MayReport {
+		return AccessForm, nil
+	}
+
+	exists, err := model.Query[models.Report]().Scope(models.ReportedBy(person.Ref)).Exists(ctx)
+	if err != nil {
+		return "", fmt.Errorf("reports: looking for earlier reports: %w", err)
+	}
+	if !exists {
+		return "", nil
+	}
+
+	return AccessReports, nil
+}
+
+func MayRead(person people.Person, report models.Report) bool {
+	return report.Reporter == person.Ref || person.Developer
+}
+
+// MayOpen needs the file with its report and its comment. A file without its comment counts as an internal one.
+func MayOpen(person people.Person, file models.Attachment) bool {
+	internal := file.CommentID != nil && (file.Comment == nil || file.Comment.IsInternal)
+	if internal {
+		return person.Developer
+	}
+
+	return file.Report != nil && MayRead(person, *file.Report)
+}
