@@ -1,6 +1,12 @@
 mod support;
 
 mod access;
+#[cfg(feature = "mcp")]
+mod agent_key_command;
+#[cfg(feature = "mcp")]
+mod agent_keys;
+#[cfg(feature = "mcp")]
+mod agents;
 mod answers;
 mod attachments;
 mod board;
@@ -23,3 +29,4 @@ mod settings;
 mod signed_query;
 mod slow_uploads;
 mod theme;
+mod without_agents;

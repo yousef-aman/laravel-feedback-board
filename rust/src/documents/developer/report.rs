@@ -213,6 +213,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_waiting_reply_says_who_wrote_and_who_approved_it() -> laravel::Result<()> {
         let [omar, sara] = [named("Omar").await?, named("Sara").await?];
@@ -257,6 +258,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn only_the_latest_waiting_reply_of_an_open_report_is_shown() -> laravel::Result<()> {
         let omar = developer().await?;
@@ -301,6 +303,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn the_address_of_an_image_changes_with_the_image() -> laravel::Result<()> {
         let omar = developer().await?;

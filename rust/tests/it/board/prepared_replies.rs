@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::BOARD;
 use super::desk::Desk;
-use crate::support::{User, create, with_agents};
+use crate::support::{User, with_agents};
 
 const ACTIONS: [&str; 4] = ["send", "approve", "edit", "discard"];
 
@@ -234,22 +234,6 @@ async fn a_finished_report_has_no_reply_to_decide_about(app: Application) -> lar
     }
 
     app.assert_database_empty("feedback_comments").await;
-    Ok(())
-}
-
-#[laravel::test(app = create)]
-async fn no_reply_waits_while_agents_prepare_none(app: Application) -> laravel::Result<()> {
-    let desk = Desk::new(&app).await?;
-    desk.prepare("Fixed.").await?;
-
-    for action in ACTIONS {
-        let refused = decide(&desk, &desk.omar, action, &json!("seen")).await;
-
-        assert_refused(&refused, "gone", GONE);
-    }
-
-    app.assert_database_has("feedback_prepared_replies", json!({ "state": "draft" }))
-        .await;
     Ok(())
 }
 

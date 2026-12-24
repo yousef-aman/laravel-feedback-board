@@ -1,3 +1,5 @@
+mod agent_key;
+
 use laravel::console::{Console, command};
 
 use crate::actions::prepared_replies::{self, Problem};
@@ -259,6 +261,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_drafts)]
     async fn a_reply_is_sent_once_its_fix_is_live(app: Application) -> laravel::Result<()> {
         let omar = developer().await?;
@@ -344,6 +347,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_drafts)]
     async fn a_reply_that_fails_does_not_stop_the_next(app: Application) -> laravel::Result<()> {
         let omar = developer().await?;
@@ -369,6 +373,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_drafts)]
     async fn replies_that_cannot_be_read_fail_the_command(app: Application) -> laravel::Result<()> {
         let reply = approved(&developer().await?, Via::Board).await?;
@@ -388,6 +393,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_everything)]
     async fn the_highest_level_also_sends_what_an_agent_approved(
         app: Application,
@@ -403,6 +409,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_drafts)]
     async fn named_reports_are_sent_without_a_check(app: Application) -> laravel::Result<()> {
         let omar = developer().await?;
@@ -464,6 +471,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = with_drafts)]
     async fn git_never_sees_what_is_not_a_commit(app: Application) -> laravel::Result<()> {
         let mut reply = approved(&developer().await?, Via::Board).await?;

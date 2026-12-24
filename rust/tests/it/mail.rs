@@ -304,6 +304,7 @@ async fn the_reporter_hears_how_a_report_ended(app: Application) -> laravel::Res
     Ok(())
 }
 
+#[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
 #[laravel::test(app = with_agents_and_addresses)]
 async fn a_prepared_reply_is_one_mail(app: Application) -> laravel::Result<()> {
     let desk = Desk::new(&app).await?;

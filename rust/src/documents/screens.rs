@@ -6,8 +6,7 @@ use super::{Documents, stylesheet};
 use crate::current_user::Access;
 use crate::http::reports;
 use crate::locale;
-use crate::models::AgentLevel;
-use crate::settings::{McpOutcomes, McpSettings};
+use crate::settings::McpSettings;
 use crate::theme::theme;
 
 // The name of a group stands for all of its texts.
@@ -131,19 +130,10 @@ impl Documents<'_> {
 
     fn agents(&self) -> Value {
         let mcp = self.config.section::<McpSettings>();
-        if !mcp.enabled {
+        if !mcp.is_available() {
             return Value::Null;
         }
 
-        let highest = match mcp.outcomes {
-            McpOutcomes::Off => AgentLevel::Notes,
-            McpOutcomes::Drafts => AgentLevel::Drafts,
-            McpOutcomes::Send => AgentLevel::Send,
-        };
-        let levels = AgentLevel::VARIANTS
-            .iter()
-            .filter(|level| **level <= highest);
-
-        json!({ "levels": levels.collect::<Vec<_>>() })
+        json!({ "levels": mcp.levels() })
     }
 }

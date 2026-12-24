@@ -37,7 +37,7 @@ fn as_this_edition(text: &str) -> String {
     )
 }
 
-// The recordings have a word for what the application's key or the package's version changes.
+// The recordings have a word for what is different every time.
 fn with_words(text: &str) -> String {
     if text.len() == 64 && text.bytes().all(|letter| letter.is_ascii_hexdigit()) {
         return "HASH".to_owned();
@@ -47,13 +47,14 @@ fn with_words(text: &str) -> String {
         ("user=", "USER"),
         ("signature=", "SIGNATURE"),
         ("feedback-board.css?id=", "VERSION"),
+        ("fbk_", "KEY"),
     ];
 
     words.iter().fold(text.to_owned(), |text, (before, word)| {
         let Some((start, value)) = text.split_once(before) else {
             return text;
         };
-        let rest = value.trim_start_matches(|letter: char| letter.is_ascii_hexdigit());
+        let rest = value.trim_start_matches(|letter: char| letter.is_ascii_alphanumeric());
 
         format!("{start}{before}{word}{rest}")
     })
@@ -71,7 +72,7 @@ fn each_text(document: &Value, change: &dyn Fn(&str) -> String) -> Value {
     }
 }
 
-fn differences(place: &str, answer: &Value, recorded: &Value, found: &mut Vec<String>) {
+pub fn differences(place: &str, answer: &Value, recorded: &Value, found: &mut Vec<String>) {
     match (answer, recorded) {
         (Value::Object(answer), Value::Object(recorded)) => {
             for name in answer

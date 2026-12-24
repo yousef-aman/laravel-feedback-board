@@ -29,6 +29,7 @@ async fn reply_with_image(desk: &Desk<'_>, name: &str, mime: &str) -> laravel::R
     Ok(id)
 }
 
+#[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
 #[laravel::test(app = create_with_agents)]
 async fn the_image_of_a_reply_is_for_developers(app: Application) -> laravel::Result<()> {
     storage::fake("local")?;

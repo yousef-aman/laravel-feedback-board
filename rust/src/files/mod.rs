@@ -7,7 +7,7 @@ use laravel::model::create;
 use laravel::validation::invalid;
 use laravel::{storage, str, task};
 
-use crate::models::{FeedbackAttachment, FeedbackItem};
+use crate::models::{FeedbackAttachment, FeedbackItem, FeedbackPreparedReply};
 use crate::settings::Settings;
 use crate::texts::Words;
 use kind::Kind;
@@ -29,17 +29,30 @@ impl Upload {
     ) -> laravel::Result<Self> {
         let config = laravel::config();
         let settings = config.section::<Settings>();
-        let name = file.client_name();
+        let name = file.client_name().to_owned();
 
-        let Some(kind) = kind::allowed_kind(&file, allowed).await? else {
-            invalid!(file => words.fill("form.file_type_not_allowed", &[("name", name)]));
+        let Some(upload) = Self::of_type(file, allowed).await? else {
+            invalid!(file => words.fill("form.file_type_not_allowed", &[("name", &name)]));
         };
-        if file.size() > settings.max_bytes() {
+        if upload.size() > settings.max_bytes() {
             let size = settings.max_megabytes();
-            invalid!(file => words.fill("form.file_too_large", &[("name", name), ("size", &size)]));
+            invalid!(file => words.fill("form.file_too_large", &[("name", &name), ("size", &size)]));
         }
 
-        Ok(Self { file, kind })
+        Ok(upload)
+    }
+
+    pub async fn of_type(
+        file: UploadedFile,
+        allowed: &[impl AsRef<str>],
+    ) -> laravel::Result<Option<Self>> {
+        let kind = kind::allowed_kind(&file, allowed).await?;
+
+        Ok(kind.map(|kind| Self { file, kind }))
+    }
+
+    pub fn size(&self) -> u64 {
+        self.file.size()
     }
 
     async fn write(&self, report_id: i64) -> laravel::Result<StoredFile> {
@@ -81,11 +94,11 @@ impl Upload {
 
 pub struct StoredFile {
     report_id: i64,
-    disk: String,
-    path: String,
+    pub disk: String,
+    pub path: String,
     name: String,
-    mime: String,
-    size: i64,
+    pub mime: String,
+    pub size: i64,
 }
 
 impl StoredFile {
@@ -104,12 +117,15 @@ impl StoredFile {
 
     // The row can be there after all, when the connection was lost during the commit.
     async fn discard(&self) -> laravel::Result<()> {
-        let is_saved = FeedbackAttachment::query()
+        let is_attached = FeedbackAttachment::query()
             .filter(FeedbackAttachment::path.eq(&self.path))
             .use_write_connection()
-            .exists()
-            .await?;
-        if !is_saved {
+            .exists();
+        let is_prepared = FeedbackPreparedReply::query()
+            .filter(db::col("image_path").eq(&self.path))
+            .use_write_connection()
+            .exists();
+        if !is_attached.await? && !is_prepared.await? {
             storage::disk(&self.disk)?.delete(&self.path).await?;
         }
 

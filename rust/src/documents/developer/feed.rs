@@ -398,6 +398,7 @@ mod tests {
         Ok(comment)
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_comment_that_an_agent_prepared_says_so(app: Application) -> laravel::Result<()> {
         app.freeze_time();

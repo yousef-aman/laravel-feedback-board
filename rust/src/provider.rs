@@ -8,7 +8,11 @@ use laravel::foundation::ServiceProvider;
 use crate::context::Context;
 use crate::directory::{Directory, Users};
 use crate::http::Refusal;
+#[cfg(feature = "mcp")]
+use crate::mcp;
 use crate::person::FeedbackUser;
+#[cfg(feature = "mcp")]
+use crate::settings::McpSettings;
 use crate::settings::Settings;
 use crate::texts::Texts;
 use crate::{NAMESPACE, checks, http, launcher, migrations};
@@ -132,6 +136,12 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
         app.routing().assets(NAMESPACE, laravel::embed!("dist"));
         // With other settings, a route itself can fail before `boot` names the problems.
         if checks::check(app.config()).is_ok() {
+            #[cfg(feature = "mcp")]
+            if app.config().section::<McpSettings>().enabled {
+                let settings = settings.clone();
+                app.routing()
+                    .routes(move |route| mcp::routes(route, &settings));
+            }
             app.routing()
                 .web(move |route| http::routes(route, &settings));
         }

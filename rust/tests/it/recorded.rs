@@ -8,6 +8,9 @@ use crate::support::{
     REPORTS, Scenario, assert_recorded, create_recorded, document, pictures, recording,
 };
 
+#[cfg(feature = "mcp")]
+const AGENT_KEYS: &str = "/feedback-board/api/v1/agent-keys";
+
 #[laravel::test(app = create_recorded)]
 async fn the_button_of_a_reporter(app: Application) -> laravel::Result<()> {
     let scenario = Scenario::insert(&app).await?;
@@ -51,6 +54,7 @@ async fn the_screen_of_the_reporters(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "mcp")]
 #[laravel::test(app = create_recorded)]
 async fn the_screen_of_the_developers(app: Application) -> laravel::Result<()> {
     let scenario = Scenario::insert(&app).await?;
@@ -214,6 +218,43 @@ async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
 
     answer.assert_status(409);
     assert_recorded("report-refused-attachment", &answer.json());
+    Ok(())
+}
+
+#[cfg(feature = "mcp")]
+#[laravel::test(app = create_recorded)]
+async fn the_agent_keys_of_a_developer(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+    let omar = scenario.person("omar");
+
+    let keys = app.get(AGENT_KEYS).acting_as(omar).await;
+
+    keys.assert_ok();
+    assert_recorded("agent-keys", &keys.json());
+
+    let issued = app
+        .post(AGENT_KEYS)
+        .acting_as(omar)
+        .json(json!({ "name": "phone", "level": "drafts" }))
+        .await;
+
+    issued.assert_status(201);
+    assert_recorded("agent-keys-issued", &issued.json());
+    Ok(())
+}
+
+#[cfg(feature = "mcp")]
+#[laravel::test(app = create_recorded)]
+async fn a_revoked_agent_key(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let answer = app
+        .post(format!("{AGENT_KEYS}/1/revoke"))
+        .acting_as(scenario.person("omar"))
+        .await;
+
+    answer.assert_ok();
+    assert_recorded("agent-keys-revoked", &answer.json());
     Ok(())
 }
 

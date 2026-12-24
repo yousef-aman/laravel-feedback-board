@@ -18,6 +18,8 @@ use laravel::testing::MakesHttpRequests;
 use laravel::view::Html;
 use serde_json::{Value, json};
 
+#[cfg(feature = "mcp")]
+pub use contract::differences;
 pub use contract::{assert_recorded, recording};
 pub use rows::{comment_by, file_of, time_of};
 pub use scenario::Scenario;
@@ -58,6 +60,19 @@ pub fn with_agents(outcomes: &str) -> ApplicationBuilder {
         ("FEEDBACK_BOARD_MCP", "true"),
         ("FEEDBACK_BOARD_MCP_OUTCOMES", outcomes),
     ])
+}
+
+// A build without the server ignores the setting.
+pub fn without_agents() -> Application {
+    let enabled = if cfg!(feature = "mcp") {
+        "false"
+    } else {
+        "true"
+    };
+
+    with_agents("send")
+        .with_envs([("FEEDBACK_BOARD_MCP", enabled)])
+        .create()
 }
 
 // The settings are those of the recordings.

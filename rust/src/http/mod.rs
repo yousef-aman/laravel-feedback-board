@@ -1,3 +1,4 @@
+pub mod agent_keys;
 pub mod answers;
 pub mod attachments;
 pub mod config;
@@ -21,8 +22,8 @@ use laravel::time::ToSpan;
 
 use crate::settings::Settings;
 use crate::{NAMESPACE, pages};
-pub use middleware::{answer_as_api, never_stored};
-use middleware::{identify, read_signed_query, to_the_end};
+pub use middleware::{answer_as_api, never_stored, to_the_end};
+use middleware::{identify, read_signed_query};
 pub use refusal::Refusal;
 
 const FRAMEWORK_LIMIT: u64 = 16 * 1024 * 1024;
@@ -46,6 +47,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route.get("/config", config::show);
                 route.get("/reports", my_reports::index);
                 route.get("/reports/{feedback_item}", my_reports::show);
+                route.get("/agent-keys", agent_keys::index);
 
                 route.middleware(to_the_end).group(|route| {
                     route
@@ -66,6 +68,8 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                             attachments::store_on_comment,
                         )
                         .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                    route.post("/agent-keys", agent_keys::store);
+                    route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
                 });
 
                 board::routes(route, settings);
@@ -79,7 +83,7 @@ fn limit(name: &str, per_minute: u32) -> Throttle {
 
 // A file that is a little too large is let in, so that the answer can name it. A slow connection has
 // time to send one.
-fn uploads(settings: &Settings) -> (LimitUploads, Timeout) {
+pub fn uploads(settings: &Settings) -> (LimitUploads, Timeout) {
     let bytes = settings
         .max_bytes()
         .saturating_add(FORM_AROUND_A_FILE)

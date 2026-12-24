@@ -1,5 +1,8 @@
 mod approve;
 mod edit;
+#[cfg(feature = "mcp")]
+mod image;
+#[cfg(feature = "mcp")]
 mod prepare;
 mod send;
 
@@ -9,12 +12,15 @@ use laravel::{cache, db};
 use crate::NAMESPACE;
 use crate::models::{FeedbackItem, FeedbackPreparedReply};
 use edit::throw_away;
-#[allow(unused_imports, reason = "the agents use the rest")]
 pub use {
     approve::{approve, back_to_draft, return_approvals_of_key},
     edit::{discard, discard_waiting, edit},
-    prepare::{NewReply, prepare},
     send::{release, send},
+};
+#[cfg(feature = "mcp")]
+pub use {
+    image::{TOKEN_MINUTES, add_image, ask_for_image, takes_image},
+    prepare::{NewReply, prepare},
 };
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error, laravel::errors::Status)]
@@ -22,6 +28,7 @@ pub use {
 pub enum Problem {
     #[error("The report is finished, so it takes no prepared reply.")]
     NotOpen,
+    #[cfg(feature = "mcp")]
     #[error("The report already has an approved reply.")]
     ApprovedExists,
     #[error("This reply is no longer waiting.")]

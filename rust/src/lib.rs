@@ -20,6 +20,7 @@
 mod actions;
 mod checks;
 mod commands;
+mod connection;
 mod context;
 mod current_user;
 mod deployed;
@@ -30,9 +31,12 @@ mod events;
 mod factories;
 mod files;
 mod http;
+mod json;
 mod launcher;
 mod locale;
 mod mail;
+#[cfg(feature = "mcp")]
+mod mcp;
 mod models;
 mod names;
 pub mod pages;

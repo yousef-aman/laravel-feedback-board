@@ -141,6 +141,7 @@ async fn a_card_that_was_reopened_is_moved_only_from_where_it_is(
     Ok(())
 }
 
+#[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
 #[laravel::test(app = create_with_agents)]
 async fn a_move_is_finished_after_the_browser_went_away(app: Application) -> laravel::Result<()> {
     let desk = Desk::new(&app).await?;

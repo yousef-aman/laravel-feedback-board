@@ -469,6 +469,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn an_open_report_with_a_waiting_reply_is_marked() -> laravel::Result<()> {
         let omar = developer().await?;

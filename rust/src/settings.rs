@@ -1,9 +1,11 @@
 use std::str::FromStr;
 
+use laravel::Enum;
 use laravel::config::Section;
 use serde::{Deserialize, Serialize};
 
 use crate::files::IMAGES;
+use crate::models::AgentLevel;
 
 /// How the feedback board behaves. An application with settings that cannot work does not start.
 ///
@@ -121,6 +123,7 @@ impl Settings {
 /// What a coding agent may do through the MCP server.
 #[derive(Clone, Debug, Section)]
 pub struct McpSettings {
+    /// Whether agents can connect. The server is part of the crate's feature `mcp`.
     #[env("FEEDBACK_BOARD_MCP", default = false)]
     pub enabled: bool,
 
@@ -128,14 +131,46 @@ pub struct McpSettings {
     #[env("FEEDBACK_BOARD_MCP_OUTCOMES", default = McpOutcomes::Off)]
     pub outcomes: McpOutcomes,
 
+    /// The requests that an agent may send a minute with one key.
+    #[section(default = 60)]
+    pub requests_per_minute: u32,
+
+    /// The most screenshots in one answer. At least 1.
+    #[section(default = 4)]
+    pub max_images: usize,
+
+    /// The most kilobytes of a screenshot in an answer. A larger one is only named.
+    #[section(default = 3072)]
+    pub max_image_kb: u64,
+
     /// The most characters in an answer that an agent prepares.
     #[section(default = 2000)]
     pub reply_max_chars: usize,
 }
 
 impl McpSettings {
+    pub(crate) const fn is_available(&self) -> bool {
+        cfg!(feature = "mcp") && self.enabled
+    }
+
     pub(crate) fn outcomes_on(&self) -> bool {
-        self.enabled && self.outcomes != McpOutcomes::Off
+        self.is_available() && self.outcomes != McpOutcomes::Off
+    }
+
+    pub(crate) const fn highest_level(&self) -> AgentLevel {
+        match self.outcomes {
+            McpOutcomes::Off => AgentLevel::Notes,
+            McpOutcomes::Drafts => AgentLevel::Drafts,
+            McpOutcomes::Send => AgentLevel::Send,
+        }
+    }
+
+    pub(crate) fn levels(&self) -> Vec<AgentLevel> {
+        AgentLevel::VARIANTS
+            .iter()
+            .copied()
+            .filter(|level| *level <= self.highest_level())
+            .collect()
     }
 }
 

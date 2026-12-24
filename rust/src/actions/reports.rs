@@ -369,6 +369,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn no_reply_waits_on_a_finished_report() -> laravel::Result<()> {
         let omar = developer().await?;
@@ -394,6 +395,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_report_is_not_finished_while_somebody_acts_on_its_reply() -> laravel::Result<()> {
         let omar = developer().await?;
