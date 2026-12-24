@@ -18,7 +18,7 @@ The first release, for `laravel-rust` 0.5.
 - **Coding agents.** With the feature `mcp`, each developer can connect their own agent over MCP. It reads reports and their screenshots, writes notes and links pull requests. With `FEEDBACK_BOARD_MCP_OUTCOMES`, it also prepares the reply that ends a report. `feedback-board:agent-key` creates a key, and `feedback-board:release-replies` sends approved replies whose fix is live.
 - **A skill** for agents, `feedback-board-reports`, that says how to work a report.
 - **Forgetting a reporter.** `feedback-board:forget-reporter` and `forget_reporter` remove a person from the reports they sent, and `delete_report` deletes a report with its files.
-- **Screens in a page of the app.** `reports_screen` and `board_screen` return what such a page needs, with Inertia or without.
+- **Screens in a page of the app.** `reports_screen` and `board_screen` return what such a page needs, with Inertia or without, also in a React panel of Filament.
 - **The JSON API** behind the screens, the same as in the package for PHP.
 - **Events** for a new report, a reply, a new status, and a problem that is still there.
 - **65 languages**, right-to-left ones too, a dark mode, and texts and colours that an app can replace.

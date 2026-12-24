@@ -67,7 +67,7 @@ use feedback_board::FeedbackBoard;
 {{ feedback_board() }}
 ```
 
-A guest gets no button, so a layout that also serves your sign-in page needs no check.
+A guest gets no button, so a layout that also serves your sign-in page needs no check. In an Inertia app that `laravel new` made, the layout is `resources/views/app.html`, and the button needs [one more prop](#inertia).
 
 **5. Create the tables:**
 
@@ -141,6 +141,8 @@ Person::new(&self.name)
     .email(&self.email)
     .locale(&self.locale)
 ```
+
+A coding agent or a terminal command has no page. The mail it causes is in your app's default language (`APP_LOCALE`), unless you named the person's own.
 
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
