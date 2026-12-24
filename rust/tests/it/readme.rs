@@ -9,14 +9,17 @@ use laravel::testing::prelude::*;
 use crate::support::{User, configure, send_report};
 
 // The README copies its code from these files.
-const COMPILED: [&str; 9] = [
+const COMPILED: [&str; 12] = [
     include_str!("readme.rs"),
     include_str!("../../examples/host/main.rs"),
     include_str!("../../examples/host/user.rs"),
     include_str!("../../examples/host/resources/views/home.html"),
     include_str!("../../examples/host/resources/views/layout.html"),
     include_str!("../host/resources/views/inertia.html"),
+    include_str!("support/users.rs"),
+    include_str!("../../src/actions/removal.rs"),
     include_str!("../../src/person.rs"),
+    include_str!("../../src/provider.rs"),
     include_str!("../../src/screens.rs"),
     include_str!("../../src/theme.rs"),
 ];

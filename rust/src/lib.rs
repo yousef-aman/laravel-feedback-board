@@ -12,6 +12,10 @@
 //!   [`button`] is for Inertia.
 //! - Events such as [`FeedbackStatusChanged`] tell the application what happens. They are heard once
 //!   the change is saved.
+//! - [`notify_developers`](FeedbackBoard::notify_developers) chooses who hears by mail about a new
+//!   report.
+//! - [`forget_reporter`] removes a person from the reports they sent, and [`delete_report`] deletes
+//!   a report.
 
 mod actions;
 mod checks;

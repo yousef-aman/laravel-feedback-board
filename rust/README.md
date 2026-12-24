@@ -10,6 +10,7 @@ A feedback board inside your app. Your users send reports with screenshots, and 
 - **A report button** for every page of your app, with a form that takes files: picked, dropped or pasted.
 - **"My reports"**, a page where people read the answers, reply with images, and say whether the problem is fixed.
 - **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report.
+- **Mail** to your developers about new reports and replies, and to the reporter about the answer.
 
 There is nothing to build and no npm package to install. The screens speak 65 languages, right-to-left ones too, and have a dark mode.
 
@@ -108,6 +109,40 @@ Person::new(&self.name).can_report(self.is_customer)
 | Sending a report | Yes | `403` | `403` |
 | Replying to their own reports | Yes | Yes | |
 
+## Mail
+
+| Who gets mail | When |
+|---|---|
+| Your developers | Someone sent a report, replied to their own report, or answered that the problem is still there. |
+| The reporter | Their report got a reply that they may read, was resolved, or was closed or declined while it was open. |
+
+Nobody gets mail about what they did themselves, and nobody gets an internal note by mail. One event is one mail to an address.
+
+List the addresses of your developers in `.env`, with commas between them:
+
+```ini
+FEEDBACK_BOARD_DEVELOPER_EMAIL=omar@example.com,dana@example.com
+```
+
+Or let your app find them, where you add the provider. This wins over the variable:
+
+```rust
+FeedbackBoard::<User>::new()
+    .notify_developers(|| User::query().filter(User::is_admin.eq(true)).get())
+```
+
+A mail has the language of the page of whoever caused it. When your app knows the language of its users, name it, and they get their mail in their own:
+
+```rust
+Person::new(&self.name)
+    .email(&self.email)
+    .locale(&self.locale)
+```
+
+**Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again.
+
+To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts).
+
 ## Inertia
 
 Print the button in the root view, after the page:
@@ -171,6 +206,8 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 | `disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
 | `context` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
 | `app_version` | `FEEDBACK_BOARD_APP_VERSION` | the commit | The version to keep with a report. |
+| `developer_emails` | `FEEDBACK_BOARD_DEVELOPER_EMAIL` | none | Who gets the [mail](#mail) for developers, with commas between the addresses. |
+| `mail` | | `true` | Whether the package sends mail. |
 | `route_prefix` | | `feedback-board` | The first part of every address. |
 | `directory` | | `feedback-board` | The folder of the files on the disk. |
 | `max_kb` | | `10240` | The most kilobytes in one file. |
@@ -180,7 +217,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 | `reports_per_minute` | | `10` | The reports that one user may send a minute. |
 | `user_type` | | `user` | The name for your users in the `*_type` columns. |
 
-The first five come from the environment. Change any of them in code:
+The first six come from the environment. Change any of them in code:
 
 ```rust
 // src/app.rs
@@ -200,6 +237,14 @@ the environment is invalid:
   - `FEEDBACK_BOARD_THEME` is set to `blue`, which is invalid: it isn't `class`, `system`, `light`, or `dark`
 ```
 
+Nor does it start with settings that cannot work, such as a disk that your app does not have, or a limit of 0. The message names all of them at once:
+
+```text
+the settings of the feedback board are invalid:
+  - `disk` is `s4`, but the application has no disk with that name
+  - `max_files` must be at least 1
+```
+
 ## Limits
 
 Each user has these limits. Above them the answer is `429`.
@@ -213,6 +258,8 @@ Each user has these limits. Above them the answer is `429`.
 They are Laravel's token buckets, not windows. After 10 reports in a row, one more is possible every 6 seconds.
 
 A file above `max_kb` is refused with a message that names it. A request above 16 MB is stopped earlier, by the framework's own limit, with `413`. With a `max_kb` above that, the package raises the limit on its own routes.
+
+A file has five minutes to arrive, so that a slow connection can send one. Every other request has Laravel's 30 seconds.
 
 ## Several servers
 
@@ -307,9 +354,28 @@ pub async fn count_fixed_reports(event: Event<FeedbackStatusChanged>) -> laravel
 
 ## Personal data
 
-A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `strip_metadata = false` turns this off.
+**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `strip_metadata = false` turns this off.
 
 A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
+
+**When someone leaves.** Deleting an account does not touch the reports it sent. Remove the person from them with the id of the user, which also works after the account is gone:
+
+```bash
+laravel feedback-board:forget-reporter 15
+```
+
+The command asks before it changes anything, and `--force` skips the question. When nobody answers, as in a scheduled task, it changes nothing and ends with the exit code 1. In code, the first line does the same, and the second deletes a report with its conversation and files:
+
+```rust
+feedback_board::forget_reporter(user_id).await?;
+feedback_board::delete_report(report_id).await?;
+```
+
+Neither can be undone, and neither sends an event or a mail. Forgetting someone removes their name, their address and the link to their account, the files they attached, the address of the page and the browser. What stays:
+
+- What they wrote: the title, the description and the replies. If the text has to go too, delete the report.
+- The replies, notes and files of your developers, and the code of the page.
+- Mail that was already sent.
 
 ## The JSON API
 
@@ -317,7 +383,7 @@ The screens use a JSON API that your own code can use too. It is the same in all
 
 ## What it does not have
 
-These are only in the package for PHP: sending reports to GitHub, Slack or a webhook, AI triage, the AI runner, captured server errors, reporters on a second guard, and the plugin for Filament 4 and 5.
+These are only in the package for PHP: sending reports to GitHub, Slack or a webhook, AI triage, the AI runner, captured server errors, notifications inside your app, reporters on a second guard, and the plugin for Filament 4 and 5.
 
 ## Upgrading
 
@@ -325,7 +391,7 @@ Laravel for Rust is not stable yet, and neither is this package. Before 1.0, a n
 
 ## Example
 
-The repository has a small app with two accounts, a reporter and a developer. You sign in with one click:
+The repository has a small app with two accounts, a reporter and a developer. You sign in with one click, and the mail that the package sends is written to the terminal:
 
 ```bash
 git clone https://github.com/yousef-aman/laravel-feedback-board

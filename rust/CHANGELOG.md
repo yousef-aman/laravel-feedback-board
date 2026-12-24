@@ -14,6 +14,8 @@ The first release, for `laravel-rust` 0.5.
 - **The report button.** `{{ feedback_board() }}` prints it in a layout, and `button` shares it with an Inertia app. Its form takes files that are picked, dropped or pasted. Images lose their location and camera data before they are stored.
 - **"My reports".** People read the answers to their reports, reply with images, and answer "Did this fix the problem?".
 - **The board of the developers.** Six statuses, priorities, assignees, replies, internal notes, the history of each report, and the numbers of the last 30 days.
+- **Mail** to the developers about a new report, a reply and a problem that is still there, and to the reporter about the answer. It needs no queue worker. `FEEDBACK_BOARD_DEVELOPER_EMAIL` or `notify_developers` chooses the developers.
+- **Forgetting a reporter.** `feedback-board:forget-reporter` and `forget_reporter` remove a person from the reports they sent, and `delete_report` deletes a report with its files.
 - **Screens in a page of the app.** `reports_screen` and `board_screen` return what such a page needs, with Inertia or without.
 - **The JSON API** behind the screens, the same as in the package for PHP.
 - **Events** for a new report, a reply, a new status, and a problem that is still there.

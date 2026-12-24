@@ -25,7 +25,7 @@ impl FeedbackUser for User {
     fn feedback_person(&self) -> Person {
         Person::new(&self.name)
             .email(&self.email)
-            .locale(self.locale.as_deref())
+            .locale(&self.locale)
             .developer(self.is_developer)
             .can_report(self.can_report)
     }
