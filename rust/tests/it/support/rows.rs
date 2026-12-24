@@ -1,4 +1,5 @@
-use laravel::db::{self, values};
+use laravel::db::{self, col, values};
+use laravel::time::Timestamp;
 
 use super::User;
 
@@ -46,5 +47,12 @@ pub async fn file_of(report_id: i64, comment_id: Option<i64>, name: &str) -> lar
             },
             "id",
         )
+        .await
+}
+
+pub async fn time_of(report_id: i64, column: &str) -> laravel::Result<Option<Timestamp>> {
+    db::table("feedback_items")
+        .filter(col("id").eq(report_id))
+        .value(column)
         .await
 }

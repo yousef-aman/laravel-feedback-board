@@ -18,7 +18,7 @@ use laravel::view::Html;
 use serde_json::{Value, json};
 
 pub use contract::{assert_recorded, recording};
-pub use rows::{comment_by, file_of};
+pub use rows::{comment_by, file_of, time_of};
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};
 

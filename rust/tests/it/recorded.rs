@@ -2,6 +2,7 @@ use laravel::Application;
 use laravel::http::client::Attachment;
 use laravel::model::update;
 use laravel::testing::prelude::*;
+use serde_json::Value;
 
 use crate::support::{
     REPORTS, Scenario, assert_recorded, create_recorded, document, pictures, recording,
@@ -157,6 +158,50 @@ async fn a_reply_with_an_image(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+async fn assert_answer_recorded(
+    app: &Application,
+    recording: &str,
+    status: u16,
+    body: Value,
+) -> laravel::Result<()> {
+    let scenario = Scenario::insert(app).await?;
+
+    let answer = app
+        .post(format!("{REPORTS}/8/answer"))
+        .acting_as(scenario.person("lena"))
+        .json(body)
+        .await;
+
+    answer.assert_status(status);
+    assert_recorded(recording, &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_answer_that_confirms_the_fix(app: Application) -> laravel::Result<()> {
+    let body = json!({ "fixed": true, "asked_at": "2026-06-13T15:00:00+00:00" });
+
+    assert_answer_recorded(&app, "report-answered-yes", 200, body).await
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_answer_that_opens_the_report_again(app: Application) -> laravel::Result<()> {
+    let body = json!({
+        "fixed": false,
+        "asked_at": "2026-06-13T15:00:00+00:00",
+        "note": "It works on my computer, not on my phone.",
+    });
+
+    assert_answer_recorded(&app, "report-answered-no", 200, body).await
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_answer_about_an_earlier_resolution(app: Application) -> laravel::Result<()> {
+    let body = json!({ "fixed": true, "asked_at": "2026-06-12T18:00:00+00:00" });
+
+    assert_answer_recorded(&app, "report-refused-answer", 409, body).await
+}
+
 #[laravel::test(app = create_recorded)]
 async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
     let scenario = Scenario::insert(&app).await?;
@@ -169,6 +214,34 @@ async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
 
     answer.assert_status(409);
     assert_recorded("report-refused-attachment", &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_image_for_a_comment(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+    let lena = scenario.person("lena");
+    let reply = app
+        .post(format!("{REPORTS}/10/replies"))
+        .acting_as(lena)
+        .json(json!({ "body": "Here it is." }))
+        .await
+        .json();
+    let add = |comment: &Value, name: &str| {
+        app.post(format!(
+            "/feedback-board/api/v1/comments/{comment}/attachments"
+        ))
+        .acting_as(lena)
+        .attach("file", Attachment::from_data(pictures::PNG, name))
+    };
+
+    let image = add(&reply["data"]["comment_id"], "menu.png").await;
+    let late = add(&json!(13), "late.png").await;
+
+    image.assert_status(201);
+    assert_recorded("comment-attachment", &image.json());
+    late.assert_status(409);
+    assert_recorded("comment-refused-attachment", &late.json());
     Ok(())
 }
 
