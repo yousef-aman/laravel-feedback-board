@@ -5,7 +5,6 @@ import (
 	"math"
 	"slices"
 	"testing"
-	"testing/synctest"
 
 	"go.laravel.com/webtest"
 
@@ -105,30 +104,28 @@ func TestAMoveFromAScreenThatMissedTheReopening(t *testing.T) {
 }
 
 func TestAMoveWhileAReplyIsBeingSent(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		desk := newDesk(t, withOutcomes())
-		report := desk.report(models.Report{})
-		waiting := desk.prepared(models.PreparedReply{ReportID: report.ID})
-		desk.holdReplyOf(report)
+	t.Parallel()
+	desk := newDesk(t, withOutcomes(), withBusyReplies)
+	report := desk.report(models.Report{})
+	waiting := desk.prepared(models.PreparedReply{ReportID: report.ID})
 
-		refused := desk.move(map[string]any{"report": report.ID, "status": "resolved", "shown": "new"}).
-			AssertConflict().AssertJSON(map[string]any{"code": "busy", "message": "Try again in a moment."})
-		if shown := boardOf(t, refused); shown.statusOf(report) != models.StatusNew {
-			t.Errorf("the refusal has the board %+v, want the report where it is", shown.Reports)
-		}
-		refused = desk.change(report, "/status", map[string]any{"status": "resolved", "shown": "new"}).
-			AssertConflict().AssertJSON(map[string]any{"code": "busy", "message": "Another change to this reply is in progress. Try again in a moment."})
-		if shown := developerReportOf(t, refused); shown.Status != models.StatusNew || shown.Prepared == nil {
-			t.Errorf("the refusal has %+v, want the report as it is", shown)
-		}
-		if reply := desk.Find[models.PreparedReply](waiting.ID); reply.State != models.ReplyDraft {
-			t.Errorf("the reply is %s, want a draft", reply.State)
-		}
-		desk.AssertDatabaseEmpty("feedback_activities")
+	refused := desk.move(map[string]any{"report": report.ID, "status": "resolved", "shown": "new"}).
+		AssertConflict().AssertJSON(map[string]any{"code": "busy", "message": "Try again in a moment."})
+	if shown := boardOf(t, refused); shown.statusOf(report) != models.StatusNew {
+		t.Errorf("the refusal has the board %+v, want the report where it is", shown.Reports)
+	}
+	refused = desk.change(report, "/status", map[string]any{"status": "resolved", "shown": "new"}).
+		AssertConflict().AssertJSON(map[string]any{"code": "busy", "message": "Another change to this reply is in progress. Try again in a moment."})
+	if shown := developerReportOf(t, refused); shown.Status != models.StatusNew || shown.Prepared == nil {
+		t.Errorf("the refusal has %+v, want the report as it is", shown)
+	}
+	if reply := desk.Find[models.PreparedReply](waiting.ID); reply.State != models.ReplyDraft {
+		t.Errorf("the reply is %s, want a draft", reply.State)
+	}
+	desk.AssertDatabaseEmpty("feedback_activities")
 
-		// Only what ends a report has to wait for its reply.
-		desk.move(map[string]any{"report": report.ID, "status": "in_review", "shown": "new"}).AssertOK()
-	})
+	// Only what ends a report has to wait for its reply.
+	desk.move(map[string]any{"report": report.ID, "status": "in_review", "shown": "new"}).AssertOK()
 }
 
 func TestTheStatusesOfTwoDevelopersAreBothKept(t *testing.T) {
