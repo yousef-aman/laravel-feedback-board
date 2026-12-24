@@ -1,12 +1,18 @@
 [package]
 name = "laravel-feedback-board"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A feedback board for Laravel for Rust: users send reports with screenshots, developers answer them on a board."
 license = "MIT"
-publish = false
+repository = "https://github.com/yousef-aman/laravel-feedback-board"
+readme = "README.md"
+keywords = ["laravel", "feedback", "bug-report", "support", "kanban"]
+categories = ["web-programming"]
 include = [
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/README.md",
     "/build.rs",
     "/database/**",
     "/dist/**",
@@ -16,6 +22,10 @@ include = [
     "/time/**",
     "/ui/**",
 ]
+
+# The framework does not compile without a database driver. An application chooses its own.
+[package.metadata.docs.rs]
+features = ["laravel-rust/database-sqlite"]
 
 [lib]
 name = "feedback_board"
