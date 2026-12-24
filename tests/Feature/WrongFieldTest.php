@@ -85,3 +85,7 @@ it('has the message about a refused file read out, and ties it to the file field
         ->set('upload', UploadedFile::fake()->image('shot.png'))
         ->assertDontSeeHtml($tie);
 })->with([FeedbackForm::class, FeedbackDetail::class, FeedbackItemModal::class]);
+
+it('gives the button that sends its focus back, which goes while the button is disabled', function (string $component) {
+    writingIn($component)->assertSeeHtml('x-init="'.view('feedback-board::partials.focus-back')->render().'" x-bind:disabled="uploading > 0"');
+})->with([FeedbackForm::class, FeedbackDetail::class, FeedbackItemModal::class]);

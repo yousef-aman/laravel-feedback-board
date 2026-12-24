@@ -124,7 +124,7 @@
             <textarea id="{{ $uid }}-body" class="fb-textarea fb-reply__input" wire:model="body" rows="2" dir="auto"
                       placeholder="{{ __('feedback-board::feedback-board.composer.placeholder_reporter') }}"
                       x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'" @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-body-error" @enderror></textarea>
-            <button type="submit" class="fb-btn fb-btn--primary" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply">
+            <button type="submit" class="fb-btn fb-btn--primary" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply">
                 <x-feedback-board::icon name="paper-airplane" />{{ __('feedback-board::feedback-board.composer.send') }}
             </button>
         </div>

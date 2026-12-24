@@ -301,7 +301,7 @@
                     @endif
                     <span class="fb-hint" x-show="mode === 'reply'">{{ __('feedback-board::feedback-board.detail.hint_reply') }}</span>
                     <span class="fb-hint" x-show="mode === 'internal'" x-cloak>{{ __('feedback-board::feedback-board.detail.hint_internal') }}</span>
-                    <button type="submit" class="fb-btn fb-btn--primary fb-btn--sm" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply, internalNote">
+                    <button type="submit" class="fb-btn fb-btn--primary fb-btn--sm" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply, internalNote">
                         {{ __('feedback-board::feedback-board.composer.send') }}
                     </button>
                 </div>

@@ -112,7 +112,7 @@
             </div>
 
             <div class="fb-sheet__foot">
-                <button type="submit" class="fb-btn fb-btn--primary fb-btn--lg" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="submit">
+                <button type="submit" class="fb-btn fb-btn--primary fb-btn--lg" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="submit">
                     <x-feedback-board::icon name="paper-airplane" />{{ __('feedback-board::feedback-board.form.submit') }}
                 </button>
                 <button type="button" class="fb-btn fb-btn--lg" x-on:click="$dispatch('fb-overlay-close')">{{ __('feedback-board::feedback-board.form.cancel') }}</button>
