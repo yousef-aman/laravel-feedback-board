@@ -1,7 +1,10 @@
 use laravel::Enum;
+use laravel::db::Condition;
 use laravel::model::model;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::current_user::CurrentUser;
 
 #[model]
 pub struct FeedbackAgentKey {
@@ -16,6 +19,12 @@ pub struct FeedbackAgentKey {
     pub last_used_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl FeedbackAgentKey {
+    pub fn owned_by(user: &CurrentUser) -> Condition {
+        Self::owner_type.eq(&user.kind) & Self::owner_id.eq(&user.id)
+    }
 }
 
 // From the least to the most, because the levels are compared.

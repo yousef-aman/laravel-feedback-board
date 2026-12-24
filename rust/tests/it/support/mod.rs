@@ -39,6 +39,14 @@ pub fn create_with(change: impl FnOnce(&mut Settings) + 'static) -> Application 
         .create()
 }
 
+// `outcomes` is the most that a key may do.
+pub fn with_agents(outcomes: &str) -> ApplicationBuilder {
+    configure().with_envs([
+        ("FEEDBACK_BOARD_MCP", "true"),
+        ("FEEDBACK_BOARD_MCP_OUTCOMES", outcomes),
+    ])
+}
+
 // The settings are those of the recordings.
 pub fn create_recorded() -> Application {
     configure()

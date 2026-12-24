@@ -1,3 +1,4 @@
+pub mod agent_keys;
 pub mod attachments;
 pub mod config;
 pub mod reports;
@@ -37,6 +38,9 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route
                     .post("/reports/{feedback_item}/attachments", attachments::store)
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                route.get("/agent-keys", agent_keys::index);
+                route.post("/agent-keys", agent_keys::store);
+                route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
             });
     });
 }

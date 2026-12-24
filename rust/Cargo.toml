@@ -19,6 +19,10 @@ include = [
 [lib]
 name = "feedback_board"
 
+[features]
+# The server that a developer's coding agent connects to.
+mcp = []
+
 [lints.rust]
 unsafe_code = "forbid"
 

@@ -37,19 +37,20 @@ fn as_this_edition(text: &str) -> String {
     )
 }
 
-// The recordings have a word for what the application's key or the package's version changes.
+// The recordings have a word for what is different every time.
 fn with_words(text: &str) -> String {
     let words = [
         ("user=", "USER"),
         ("signature=", "SIGNATURE"),
         ("feedback-board.css?id=", "VERSION"),
+        ("fbk_", "KEY"),
     ];
 
     words.iter().fold(text.to_owned(), |text, (before, word)| {
         let Some((start, value)) = text.split_once(before) else {
             return text;
         };
-        let rest = value.trim_start_matches(|letter: char| letter.is_ascii_hexdigit());
+        let rest = value.trim_start_matches(|letter: char| letter.is_ascii_alphanumeric());
 
         format!("{start}{before}{word}{rest}")
     })

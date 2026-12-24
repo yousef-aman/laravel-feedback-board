@@ -6,6 +6,7 @@
 
 #[cfg_attr(not(test), expect(dead_code, reason = "no route calls them yet"))]
 mod actions;
+mod connection;
 mod context;
 mod current_user;
 mod directory;
@@ -15,6 +16,7 @@ mod events;
 mod factories;
 mod files;
 mod http;
+mod json;
 mod launcher;
 mod locale;
 #[allow(unused_imports, reason = "the board and the agents use the rest")]

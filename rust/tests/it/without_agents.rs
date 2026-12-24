@@ -1,0 +1,50 @@
+use laravel::Application;
+use laravel::db::{self, values};
+use laravel::testing::prelude::*;
+
+use crate::support::{User, with_agents};
+
+const KEYS: &str = "/feedback-board/api/v1/agent-keys";
+
+// A build without the server ignores the setting.
+fn without_agents() -> Application {
+    let enabled = if cfg!(feature = "mcp") {
+        "false"
+    } else {
+        "true"
+    };
+
+    with_agents("send")
+        .with_envs([("FEEDBACK_BOARD_MCP", enabled)])
+        .create()
+}
+
+#[laravel::test(app = without_agents)]
+async fn a_developer_has_no_keys(app: Application) -> laravel::Result<()> {
+    let omar = User::factory().developer().create().await?;
+    let id = db::table("feedback_agent_keys")
+        .insert_get_id(
+            values! {
+                owner_type: "user",
+                owner_id: omar.id.to_string(),
+                name: "laptop",
+                key_hash: "0".repeat(64),
+            },
+            "id",
+        )
+        .await?;
+
+    app.get(KEYS).acting_as(&omar).await.assert_not_found();
+    app.post(KEYS)
+        .acting_as(&omar)
+        .json(json!({ "name": "phone", "level": "notes" }))
+        .await
+        .assert_not_found();
+    app.post(format!("{KEYS}/{id}/revoke"))
+        .acting_as(&omar)
+        .await
+        .assert_not_found();
+
+    app.assert_database_count("feedback_agent_keys", 1).await;
+    Ok(())
+}

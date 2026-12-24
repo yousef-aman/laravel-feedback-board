@@ -1,4 +1,6 @@
-use feedback_board::{McpOutcomes, McpSettings, Settings, Theme, pages};
+#[cfg(feature = "mcp")]
+use feedback_board::{McpOutcomes, McpSettings};
+use feedback_board::{Settings, Theme, pages};
 use laravel::Application;
 use laravel::http::Next;
 use laravel::prelude::*;
@@ -189,6 +191,7 @@ async fn a_strict_policy_lets_the_page_load_its_files(app: Application) -> larav
     Ok(())
 }
 
+#[cfg(feature = "mcp")]
 #[laravel::test]
 async fn a_developer_gives_a_key_as_much_as_the_settings_allow() -> laravel::Result<()> {
     for (outcomes, levels) in [

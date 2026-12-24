@@ -1,9 +1,11 @@
 use std::str::FromStr;
 
+use laravel::Enum;
 use laravel::config::Section;
 use serde::Serialize;
 
 use crate::files::IMAGES;
+use crate::models::AgentLevel;
 
 /// How the feedback board behaves.
 ///
@@ -109,12 +111,35 @@ impl Settings {
 /// What a coding agent may do through the MCP server.
 #[derive(Clone, Debug, Section)]
 pub struct McpSettings {
+    /// Whether agents can connect. The server is part of the crate's feature `mcp`.
     #[env("FEEDBACK_BOARD_MCP", default = false)]
     pub enabled: bool,
 
     /// The most that any key may do. Each key's own level can only be lower.
     #[env("FEEDBACK_BOARD_MCP_OUTCOMES", default = McpOutcomes::Off)]
     pub outcomes: McpOutcomes,
+}
+
+impl McpSettings {
+    pub(crate) const fn is_available(&self) -> bool {
+        cfg!(feature = "mcp") && self.enabled
+    }
+
+    pub(crate) const fn highest_level(&self) -> AgentLevel {
+        match self.outcomes {
+            McpOutcomes::Off => AgentLevel::Notes,
+            McpOutcomes::Drafts => AgentLevel::Drafts,
+            McpOutcomes::Send => AgentLevel::Send,
+        }
+    }
+
+    pub(crate) fn levels(&self) -> Vec<AgentLevel> {
+        AgentLevel::VARIANTS
+            .iter()
+            .copied()
+            .filter(|level| *level <= self.highest_level())
+            .collect()
+    }
 }
 
 /// When the screens are dark.
