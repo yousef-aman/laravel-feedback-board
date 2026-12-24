@@ -13,6 +13,7 @@ use Laravel\Mcp\Server\Attributes\{Description, Name};
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
+use YousefAman\FeedbackBoard\Mcp\Support\ReportPresenter;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 
 #[Name('list_reports')]
@@ -71,7 +72,7 @@ final class ListReports extends AgentTool
             return "#{$item->id} · {$item->status->value} · {$priority} · {$item->type->value} · {$item->title}";
         });
 
-        $text = $lines->isEmpty() ? 'No reports.' : $lines->implode("\n");
+        $text = $lines->isEmpty() ? 'No reports.' : ReportPresenter::LIST_PREAMBLE."\n\n".$lines->implode("\n");
 
         if ($hasMore) {
             $text .= "\nMore on page ".($page + 1).'.';
@@ -92,6 +93,7 @@ final class ListReports extends AgentTool
             ] + ($outcomes ? ['prepared_reply' => $item->preparedReply?->state->value] : []))->all(),
             'page' => $page,
             'has_more' => $hasMore,
+            'user_written' => ['reports[].title'],
         ]);
     }
 }

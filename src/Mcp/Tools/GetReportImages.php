@@ -38,6 +38,7 @@ final class GetReportImages extends AgentTool
         );
 
         $summary = json_encode([
+            'notice' => ReportImages::NOTICE,
             'page' => $result['page'],
             'has_more' => $result['has_more'],
             'images' => array_map(fn (array $image) => [

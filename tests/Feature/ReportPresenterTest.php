@@ -219,3 +219,8 @@ it('leaves reporter_answer out before the migration has run, in strict mode too'
         Model::preventAccessingMissingAttributes(false);
     }
 });
+
+it('counts file names, the page address and the browser as user-written', function () {
+    expect(ReportPresenter::USER_WRITTEN)
+        ->toContain('attachments[].name', 'comments[role=reporter].attachments[].name', 'page_url', 'browser');
+});
