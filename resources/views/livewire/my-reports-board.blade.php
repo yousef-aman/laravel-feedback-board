@@ -43,7 +43,7 @@
                     </span>
                 </span>
                 <span class="fb-badge fb-badge--{{ $item->status->color() }}">{{ $item->status->label() }}</span>
-                <time class="fb-row__time" datetime="{{ $item->reporterActivity()?->toIso8601String() }}">{{ $item->reporterActivity()?->diffForHumans() }}</time>
+                <time class="fb-row__time" datetime="{{ $item->reporterActivity()?->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($item->reporterActivity()) }}</time>
                 <span @class(['fb-row__replies', 'fb-row__replies--new' => $item->unread_count > 0])>
                     <x-feedback-board::icon name="chat-bubble-left-right" />
                     <span class="fb-row__count">{{ $item->replies_count }}</span>

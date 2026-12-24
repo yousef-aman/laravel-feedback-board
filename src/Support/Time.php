@@ -7,10 +7,17 @@ namespace YousefAman\FeedbackBoard\Support;
 use Carbon\CarbonInterface;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Support\Carbon;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /** Times the package stores as ISO-8601 strings (in ai_state and external_refs), read back and shown. */
 final class Time
 {
+    /** Carbon's language in the script of the package's texts, where the one of the same name has another. */
+    private const CARBON_LOCALES = ['ku' => 'ckb', 'uz' => 'uz_Latn'];
+
+    /** @var array<string, TranslatorInterface> */
+    private static array $translators = [];
+
     /** The stored time, or null when it is not a non-empty string Carbon can parse (Carbon reads '' as now). */
     public static function parse(mixed $value): ?Carbon
     {
@@ -26,12 +33,29 @@ final class Time
     }
 
     /**
-     * "5 minutes ago" in the app's language, set explicitly (Carbon follows it only through its Laravel
-     * provider), English for a language Carbon does not know. $absolute drops "ago": "5 minutes".
+     * @internal Carbon's words for a language, English for one it does not know.
+     *
+     * Kept: every Carbon::locale() with a fallback reads the fallback's words again and takes longer than the
+     * one before, which a long-running worker never gets rid of.
      */
-    public static function ago(CarbonInterface $time, bool $absolute = false): string
+    public static function translator(string $locale): TranslatorInterface
     {
-        return $time->locale(app()->getLocale(), 'en')
+        return self::$translators[$locale] ??= Carbon::now()
+            ->locale(self::CARBON_LOCALES[$locale] ?? $locale, 'en')
+            ->getLocalTranslator();
+    }
+
+    /**
+     * "5 minutes ago" in the app's language, set explicitly (Carbon follows it only through its Laravel
+     * provider). $absolute drops "ago": "5 minutes".
+     */
+    public static function ago(?CarbonInterface $time, bool $absolute = false): string
+    {
+        if ($time === null) {
+            return '';
+        }
+
+        return $time->copy()->setLocalTranslator(self::translator(app()->getLocale()))
             ->diffForHumans($absolute ? ['syntax' => CarbonInterface::DIFF_ABSOLUTE] : []);
     }
 
@@ -42,7 +66,7 @@ final class Time
         $start = Carbon::createFromTimestampUTC(0);
 
         return $start->copy()->addSeconds(max(60, intdiv($seconds, 60) * 60))
-            ->locale(app()->getLocale(), 'en')
+            ->setLocalTranslator(self::translator(app()->getLocale()))
             ->diffForHumans($start, [
                 'syntax' => CarbonInterface::DIFF_ABSOLUTE,
                 'parts' => 2,
