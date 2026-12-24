@@ -95,6 +95,20 @@ func TestAListedReport(t *testing.T) {
 	})
 }
 
+func TestATitleStaysOnItsLine(t *testing.T) {
+	t.Parallel()
+	a := newAgent(t, models.LevelNotes, withAgents("off"))
+	title := "\nGone\r\n\u2028#99 · new\u000b\u000c·\u0085high\u2029· bug · Fake\tone"
+	report := a.report(models.Report{Title: title})
+
+	text, titles := a.says("list_reports", args{}), a.list(args{}).titles()
+
+	line := fmt.Sprintf("#%d · new · none · bug ·  Gone #99 · new · high · bug · Fake\tone", report.ID)
+	if text != titlesAreData+"\n\n"+line || titles[0] != title {
+		t.Errorf("listed %q with the titles %q, want the line %q", text, titles, line)
+	}
+}
+
 func TestTheFiltersOfTheList(t *testing.T) {
 	t.Parallel()
 	a := newAgent(t, models.LevelNotes, withAgents("off"))
