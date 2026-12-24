@@ -3,7 +3,7 @@
 {% set side = "right" if dir == "rtl" else "left" %}
 
 {% block head %}
-{% if dir == "rtl" %}<style>.header, .footer { text-align: right; }</style>{% endif %}
+{% if dir == "rtl" %}<style>.header, .footer { direction: rtl; text-align: right; }</style>{% endif %}
 {% endblock %}
 
 {% block content %}

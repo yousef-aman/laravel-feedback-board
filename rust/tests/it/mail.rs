@@ -515,6 +515,7 @@ async fn an_arabic_mail_reads_from_right_to_left(app: Application) -> laravel::R
     for part in [
         "lang=\"ar\"",
         "dir=\"rtl\" style=\"text-align: right;\"",
+        ".header, .footer { direction: rtl; text-align: right; }",
         "مرحبًا!",
         "عرض البلاغ",
         "&#8296;One&#8297;<br>&#8296;Two&#8297;",
