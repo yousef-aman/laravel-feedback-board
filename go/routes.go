@@ -44,7 +44,9 @@ func (b routes) register(route *routing.Router) {
 
 	board.Get("/attachments/{attachment}", b.attachments.Show).Name("attachments.show").Middleware(signedIn)
 
-	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).JSON()
+	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).
+		// An app that has only panels of Filament takes these two out of its own middleware.
+		Middleware(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{}).JSON()
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
