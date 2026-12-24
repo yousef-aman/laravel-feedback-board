@@ -305,9 +305,8 @@
                     </button>
                 </div>
                 <p class="fb-hint" x-show="uploading > 0" x-cloak>{{ __('feedback-board::feedback-board.form.uploading') }} <span x-text="progress + '%'"></span></p>
-                @foreach (['body', 'upload', 'files', 'files.*'] as $field)
-                    @error($field) <span class="fb-error">{{ $message }}</span> @enderror
-                @endforeach
+                @error('body') <span class="fb-error">{{ $message }}</span> @enderror
+                @include('feedback-board::partials.upload-errors')
                 @if ($imagesFailed)
                     <p class="fb-error">{{ __('feedback-board::feedback-board.composer.images_failed') }}</p>
                 @endif

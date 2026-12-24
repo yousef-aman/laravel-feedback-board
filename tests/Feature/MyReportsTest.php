@@ -242,6 +242,24 @@ it('accepts only images in the reporter composer and needs text or an image', fu
     expect($item->comments()->count())->toBe(0);
 });
 
+it('names every refused file of the last pick under the reply', function () {
+    $me = fbReporter();
+    $item = FeedbackItem::factory()->for($me, 'reporter')->create();
+
+    Livewire::actingAs($me)->test(FeedbackItemModal::class, ['item' => $item])
+        ->set('upload', UploadedFile::fake()->create('earlier.pdf', 5, 'application/pdf'))
+        ->set('upload', UploadedFile::fake()->create('first.pdf', 5, 'application/pdf'))
+        ->set('samePick', true)
+        ->set('upload', UploadedFile::fake()->create('second.pdf', 5, 'application/pdf'))
+        ->assertSee('first.pdf')
+        ->assertSee('second.pdf')
+        ->assertDontSee('earlier.pdf')
+        ->set('samePick', false)
+        ->set('upload', UploadedFile::fake()->image('shot.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('.pdf');
+});
+
 it('hides the image picker and ignores pastes when the host allows no image types', function () {
     config()->set('feedback-board.attachments.allowed_mimes', ['pdf']);
     $me = fbReporter();

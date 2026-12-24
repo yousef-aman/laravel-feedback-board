@@ -5,18 +5,19 @@ dragging: false,
 queue: [],
 draining: false,
 enqueue(files) {
-    for (const file of Array.from(files || [])) {
-        this.queue.push(file);
+    Array.from(files || []).forEach((file, index) => {
+        this.queue.push({ file, samePick: index > 0 });
         this.uploading++;
-    }
+    });
     this.drain();
 },
 async drain() {
     if (this.draining) return;
     this.draining = true;
     while (this.queue.length > 0) {
-        const file = this.queue.shift();
+        const { file, samePick } = this.queue.shift();
         this.progress = 0;
+        this.$wire.$set('samePick', samePick, false);
         /* Livewire calls nobody back when the session has ended. */
         const ended = (event) => event.detail.length > 0 && this.$wire.cancelUpload('upload');
         window.addEventListener('feedback-session-ended', ended);

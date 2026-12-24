@@ -98,9 +98,7 @@
                             @endforeach
                         </ul>
                     @endif
-                    @foreach (['upload', 'files', 'files.*'] as $field)
-                        @error($field) <span class="fb-error">{{ $message }}</span> @enderror
-                    @endforeach
+                    @include('feedback-board::partials.upload-errors')
                 </div>
 
                 <div class="fb-context-note">

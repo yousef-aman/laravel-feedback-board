@@ -24,6 +24,9 @@ trait WithStagedUploads
     /** The staging slot for one finished upload; always empty between requests. */
     public $upload = null;
 
+    /** The browser sets it for every file of a pick but the first, so the messages about one pick stand together. */
+    public bool $samePick = false;
+
     /** @var list<TemporaryUploadedFile> */
     #[Locked]
     public array $files = [];
@@ -36,6 +39,10 @@ trait WithStagedUploads
         try {
             if (! $value instanceof TemporaryUploadedFile) {
                 return;
+            }
+
+            if (! $this->samePick) {
+                $this->resetErrorBag('upload');
             }
 
             $validator = Validator::make(

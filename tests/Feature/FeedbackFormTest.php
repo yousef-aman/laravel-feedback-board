@@ -92,6 +92,33 @@ it('rejects uploads past the file limit and deletes them', function () {
     expect(fbTemporaryUploadCount())->toBe($before);
 });
 
+it('drops the message about a refused file once another file is chosen', function () {
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->set('upload', UploadedFile::fake()->create('virus.exe', 10))
+        ->assertSee('virus.exe')
+        ->set('upload', UploadedFile::fake()->image('shot.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('virus.exe')
+        ->assertCount('files', 1);
+});
+
+it('names every refused file of the same pick, and none of an earlier one', function () {
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->set('upload', UploadedFile::fake()->create('earlier.exe', 10))
+        ->set('upload', UploadedFile::fake()->create('first.exe', 10))
+        ->set('samePick', true)
+        ->set('upload', UploadedFile::fake()->create('second.exe', 10))
+        ->set('upload', UploadedFile::fake()->image('shot.png'))
+        ->assertSee('first.exe')
+        ->assertSee('second.exe')
+        ->assertDontSee('earlier.exe')
+        ->assertCount('files', 1)
+        ->set('samePick', false)
+        ->set('upload', UploadedFile::fake()->image('next.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('.exe');
+});
+
 it('removes a pending file and deletes it', function () {
     $component = Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
         ->set('upload', UploadedFile::fake()->image('a.png'))
