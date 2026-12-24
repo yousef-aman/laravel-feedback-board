@@ -4,7 +4,6 @@
 //! An application implements [`FeedbackUser`] for its users and adds [`FeedbackBoard`] to its
 //! providers.
 
-#[cfg_attr(not(test), expect(dead_code, reason = "no route calls them yet"))]
 mod actions;
 mod context;
 mod current_user;
@@ -17,7 +16,6 @@ mod files;
 mod http;
 mod launcher;
 mod locale;
-#[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
 mod names;
 pub mod pages;
