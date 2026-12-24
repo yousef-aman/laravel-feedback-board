@@ -318,6 +318,7 @@ describe('revoking', () => {
         expect(confirm.mock.calls).toEqual([['Revoke this key? An agent using it stops working.']])
         expect(since()).toEqual(['GET agent-keys', `${REVOKE} {}`])
         expect(keys()).toHaveLength(1)
+        expect(document.activeElement).toBe(button('Close', dialog()))
     })
 
     it('does nothing when it is not confirmed', async () => {
@@ -338,6 +339,16 @@ describe('revoking', () => {
         await revoke('phone')
         expect(blocks()).toEqual([])
         expect(keys()).toHaveLength(2)
+    })
+
+    it('leaves the focus where the person has gone meanwhile', async () => {
+        server.hold(REVOKE)
+        await connect()
+        await revoke('laptop')
+        await userEvent.click(name())
+        await server.give(REVOKE)
+        expect(keys()).toHaveLength(1)
+        expect(document.activeElement).toBe(name())
     })
 
     it('says that it was not done', async () => {
