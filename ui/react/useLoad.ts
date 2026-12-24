@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ReportApiError } from '../core'
+import { isSignedOut, ReportApiError } from '../core'
 
 type Key = string | number | null
 
@@ -23,7 +23,7 @@ export interface Loaded<T> {
     /** Why the last load failed; null when it did not, or when a newer document came since. */
     error: unknown
     loading: boolean
-    /** Loads again and keeps the old data until the answer. */
+    /** Loads again and keeps the old data until the answer, or for good when it fails; but not for who is signed out by now. */
     reload: () => void
     /** Puts a document in place, or changes the one there is. */
     set: (next: T | ((data: T) => T)) => void
@@ -61,7 +61,7 @@ export function useLoad<T extends object>(key: Key, load: () => Promise<T>): Loa
         patch(current, () => ({ loading: true, error: null }))
         queue(current, () => latestLoad.current()).then(
             (data) => patch(current, () => ({ loading: false, data })),
-            (error: unknown) => patch(current, () => ({ loading: false, error })),
+            (error: unknown) => patch(current, () => ({ ...(isSignedOut(error) ? EMPTY : {}), loading: false, error })),
         )
     }, [patch, queue])
 
@@ -72,6 +72,16 @@ export function useLoad<T extends object>(key: Key, load: () => Promise<T>): Loa
         setState({ opening: opening.current, loading: false, ...EMPTY })
         reload()
     }, [key, reload])
+
+    // A browser can bring a page back as it was left, for somebody else or for nobody by now.
+    useEffect(() => {
+        const returned = ({ persisted }: PageTransitionEvent) => {
+            if (persisted) reload()
+        }
+        window.addEventListener('pageshow', returned)
+
+        return () => window.removeEventListener('pageshow', returned)
+    }, [reload])
 
     const set = useCallback(
         (next: T | ((data: T) => T)) =>

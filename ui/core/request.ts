@@ -59,7 +59,14 @@ function csrfTokens(): Headers[] {
 
 async function exchange(url: string, headers: Headers, body: object | undefined): Promise<Answer> {
     const abort = new AbortController()
-    const timer = setTimeout(() => abort.abort(), ANSWER_TIMEOUT)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const wait = () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => abort.abort(), ANSWER_TIMEOUT)
+    }
+    wait()
+    // In the back/forward cache the time runs on, but the answer waits until the page is back.
+    window.addEventListener('pageshow', wait)
     const common = { credentials: 'same-origin', signal: abort.signal } as const
     try {
         const response = await fetch(
@@ -76,6 +83,7 @@ async function exchange(url: string, headers: Headers, body: object | undefined)
         throw new ReportApiError('Network error', 0)
     } finally {
         clearTimeout(timer)
+        window.removeEventListener('pageshow', wait)
     }
 }
 

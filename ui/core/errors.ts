@@ -2,6 +2,11 @@ import type { StringTree } from './contract'
 import { ReportApiError } from './request'
 import { t } from './text'
 
+/** Nobody is signed in, or somebody else than the page is for. */
+export function isSignedOut(error: unknown): boolean {
+    return error instanceof ReportApiError && error.status === 401
+}
+
 /** What to tell the person when a request failed. */
 export function errorText(error: unknown, strings: StringTree, during: 'read' | 'write'): string {
     if (error instanceof ReportApiError) {
