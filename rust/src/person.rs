@@ -23,8 +23,8 @@ impl Person {
 
     /// The address that developers see next to the person's reports.
     #[must_use]
-    pub fn email(mut self, email: impl Into<String>) -> Self {
-        self.email = Some(email.into()).filter(|email| !email.is_empty());
+    pub fn email(mut self, email: impl IntoEmail) -> Self {
+        self.email = email.into_email().filter(|email| !email.is_empty());
         self
     }
 
@@ -41,6 +41,41 @@ impl Person {
     pub const fn can_report(mut self, can_report: bool) -> Self {
         self.can_report = can_report;
         self
+    }
+}
+
+/// What [`Person::email`] takes: a text, or an `Option` of one.
+pub trait IntoEmail {
+    fn into_email(self) -> Option<String>;
+}
+
+impl IntoEmail for String {
+    fn into_email(self) -> Option<String> {
+        Some(self)
+    }
+}
+
+impl IntoEmail for &String {
+    fn into_email(self) -> Option<String> {
+        Some(self.clone())
+    }
+}
+
+impl IntoEmail for &str {
+    fn into_email(self) -> Option<String> {
+        Some(self.to_owned())
+    }
+}
+
+impl<T: IntoEmail> IntoEmail for Option<T> {
+    fn into_email(self) -> Option<String> {
+        self?.into_email()
+    }
+}
+
+impl IntoEmail for &Option<String> {
+    fn into_email(self) -> Option<String> {
+        self.clone()
     }
 }
 
@@ -69,4 +104,30 @@ impl Person {
 /// ```
 pub trait FeedbackUser: Model + Authenticatable<Id = <Self as Model>::Key> {
     fn feedback_person(&self) -> Person;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_may_be_missing() {
+        let text = "lena@app.test".to_owned();
+        let column = Some(text.clone());
+        let person = || Person::new("Lena");
+
+        for person in [
+            person().email(&text),
+            person().email(text.as_str()),
+            person().email(&column),
+            person().email(column.as_deref()),
+            person().email(column.clone()),
+            person().email(text.clone()),
+        ] {
+            assert_eq!(person.email.as_ref(), Some(&text));
+        }
+        for person in [person(), person().email(""), person().email(&None)] {
+            assert_eq!(person.email, None);
+        }
+    }
 }

@@ -42,7 +42,7 @@ mod support;
 
 pub use events::{FeedbackCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
 pub use models::Status;
-pub use person::{FeedbackUser, Person};
+pub use person::{FeedbackUser, IntoEmail, Person};
 pub use provider::FeedbackBoard;
 pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
