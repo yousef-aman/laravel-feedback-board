@@ -12,6 +12,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /** Times the package stores as ISO-8601 strings (in ai_state and external_refs), read back and shown. */
 final class Time
 {
+    /** Serbian and Chinese have two scripts: the one Carbon writes for a name without a table of its own. */
+    private const SCRIPTS = ['sr' => 'sr_latn', 'sr_rs' => 'sr_cyrl', 'zh' => 'zh_cn', 'zh_hant' => 'zh_tw', 'zh_mo' => 'zh_hk'];
+
     /** Carbon's language in the script of the package's texts, where the one of the same name has another. */
     private const CARBON_LOCALES = ['ku' => 'ckb', 'uz' => 'uz_Latn'];
 
@@ -75,5 +78,31 @@ final class Time
                     ? __('feedback-board::feedback-board.numbers.two_units', ['first' => $units[0], 'second' => $units[1]])
                     : $units[0],
             ]);
+    }
+
+    /**
+     * The words for relative times that the React screens use (scripts/time-tables.php writes them): the table
+     * of the locale, else of its language ("ar_SA", "ar"), else null.
+     */
+    public static function table(string $locale): ?array
+    {
+        $folder = dirname(__DIR__, 2).'/resources/time';
+        $files = [];
+
+        foreach (preg_grep('/\.json$/', scandir($folder)) as $file) {
+            $files[strtolower(basename($file, '.json'))] = $file;
+        }
+
+        // Only looked up among those files, never part of a path: the locale can come from a request.
+        for ($parts = explode('_', strtolower(strtr($locale, '-', '_')), 4); $parts !== []; array_pop($parts)) {
+            $name = implode('_', $parts);
+            $file = $files[self::SCRIPTS[$name] ?? $name] ?? null;
+
+            if ($file !== null) {
+                return json_decode(file_get_contents("{$folder}/{$file}"), true, flags: JSON_THROW_ON_ERROR);
+            }
+        }
+
+        return null;
     }
 }

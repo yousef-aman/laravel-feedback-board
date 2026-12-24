@@ -6,6 +6,7 @@
 /package-lock.json  export-ignore
 /package.json       export-ignore
 /phpunit.xml.dist   export-ignore
+/scripts            export-ignore
 /tests              export-ignore
 /tsconfig.json      export-ignore
 /vitest.config.ts   export-ignore
