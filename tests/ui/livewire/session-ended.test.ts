@@ -157,6 +157,18 @@ it('gives back the send button that Livewire 4 leaves disabled, whatever the ref
     }
 })
 
+it('puts the lists that save at once back to what is saved, and leaves what waits for a button as it was written', async () => {
+    start('<div wire:id="card"><select wire:change="setPriority()"><option value="">None</option><option selected>high</option></select><textarea>Before</textarea><place id="card"></div>')
+    const list = document.querySelector('select') as HTMLSelectElement
+    const text = document.querySelector('textarea') as HTMLTextAreaElement
+    list.value = ''
+    text.value = 'Typed'
+
+    await send([{ id: 'card', calls: ['setPriority'] }], answer(401))
+
+    expect([list.value, text.value]).toEqual(['high', 'Typed'])
+})
+
 it('leaves every other refusal to Livewire, and a component without a place for the line', async () => {
     const said = start('<div wire:id="form"><place id="form"></div><div wire:id="old"></div>')
 
