@@ -22,17 +22,17 @@ pub async fn run(arguments: &Arguments, may_send: bool) -> laravel::Result<CallT
     let report = arguments.report().await?;
     let id = report.id;
     let board = board(&report)?;
-    if !may_send {
-        Err(Refused(format!(
-            "This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: {board}"
-        )))?;
-    }
     let reply = FeedbackPreparedReply::waiting_on(&report)
         .await?
         .ok_or_else(|| Refused(format!("Report {id} has no approved reply waiting.")))?;
     if reply.state == PreparedReplyState::Draft {
         Err(Refused(format!(
             "Report {id} has a draft that nobody approved yet. Tell the developer to review and send it from the board: {board}"
+        )))?;
+    }
+    if !may_send {
+        Err(Refused(format!(
+            "This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: {board}"
         )))?;
     }
 
@@ -107,6 +107,45 @@ mod tests {
             reply.fresh().await?.unwrap().state,
             PreparedReplyState::Draft
         );
+        assert_eq!(FeedbackComment::query().count().await?, 0);
+        Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn a_key_that_cannot_send_hears_what_the_card_offers(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Drafts).await?;
+        let omar = developer().await?;
+        let [nothing, draft, approved] = [
+            FeedbackItem::factory().create().await?,
+            FeedbackItem::factory().create().await?,
+            FeedbackItem::factory().create().await?,
+        ];
+        let replies = FeedbackPreparedReply::factory();
+        replies.on(&draft).create().await?;
+        let replies = FeedbackPreparedReply::factory();
+        replies
+            .on(&approved)
+            .approved_by(&omar, Via::Board)
+            .create()
+            .await?;
+
+        for (report, answer) in [
+            (&nothing, "has no approved reply waiting."),
+            (
+                &draft,
+                "has a draft that nobody approved yet. Tell the developer to review and send it from the board: ",
+            ),
+            (
+                &approved,
+                "This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: ",
+            ),
+        ] {
+            let said = client.trusted(NAME, json!({ "id": report.id })).await;
+
+            assert!(said.contains(answer), "{said}");
+        }
         assert_eq!(FeedbackComment::query().count().await?, 0);
         Ok(())
     }
