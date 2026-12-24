@@ -13,7 +13,7 @@ use YousefAman\FeedbackBoard\Actions\{AnswerResolvedReport, ReplyToFeedback};
 use YousefAman\FeedbackBoard\Api\ReporterDocuments;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
+use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
@@ -21,6 +21,7 @@ use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
 class FeedbackItemModal extends Component
 {
     use AuthorizesFeedbackUser;
+    use LeadsToWrongField;
     use WithStagedUploads;
 
     public FeedbackItem $item;

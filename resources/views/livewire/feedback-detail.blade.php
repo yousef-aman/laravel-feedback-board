@@ -7,7 +7,8 @@
         showActivity: true,
         init() { try { this.showActivity = localStorage.getItem('feedback-board.activity-hidden') !== '1' } catch (e) {} },
         toggleActivity() { this.showActivity = ! this.showActivity; try { localStorage.setItem('feedback-board.activity-hidden', this.showActivity ? '0' : '1') } catch (e) {} },
-     }">
+     }"
+     x-on:feedback-refused="@include('feedback-board::partials.wrong-field')">
     @include('feedback-board::partials.assets')
 
     <div @class(['fb-cover', 'fb-cover--empty' => $cover === null])>
@@ -288,12 +289,12 @@
                 </div>
                 <label class="fb-sr-only" for="{{ $uid }}-body">{{ __('feedback-board::feedback-board.detail.comment_label') }}</label>
                 <textarea id="{{ $uid }}-body" class="fb-textarea" wire:model="body" rows="3" dir="auto"
-                          placeholder="{{ __('feedback-board::feedback-board.detail.placeholder') }}"></textarea>
+                          placeholder="{{ __('feedback-board::feedback-board.detail.placeholder') }}" @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-body-error" @enderror></textarea>
                 @include('feedback-board::partials.pending-images')
                 <div class="fb-dev-composer__row">
                     @if ($canAttach)
                         <label class="fb-icon-btn fb-reply__attach">
-                            <input type="file" class="fb-file-input" accept="image/*" multiple x-on:change="picked($event)">
+                            <input type="file" class="fb-file-input" accept="image/*" multiple x-on:change="picked($event)" @if ($errors->hasAny(['upload', 'files', 'files.*'])) aria-describedby="{{ $uid }}-upload-error" @endif>
                             <x-feedback-board::icon name="photo" />
                             <span class="fb-sr-only">{{ __('feedback-board::feedback-board.composer.attach_image') }}</span>
                         </label>
@@ -305,7 +306,7 @@
                     </button>
                 </div>
                 <p class="fb-hint" x-show="uploading > 0" x-cloak>{{ __('feedback-board::feedback-board.form.uploading') }} <span x-text="progress + '%'"></span></p>
-                @error('body') <span class="fb-error">{{ $message }}</span> @enderror
+                @error('body') <span id="{{ $uid }}-body-error" class="fb-error">{{ $message }}</span> @enderror
                 @include('feedback-board::partials.upload-errors')
                 @if ($imagesFailed)
                     <p class="fb-error">{{ __('feedback-board::feedback-board.composer.images_failed') }}</p>

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Livewire screens stay with the person who opened them.** When someone else signed in in another tab, a report or a comment sent from a page that was already open was saved under their name, and "My reports" turned into theirs. An open page now goes on for the person who opened it, also when someone signs in on another guard. When another user signs in on the same guard, or nobody is signed in on it any more, nothing is saved.
 - **The Livewire screens say in place that the session has expired.** Livewire opened an error page over the screen or left for the login page, and what was typed was gone. The text now stays, with a message in the language of the page, and it can be sent after signing in again in another tab. Livewire components of your own are not touched.
 - **A message about a refused file does not stay.** In the Livewire report form, and under a reply or a comment, it was still there after a good file had been added. Each new choice of files now starts without the old messages, and names every file that was refused, not only the first.
+- **The Livewire form and composers lead to the field that is wrong.** When a report or a comment is refused, the first wrong field gets the focus, and screen readers read its message. They also read why a file was refused.
 - **Relative times in Kurdish and Uzbek use the script of the other texts.** Times such as "5 minutes ago" were in Latin letters in Kurdish (`ku`) and in Cyrillic letters in Uzbek (`uz`). They are now in Arabic letters in Kurdish and in Latin letters in Uzbek.
 - **The board no longer gets slower in a long-running worker.** With Octane, for example, writing the median time to resolve took longer at each view of the board, until the worker restarted.
 - **The image of a prepared reply shows for every developer.** A developer whose browser was also signed in as a reporter, on another guard, could get a `403` instead of it.
@@ -53,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Upgrading
 
 - Nothing is required. The screens stay the Livewire ones until you set `FEEDBACK_BOARD_SCREENS=shared`.
-- If you published the package's views, your copies keep the old relative times in Kurdish and Uzbek, and Livewire's own window for an expired session, until you publish them again. When several files are chosen at once, they show the message about a refused one only until the next file has arrived. Your copies of the launcher and of the two pages also keep the new setting from working; `docs/screens.md` names the three files to delete.
+- If you published the package's views, your copies keep the old relative times in Kurdish and Uzbek, Livewire's own window for an expired session, and messages that are not tied to their fields, until you publish them again. When several files are chosen at once, they show the message about a refused one only until the next file has arrived. Your copies of the launcher and of the two pages also keep the new setting from working; `docs/screens.md` names the three files to delete.
 - If you use the React button, build your assets again to get its fixes.
 
 ## [1.4.0] - 2026-12-24
