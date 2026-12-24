@@ -7,8 +7,10 @@ use laravel::{db, lang};
 use serde_json::{Value, json};
 
 use super::attachments;
+use super::once::{self, Once, Purpose};
 use crate::context::Context;
 use crate::current_user::CurrentUser;
+use crate::events::FeedbackCreated;
 use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
 use crate::pages;
 use crate::settings::Settings;
@@ -42,7 +44,12 @@ pub async fn store(
     let input: NewReport = request.validate().await?;
 
     let origin = origin(&request, input.page.as_ref(), &settings, &context).await;
-    let report = create(&user, input, origin, &settings.project).await?;
+    let project = settings.project.clone();
+    let id = once::create(request.headers(), &user, Purpose::Report, {
+        let user = user.clone();
+        async move |once| save(&user, input, origin, &project, &once).await
+    });
+    let report = FeedbackItem::find_or_fail(id.await?).await?;
 
     let id = report.id.to_string();
     let keys = request.encrypter()?;
@@ -69,13 +76,15 @@ pub async fn store(
     ))
 }
 
-async fn create(
+async fn save(
     user: &CurrentUser,
     input: NewReport,
     origin: Value,
     project: &str,
-) -> laravel::Result<FeedbackItem> {
+    once: &Once,
+) -> laravel::Result<i64> {
     let cut = |text: &str| text.chars().take(MAX_REPORTER).collect::<String>();
+    let now = laravel::now().timestamp();
 
     db::transaction(async |_| {
         let report = create!(FeedbackItem {
@@ -88,6 +97,8 @@ async fn create(
             description: input.description.as_ref(),
             r#type: input.r#type,
             meta: Some(origin),
+            created_at: now,
+            reporter_activity_at: Some(now),
         })
         .await?;
         create!(FeedbackActivity {
@@ -98,8 +109,13 @@ async fn create(
             to_status: Some(report.status),
         })
         .await?;
+        FeedbackCreated {
+            report_id: report.id,
+        }
+        .dispatch()
+        .await?;
 
-        Ok(report)
+        once.remember(report.id).await
     })
     .await
 }

@@ -1,4 +1,6 @@
+mod attachment;
 mod button;
+pub mod reporter;
 mod screens;
 
 use laravel::config::Config;

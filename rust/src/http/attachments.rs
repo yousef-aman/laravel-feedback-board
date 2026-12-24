@@ -33,7 +33,7 @@ pub async fn store(
     texts: Inject<Texts>,
     request: Request,
 ) -> laravel::Result<(StatusCode, Json<Value>)> {
-    user.authorize(ReportPolicy::add_file, &report).await?;
+    user.authorize(ReportPolicy::follow, &report).await?;
     if laravel::now().timestamp() > open_until(&report) {
         Err(Refusal::new(
             "expired",
