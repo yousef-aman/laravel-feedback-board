@@ -118,11 +118,13 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
+	replies := reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users}
 	app.Commands(
+		&commands.AgentKey{People: users, UserType: cfg.UserType, Levels: cfg.MCP.levels()},
 		&commands.ForgetReporter{UserType: cfg.UserType},
 		&commands.ReleaseReplies{
-			Replies:  reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users},
-			SendsAll: cfg.MCP.Outcomes == "send",
+			Replies:  replies,
+			SendsAll: cfg.MCP.highestLevel() == models.LevelSend,
 			Revision: pagecontext.Revision(),
 		},
 	)
@@ -148,8 +150,13 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 			board:       newBoard(cfg, users, catalog, comments),
+			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Replies: replies, Texts: catalog},
 		}.register(route)
 	})
+	if cfg.MCP.Enabled {
+		agents := newAgentRoutes(cfg, replies, catalog, storage)
+		app.Bare(func(route *routing.Router, _ *config.Config) { agents.register(route) })
+	}
 
 	return nil
 }
@@ -195,6 +202,10 @@ func (m MCP) levels() []models.Level {
 	}
 
 	return models.Levels[:slices.Index(outcomes, m.Outcomes)+1]
+}
+
+func (m MCP) highestLevel() models.Level {
+	return models.Levels[slices.Index(outcomes, m.Outcomes)]
 }
 
 // outcomesOn is whether agents may prepare replies.

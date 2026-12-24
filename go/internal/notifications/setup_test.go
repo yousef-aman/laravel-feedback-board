@@ -30,7 +30,7 @@ type office struct {
 
 func newOffice(t testing.TB, locale string, with ...laraveltest.Option) office {
 	t.Helper()
-	client := testapp.New(t, append([]laraveltest.Option{testapp.Configure(toOmar)}, with...)...)
+	client := testapp.New(t, append([]laraveltest.Option{testapp.Configure(withAgents)}, with...)...)
 
 	return office{
 		Client: client,
@@ -44,6 +44,10 @@ func newOffice(t testing.TB, locale string, with ...laraveltest.Option) office {
 
 func toOmar(cfg *feedbackboard.Config) {
 	cfg.DeveloperEmails = []string{"omar@example.test"}
+}
+
+func withAgents(cfg *feedbackboard.Config) {
+	toOmar(cfg)
 	cfg.MCP.Enabled, cfg.MCP.Outcomes = true, "send"
 }
 

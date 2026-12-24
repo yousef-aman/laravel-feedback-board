@@ -41,6 +41,11 @@ type PreparedReply struct {
 
 func (PreparedReply) TableName() string { return "feedback_prepared_replies" }
 
+// Waiting is a scope for the replies that a developer can still send.
+func (PreparedReply) Waiting(q *model.Builder[PreparedReply]) *model.Builder[PreparedReply] {
+	return q.WhereIn("state", WaitingReplies)
+}
+
 // Image is the file that goes to the reporter with the reply, or nil.
 func (r PreparedReply) Image() *Attachment {
 	if r.ImagePath == nil {

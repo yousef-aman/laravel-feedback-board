@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"go.laravel.com/config"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 )
 
 // Config is the board's settings. Those that differ between servers come from
@@ -73,9 +75,12 @@ type ReportContext struct {
 
 // MCP is the settings of the server that coding agents use.
 type MCP struct {
-	// Enabled lets developers create keys for agents on the board.
-	// FEEDBACK_BOARD_MCP sets it.
+	// Enabled lets developers create keys for agents on the board. It needs a
+	// Server. FEEDBACK_BOARD_MCP sets it.
 	Enabled bool
+	// Server answers the agents. It is mcp.Server, from the package mcp of this
+	// module, which an app without agents neither needs nor compiles.
+	Server agents.Server
 	// Outcomes is the most that any key allows: "off" for notes, "drafts" for
 	// replies that a developer sends, or "send". FEEDBACK_BOARD_MCP_OUTCOMES
 	// sets it.
@@ -83,6 +88,13 @@ type MCP struct {
 	// ReplyMaxChars is the most characters in a reply that an agent wrote, also
 	// after a developer has edited it.
 	ReplyMaxChars int
+	// RequestsPerMinute is how many requests one key may send in a minute.
+	RequestsPerMinute int
+	// MaxImages is the most screenshots in one answer.
+	MaxImages int
+	// MaxImageKB is the most kilobytes of a screenshot in an answer. A larger
+	// one is only mentioned.
+	MaxImageKB int
 }
 
 var (
@@ -114,10 +126,12 @@ func readConfig(env *config.Env) Config {
 			AppVersion: env.String("FEEDBACK_BOARD_APP_VERSION"),
 		},
 		MCP: MCP{
-			Enabled:  env.Bool("FEEDBACK_BOARD_MCP", false),
-			Outcomes: env.Value("FEEDBACK_BOARD_MCP_OUTCOMES", "off", oneOf(outcomes)),
-
-			ReplyMaxChars: 2000,
+			Enabled:           env.Bool("FEEDBACK_BOARD_MCP", false),
+			Outcomes:          env.Value("FEEDBACK_BOARD_MCP_OUTCOMES", "off", oneOf(outcomes)),
+			RequestsPerMinute: 60,
+			ReplyMaxChars:     2000,
+			MaxImages:         4,
+			MaxImageKB:        3 * 1024,
 		},
 	}
 }
@@ -161,8 +175,12 @@ func (c *Config) check(app *config.Config) error {
 	require(c.Attachments.MaxKB > 0, "Attachments.MaxKB must be at least 1")
 	require(c.Attachments.MaxFiles > 0, "Attachments.MaxFiles must be at least 1")
 	require(len(c.Attachments.Extensions) > 0, "Attachments.Extensions is empty")
+	require(!c.MCP.Enabled || c.MCP.Server != nil, "MCP is enabled, but MCP.Server is missing: set it to mcp.Server, from github.com/yousef-aman/laravel-feedback-board/go/mcp")
 	require(slices.Contains(outcomes, c.MCP.Outcomes), "MCP.Outcomes is %q, which isn't one of %s", c.MCP.Outcomes, strings.Join(outcomes, ", "))
+	require(c.MCP.RequestsPerMinute > 0, "MCP.RequestsPerMinute must be at least 1")
 	require(c.MCP.ReplyMaxChars > 0, "MCP.ReplyMaxChars must be at least 1")
+	require(c.MCP.MaxImages > 0, "MCP.MaxImages must be at least 1")
+	require(c.MCP.MaxImageKB > 0, "MCP.MaxImageKB must be at least 1")
 
 	return errors.Join(problems...)
 }

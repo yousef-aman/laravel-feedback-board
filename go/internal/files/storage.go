@@ -137,6 +137,10 @@ func (s Storage) discard(ctx context.Context, file models.Attachment) error {
 	if err != nil || saved {
 		return err
 	}
+	saved, err = model.Query[models.PreparedReply]().WhereEq("image_path", file.Path).Exists(db.Writer(ctx))
+	if err != nil || saved {
+		return err
+	}
 
 	return storage.From(ctx).Disk(file.Disk).Delete(ctx, file.Path)
 }

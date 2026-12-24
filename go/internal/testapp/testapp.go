@@ -28,6 +28,7 @@ import (
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/mcp"
 )
 
 // URL is the address of the app outside a request.
@@ -88,7 +89,7 @@ func start(t testing.TB, databaseURL string, with []laraveltest.Option) *laravel
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    []db.Driver{sqlite.Driver, mysql.Driver, postgres.Driver},
 		Migrations: []db.Migration{createUsersTable},
-		Packages:   []laravel.Package{feedbackboard.New[User]()},
+		Packages:   []laravel.Package{feedbackboard.New[User](withServer)},
 		Views:      views,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[User]{})
@@ -107,8 +108,13 @@ func start(t testing.TB, databaseURL string, with []laraveltest.Option) *laravel
 
 func Configure(change func(cfg *feedbackboard.Config)) laraveltest.Option {
 	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
-		options.Packages = []laravel.Package{feedbackboard.New[User](change)}
+		options.Packages = []laravel.Package{feedbackboard.New[User](withServer, change)}
 	})
+}
+
+// withServer lets a test enable the server for agents.
+func withServer(cfg *feedbackboard.Config) {
+	cfg.MCP.Server = mcp.Server
 }
 
 // CreateReport adds what the given report leaves out.

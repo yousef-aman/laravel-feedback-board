@@ -34,6 +34,7 @@ type routes struct {
 	myReports   handlers.MyReports
 	attachments handlers.Attachments
 	board       handlers.Board
+	agentKeys   handlers.AgentKeys
 }
 
 func (b routes) register(route *routing.Router) {
@@ -65,6 +66,10 @@ func (b routes) register(route *routing.Router) {
 		Middleware(perMinute("replies", repliesPerMinute))
 	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
+
+	api.Get("/agent-keys", b.agentKeys.Index).Name("agent-keys.index")
+	api.Post("/agent-keys", b.agentKeys.Store).Name("agent-keys.store")
+	api.Post("/agent-keys/{id}/revoke", b.agentKeys.Revoke).Name("agent-keys.revoke").Where("id", routing.Number)
 
 	b.registerBoard(api, withFile)
 	board.Get("/prepared-replies/{prepared_reply}/image", b.board.PreparedImage).Name("prepared-replies.image").

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
@@ -46,6 +47,22 @@ func (u *Users[U]) Current(ctx context.Context) *Person {
 	return &person
 }
 
+func (u *Users[U]) SignIn(ctx context.Context, ref models.UserRef) (context.Context, error) {
+	key, ok := u.keyOf(ref)
+	if !ok {
+		return auth.WithUser[U](ctx, nil), nil
+	}
+	user, err := model.Find[U](ctx, key)
+	if db.IsNotFound(err) {
+		return auth.WithUser[U](ctx, nil), nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("people: finding user %s: %w", ref.ID, err)
+	}
+
+	return auth.WithUser(ctx, &user), nil
+}
+
 // userOf gives nil for someone of another user type of the app. The framework tells it by a panic alone.
 func userOf[U any](ctx context.Context) *U {
 	defer func() {
@@ -61,10 +78,7 @@ func userOf[U any](ctx context.Context) *U {
 func (u *Users[U]) Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error) {
 	keys := make([]any, 0, len(refs))
 	for _, ref := range refs {
-		if ref.Type != u.kind {
-			continue
-		}
-		if key, ok := parseKey(u.key, string(ref.ID)); ok {
+		if key, ok := u.keyOf(ref); ok {
 			keys = append(keys, key)
 		}
 	}
@@ -90,6 +104,14 @@ func (u *Users[U]) Person(user U) Person {
 	person.Ref = models.UserRef{Type: u.kind, ID: models.RefText(user.AuthIdentifier())}
 
 	return person
+}
+
+func (u *Users[U]) keyOf(ref models.UserRef) (any, bool) {
+	if ref.Type != u.kind {
+		return nil, false
+	}
+
+	return parseKey(u.key, string(ref.ID))
 }
 
 // parseKey goes through JSON, as numbers, texts and UUIDs can all be read from a JSON string.
