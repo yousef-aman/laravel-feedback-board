@@ -11,6 +11,7 @@ A feedback board inside your app. Your users send reports with screenshots, and 
 - **"My reports"**, a page where people read the answers, reply with images, and say whether the problem is fixed.
 - **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report.
 - **Mail** to your developers about new reports and replies, and to the reporter about the answer.
+- **Your coding agent**, such as Claude Code, can read reports, write notes and link pull requests. It connects over MCP, and is off until you turn it on.
 
 There is nothing to build and no npm package to install. The screens speak 65 languages, right-to-left ones too, and have a dark mode.
 
@@ -29,6 +30,8 @@ The same package exists for [Laravel in PHP](https://github.com/yousef-aman/lara
 ```bash
 cargo add laravel-feedback-board
 ```
+
+For [coding agents](#your-coding-agent), add it with `--features mcp`.
 
 **2. Say who your users are.** Implement `FeedbackUser` for your user model:
 
@@ -245,6 +248,63 @@ the settings of the feedback board are invalid:
   - `max_files` must be at least 1
 ```
 
+The settings for [coding agents](#your-coding-agent) are in `McpSettings`, and change the same way:
+
+| Setting | Variable | Default | |
+|---|---|---|---|
+| `enabled` | `FEEDBACK_BOARD_MCP` | `false` | Whether agents can connect. Needs the feature `mcp`. |
+| `outcomes` | `FEEDBACK_BOARD_MCP_OUTCOMES` | `off` | The most that any key may do: `off`, `drafts` or `send`. |
+| `requests_per_minute` | | `60` | The requests that one key may send a minute. |
+| `max_images` | | `4` | The most screenshots in one answer. |
+| `max_image_kb` | | `3072` | The most kilobytes of a screenshot in an answer. A larger one is only named. |
+| `reply_max_chars` | | `2000` | The most characters in a reply that an agent prepares. |
+
+## Your coding agent
+
+Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. The server for agents is the feature `mcp` of the crate, so an app without agents does not compile it:
+
+```bash
+cargo add laravel-feedback-board --features mcp
+```
+
+```ini
+FEEDBACK_BOARD_MCP=true
+```
+
+With the variable alone, the app runs without agents.
+
+Then open the board as a developer and choose "Connect your agent". You get a key and a line for your terminal, and see them only once:
+
+```bash
+claude mcp add --transport http feedback-acme https://acme.test/feedback-board/mcp --header "Authorization: Bearer fbk_..."
+```
+
+The console makes a key too, for the user with this id: `laravel feedback-board:agent-key 1 --name=Laptop --level=notes`. Treat a key like a password: it reads every report. The database keeps only its hash. A developer has at most 10 keys, and revokes them on the board. A key also stops when its owner is no longer a developer.
+
+**What a key allows** is its level, and never more than `FEEDBACK_BOARD_MCP_OUTCOMES`:
+
+| Level | Needs | The agent may |
+|---|---|---|
+| `notes` | `off`, the default | Read reports, write internal notes, and link pull requests. |
+| `drafts` | `drafts` | Also set a priority, and prepare the reply that ends a report, with an image. A developer reads it on the board and sends it. |
+| `send` | `send` | Also send that reply, once you approve its words in Claude Code's own prompt. |
+
+`send` trusts the developer's computer. The server does not see who approved a reply. It only sees that the client calls itself Claude Code 2.1.353 or later, the versions that ask first. The replies of every other client stay drafts. Use `drafts` unless you approve the commands that your agent runs.
+
+**A prepared reply** is one mail to the reporter: it says how the report ended, and carries the reply. An approved reply can wait until its fix is live. Send those replies at the end of each deployment, or from the board:
+
+```bash
+laravel feedback-board:release-replies
+```
+
+The command needs the feature `mcp`, and agents that may prepare replies. It asks `git` whether the commit of a reply is in the code of the folder it runs in. A server that has only the program cannot tell, so name the reports there: `./your-app feedback-board:release-replies 15`. A reply that fails does not stop the others: it stays, and the error is in your log. `--dry-run` only shows what the command would send.
+
+**The skill.** The server gives the agent the prompt `work-reports`, and a short skill that says how to work a report. Claude Code does not ask servers for skills yet, so copy [`feedback-board-reports`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/rust/resources/skills) into the folder `.claude/skills` of your project.
+
+**Behind a proxy**, name it with `middleware.trust_proxies([...])` in `with_middleware`. An agent adds an image through a link that works once, and an IP address may use 10 of them a minute. Behind a proxy that your app does not trust, everyone has the same address and shares these 10.
+
+An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
+
 ## Limits
 
 Each user has these limits. Above them the answer is `429`.
@@ -391,12 +451,12 @@ Laravel for Rust is not stable yet, and neither is this package. Before 1.0, a n
 
 ## Example
 
-The repository has a small app with two accounts, a reporter and a developer. You sign in with one click, and the mail that the package sends is written to the terminal:
+The repository has a small app with two accounts, a reporter and a developer. You sign in with one click, the mail that the package sends is written to the terminal, and the developer can connect a coding agent:
 
 ```bash
 git clone https://github.com/yousef-aman/laravel-feedback-board
 cd laravel-feedback-board/rust
-cargo run --example host
+cargo run --example host --features mcp
 ```
 
 Then open <http://127.0.0.1:8000>. The code is in [`examples/host`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/rust/examples/host).

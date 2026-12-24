@@ -14,6 +14,8 @@
 //!   the change is saved.
 //! - [`notify_developers`](FeedbackBoard::notify_developers) chooses who hears by mail about a new
 //!   report.
+//! - The feature `mcp` has the server that a developer's coding agent connects to. [`McpSettings`]
+//!   turn it on.
 //! - [`forget_reporter`] removes a person from the reports they sent, and [`delete_report`] deletes
 //!   a report.
 
