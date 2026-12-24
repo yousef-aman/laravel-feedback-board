@@ -34,7 +34,6 @@ func (*ReleaseReplies) Arguments() []laravel.Argument {
 }
 
 func (c *ReleaseReplies) Flags(flags *flag.FlagSet) {
-	flags.String("branch", "", "The `branch` that is deployed. It has no effect yet: the commit in the deployed code counts")
 	flags.BoolVar(&c.dryRun, "dry-run", false, "Show what would be sent")
 }
 

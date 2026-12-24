@@ -38,7 +38,7 @@ func TestAReplyIsSentOnceItsFixIsLive(t *testing.T) {
 		state             models.ReplyState
 	}{
 		"deployed":          {found: processtest.Result{}, want: "sent (the commit is in the deployed code).", state: models.ReplySent},
-		"a dry run":         {found: processtest.Result{}, flags: " --dry-run --branch=main", want: "live, would send (the commit is in the deployed code).", state: models.ReplyApproved},
+		"a dry run":         {found: processtest.Result{}, flags: " --dry-run", want: "live, would send (the commit is in the deployed code).", state: models.ReplyApproved},
 		"not deployed":      {found: processtest.Result{ExitCode: 1}, want: notLive, state: models.ReplyApproved},
 		"an unknown commit": {found: processtest.Result{ExitCode: 128}, repository: inRepository, want: notLive, state: models.ReplyApproved},
 		"no repository":     {found: processtest.Result{ExitCode: 128}, repository: processtest.Result{ExitCode: 128}, want: cannotTell, state: models.ReplyApproved},
