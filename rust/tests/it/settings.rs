@@ -85,6 +85,27 @@ async fn every_problem_is_named_at_once() {
     );
 }
 
+#[cfg(not(feature = "mcp"))]
+#[laravel::test]
+async fn agents_need_the_feature_with_their_server() {
+    let app = configure()
+        .with_envs([("FEEDBACK_BOARD_MCP", "true")])
+        .with_config(|config, _| config.section_mut::<Settings>().max_kb = 0)
+        .create();
+
+    let error = refusal_of(app).await;
+
+    assert!(
+        error.ends_with(
+            "the settings of the feedback board are invalid:\n  \
+           - `max_kb` must be at least 1\n  \
+           - `FEEDBACK_BOARD_MCP` is on, but the server for agents is missing: add the feature \
+           `mcp` to the dependency `laravel-feedback-board`"
+        ),
+        "{error}"
+    );
+}
+
 #[laravel::test]
 async fn a_path_of_several_parts_works() {
     let app = create_with(|settings| {

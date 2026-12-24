@@ -23,7 +23,7 @@ pub async fn create(
     settings: Section<Settings>,
     mcp: Section<McpSettings>,
 ) -> laravel::Result<u8> {
-    if !mcp.is_available() {
+    if !mcp.enabled {
         return refuse(
             console,
             "The MCP server needs the feature `mcp` of laravel-feedback-board and \

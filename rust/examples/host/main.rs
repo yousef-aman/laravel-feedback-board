@@ -23,6 +23,11 @@ use laravel::{db, lang, model};
 use crate::user::User;
 
 const BASE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/host");
+const AGENTS: &str = if cfg!(feature = "mcp") {
+    "true"
+} else {
+    "false"
+};
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/target/example");
 
 db::migrations!(fn migrations = "examples/host/database/migrations");
@@ -43,7 +48,7 @@ fn configure() -> ApplicationBuilder {
                 &format!("sqlite://{DATA}/database.sqlite?mode=rwc"),
             ),
             ("FEEDBACK_BOARD_DEVELOPER_EMAIL", user::DEVELOPER),
-            ("FEEDBACK_BOARD_MCP", "true"),
+            ("FEEDBACK_BOARD_MCP", AGENTS),
             ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
             ("MAIL_MAILER", "log"),
         ])

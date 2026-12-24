@@ -271,7 +271,7 @@ cargo add laravel-feedback-board --features mcp
 FEEDBACK_BOARD_MCP=true
 ```
 
-With the variable alone, the app runs without agents.
+An app with the variable and without that feature does not start, and says why.
 
 Then open the board as a developer and choose "Connect your agent". You get a key and a line for your terminal, and see them only once:
 

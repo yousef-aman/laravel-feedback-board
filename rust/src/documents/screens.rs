@@ -130,7 +130,7 @@ impl Documents<'_> {
 
     fn agents(&self) -> Value {
         let mcp = self.config.section::<McpSettings>();
-        if !mcp.is_available() {
+        if !mcp.enabled {
             return Value::Null;
         }
 

@@ -123,7 +123,8 @@ impl Settings {
 /// What a coding agent may do through the MCP server.
 #[derive(Clone, Debug, Section)]
 pub struct McpSettings {
-    /// Whether agents can connect. The server is part of the crate's feature `mcp`.
+    /// Whether agents can connect. The application starts with it only when the crate has its
+    /// feature `mcp`.
     #[env("FEEDBACK_BOARD_MCP", default = false)]
     pub enabled: bool,
 
@@ -149,12 +150,8 @@ pub struct McpSettings {
 }
 
 impl McpSettings {
-    pub(crate) const fn is_available(&self) -> bool {
-        cfg!(feature = "mcp") && self.enabled
-    }
-
     pub(crate) fn outcomes_on(&self) -> bool {
-        self.is_available() && self.outcomes != McpOutcomes::Off
+        self.enabled && self.outcomes != McpOutcomes::Off
     }
 
     pub(crate) const fn highest_level(&self) -> AgentLevel {

@@ -79,7 +79,7 @@ pub async fn revoke(
 }
 
 async fn authorize(user: &CurrentUser, mcp: &McpSettings) -> laravel::Result<()> {
-    if !mcp.is_available() {
+    if !mcp.enabled {
         laravel::abort!(404);
     }
 

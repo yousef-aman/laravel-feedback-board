@@ -55,6 +55,12 @@ pub fn check(config: &Config) -> laravel::Result<()> {
             "`extensions` is empty".to_owned(),
         ),
         (
+            cfg!(feature = "mcp") || !mcp.enabled,
+            "`FEEDBACK_BOARD_MCP` is on, but the server for agents is missing: add the feature \
+             `mcp` to the dependency `laravel-feedback-board`"
+                .to_owned(),
+        ),
+        (
             mcp.requests_per_minute > 0,
             "`requests_per_minute` must be at least 1".to_owned(),
         ),

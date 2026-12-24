@@ -28,6 +28,13 @@ pub use users::{Account, Member, User};
 // The address without a signed query, as a program without a page sends to it.
 pub const REPORTS: &str = "/feedback-board/api/v1/reports";
 
+// A build without the server does not start with agents.
+const WITH_SERVER: &str = if cfg!(feature = "mcp") {
+    "true"
+} else {
+    "false"
+};
+
 laravel::db::migrations!(fn migrations = "tests/host/database/migrations");
 
 pub fn create() -> Application {
@@ -57,21 +64,14 @@ pub fn with_a_broken_disk() -> Application {
 // `outcomes` is the most that a key may do.
 pub fn with_agents(outcomes: &str) -> ApplicationBuilder {
     configure().with_envs([
-        ("FEEDBACK_BOARD_MCP", "true"),
+        ("FEEDBACK_BOARD_MCP", WITH_SERVER),
         ("FEEDBACK_BOARD_MCP_OUTCOMES", outcomes),
     ])
 }
 
-// A build without the server ignores the setting.
 pub fn without_agents() -> Application {
-    let enabled = if cfg!(feature = "mcp") {
-        "false"
-    } else {
-        "true"
-    };
-
     with_agents("send")
-        .with_envs([("FEEDBACK_BOARD_MCP", enabled)])
+        .with_envs([("FEEDBACK_BOARD_MCP", "false")])
         .create()
 }
 
@@ -80,7 +80,7 @@ pub fn create_recorded() -> Application {
     configure()
         .with_envs([
             ("APP_URL", "https://app.test"),
-            ("FEEDBACK_BOARD_MCP", "true"),
+            ("FEEDBACK_BOARD_MCP", WITH_SERVER),
             ("FEEDBACK_BOARD_MCP_OUTCOMES", "send"),
         ])
         .with_config(|config, _| {
