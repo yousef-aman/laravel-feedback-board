@@ -227,9 +227,8 @@ describe('images', () => {
 
     it('takes dropped images', () => {
         render(<Harness />)
-        const over = createEvent.dragOver(form())
-        fireEvent(form(), over)
-        expect(over.defaultPrevented).toBe(true)
+        expect(fireEvent.dragEnter(form())).toBe(false)
+        expect(fireEvent.dragOver(form())).toBe(false)
         expect(fireEvent.drop(form(), { dataTransfer: { files: [file('a.png')] } })).toBe(false)
         expect(pictures()).toEqual(['blob:a.png'])
     })
@@ -246,10 +245,10 @@ describe('images', () => {
     it('offers nothing of it when images are off', () => {
         render(<Harness config={reportsScreenConfig({ images: null })} start="Words" />)
         expect(screen.queryByLabelText('Attach an image')).toBeNull()
-        const over = createEvent.dragOver(form())
-        fireEvent(form(), over)
-        expect(over.defaultPrevented).toBe(false)
+        expect(fireEvent.dragEnter(form())).toBe(true)
+        expect(fireEvent.dragOver(form())).toBe(true)
         fireEvent.drop(form(), { dataTransfer: { files: [file('a.png')] } })
+        expect(fireEvent.paste(area(), { clipboardData: { files: [file('a.png')], items: [], getData: () => '' } })).toBe(true)
         expect(pictures()).toEqual([])
 
         fireEvent.submit(form())

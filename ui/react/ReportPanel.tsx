@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, ClipboardEvent, DragEvent, FormEvent, MouseEvent, ReactElement } from 'react'
+import type { ChangeEvent, DragEvent, FormEvent, MouseEvent, ReactElement } from 'react'
 import { fill, humanSize, ICONS, pastedFiles } from '../core'
 import type { CreatedReport, FormConfig, FormStrings, IconName, ReportTypeOption, SendState } from '../core'
 import { FilePreview } from './FilePreview'
 import { Icon } from './Icon'
 import { focusInto } from './useDialog'
 import { useFocusBack } from './useFocusBack'
+import { usePaste } from './usePaste'
 
 export interface PickedFile {
     id: number
@@ -156,12 +157,12 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
     const invalid = (field: Field) => (refused[field]?.[0] === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': `${uid}-${field}-error` })
     const typeMessage = invalid('type')['aria-describedby']
 
-    function pasted(event: ClipboardEvent<HTMLDivElement>): void {
-        const files = pastedFiles(event.clipboardData, event.target, new Date())
+    usePaste(panel, (event, target) => {
+        const files = pastedFiles(event.clipboardData, target, new Date())
         if (files === null) return
         event.preventDefault()
         onFiles(files)
-    }
+    })
 
     function dropped(event: DragEvent<HTMLDivElement>): void {
         event.preventDefault()
@@ -180,7 +181,7 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
     }
 
     return (
-        <div ref={panel} className="fb-scope fb-form fb-sheet" data-fb-theme={config.theme} dir={config.dir} onPaste={pasted} onDragOver={(event) => event.preventDefault()} onDrop={dropped}>
+        <div ref={panel} className="fb-scope fb-form fb-sheet" data-fb-theme={config.theme} dir={config.dir} onDragEnter={(event) => event.preventDefault()} onDragOver={(event) => event.preventDefault()} onDrop={dropped}>
             <div className="fb-slide-over__head">
                 <div className="fb-slide-over__titles">
                     <h2 id={`${uid}-heading`} className="fb-slide-over__title">

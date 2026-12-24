@@ -392,9 +392,13 @@ describe('ReportPanel', () => {
         await user.upload(input, [file('a.png')])
         expect(input.value).toBe('')
 
-        fireEvent.drop(within(dialog).getByText('Report an issue'), { dataTransfer: { files: [file('notes.txt', 'text/plain')] } })
+        const heading = within(dialog).getByText('Report an issue')
+        // Safari refuses a drop when either of them is left to the browser.
+        expect(fireEvent.dragEnter(heading)).toBe(false)
+        expect(fireEvent.dragOver(heading)).toBe(false)
+        fireEvent.drop(heading, { dataTransfer: { files: [file('notes.txt', 'text/plain')] } })
 
-        fireEvent.paste(within(dialog).getByRole('button', { name: 'Close' }), {
+        fireEvent.paste(document.body, {
             clipboardData: { files: [file('image.png')], items: [], getData: () => '' },
         })
 

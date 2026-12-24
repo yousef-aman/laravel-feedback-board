@@ -59,6 +59,58 @@ describe.each(['page', 'shadow root'])('one dialog in a %s', (where) => {
         expect(press(first, 'Tab')).toBe(true)
     })
 
+    it('takes the last steps itself, because Safari passes over the buttons and leaves', () => {
+        const { place, active } = open()
+        const [first, field, last] = [button(place, 'Drawer first'), within(place).getByRole('textbox'), button(place, 'Drawer last')]
+        act(() => field.focus())
+
+        expect(press(field, 'Tab')).toBe(false)
+        expect(active()).toBe(last)
+
+        act(() => field.focus())
+        expect(press(field, 'Tab', { shiftKey: true })).toBe(false)
+        expect(active()).toBe(first)
+    })
+
+    it('goes on from the place that was pressed when nothing there takes the focus', () => {
+        const { place, active } = open(
+            <>
+                <Contents name="Before" />
+                <p>Words</p>
+                <Contents name="After" />
+            </>,
+        )
+        const pressWords = () => {
+            act(() => (active() as HTMLElement).blur())
+            fireEvent.pointerDown(within(place).getByText('Words'), { composed: true })
+        }
+
+        pressWords()
+        expect(press(document.body, 'Tab')).toBe(false)
+        expect(active()).toBe(button(place, 'After first'))
+
+        pressWords()
+        expect(press(document.body, 'Tab', { shiftKey: true })).toBe(false)
+        expect(active()).toBe(button(place, 'Before last'))
+    })
+
+    it('stops at the chosen one of several radios', () => {
+        const { place, active } = open(
+            <>
+                <button type="button">First</button>
+                {['a', 'b', 'c'].map((value) => (
+                    <input key={value} type="radio" name="level" aria-label={value} defaultChecked={value === 'b'} />
+                ))}
+            </>,
+        )
+        const chosen = within(place).getByRole('radio', { name: 'b' })
+
+        expect(press(button(place, 'First'), 'Tab')).toBe(false)
+        expect(active()).toBe(chosen)
+        expect(press(chosen, 'Tab')).toBe(false)
+        expect(active()).toBe(button(place, 'First'))
+    })
+
     it('fetches the focus when it is outside', () => {
         const { place, active } = open()
         const outside = document.createElement('button')
@@ -72,9 +124,10 @@ describe.each(['page', 'shadow root'])('one dialog in a %s', (where) => {
     it('closes once with Escape, wherever the focus is', () => {
         const { place, close } = open()
 
-        press(within(place).getByRole('textbox'), 'Escape')
+        // Handled, so Safari does not leave its full screen too.
+        expect(press(within(place).getByRole('textbox'), 'Escape')).toBe(false)
         expect(close).toHaveBeenCalledTimes(1)
-        press(document.body, 'Escape')
+        expect(press(document.body, 'Escape')).toBe(false)
         expect(close).toHaveBeenCalledTimes(2)
     })
 
@@ -82,8 +135,8 @@ describe.each(['page', 'shadow root'])('one dialog in a %s', (where) => {
         const { place, close } = open()
         const field = within(place).getByRole('textbox')
 
-        press(field, 'Escape', { isComposing: true })
-        press(field, 'Escape', { keyCode: 229 })
+        expect(press(field, 'Escape', { isComposing: true })).toBe(true)
+        expect(press(field, 'Escape', { keyCode: 229 })).toBe(true)
         expect(close).not.toHaveBeenCalled()
     })
 
