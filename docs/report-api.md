@@ -298,7 +298,7 @@ Response `201`:
 { "data": { "id": 9, "name": "search.png", "size": 70 } }
 ```
 
-`size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent.
+`size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent. A damaged image that the package cannot read is stored as it was sent.
 
 ## My reports
 
