@@ -1,0 +1,15 @@
+{
+    "data": {
+        "v": 1,
+        "access": "reports",
+        "theme": "class",
+        "dir": "ltr",
+        "urls": {
+            "my_reports": "https://app.test/feedback-board/feedback",
+            "stylesheet": "https://app.test/feedback-board/assets/stylesheet?id=VERSION"
+        },
+        "strings": {
+            "my_reports": "My reports"
+        }
+    }
+}

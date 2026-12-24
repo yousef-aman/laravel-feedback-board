@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
+use YousefAman\FeedbackBoard\Api\Once;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Enums\FeedbackType;
@@ -60,12 +61,12 @@ final class ReportController
             $meta['context'] = $context;
         }
 
-        $item = $create->handle([
+        $item = FeedbackItem::findOrFail(Once::create($request, 'report', fn (): int => $create->handle([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'type' => FeedbackType::from($data['type']),
             'meta' => $meta,
-        ], FeedbackBoard::user());
+        ], FeedbackBoard::user())->id));
 
         return response()->json(['data' => [
             'id' => $item->id,

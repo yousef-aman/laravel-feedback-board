@@ -1,0 +1,104 @@
+{
+    "data": {
+        "id": 8,
+        "type": "bug",
+        "title": "\"Save\" does nothing <script>alert('x')</script>",
+        "description": "I press \"Save\" & the page stays as it was.\nIt's the same on my phone.",
+        "status": "resolved",
+        "priority": "high",
+        "created_at": "2026-06-12T16:00:00+00:00",
+        "reporter": "Lena Hart",
+        "assignee": "Dana Reed",
+        "answer": null,
+        "cover": null,
+        "attachments": [
+            {
+                "id": 7,
+                "name": "after.png",
+                "url": "https://app.test/feedback-board/attachments/7",
+                "image": true,
+                "size": 51200,
+                "created_at": "2026-06-13T15:00:00+00:00"
+            }
+        ],
+        "context": [
+            {
+                "field": "page_url",
+                "value": "https://app.test/settings/profile",
+                "href": "https://app.test/settings/profile"
+            },
+            {
+                "field": "locale",
+                "value": "en",
+                "href": null
+            }
+        ],
+        "pull_request": null,
+        "feed": [
+            {
+                "kind": "comment",
+                "id": 12,
+                "role": "developer",
+                "name": "Dana Reed",
+                "internal": false,
+                "body": "The button works again. The picture shows the new message.",
+                "created_at": "2026-06-13T15:00:00+00:00",
+                "attachments": [
+                    {
+                        "id": 7,
+                        "name": "after.png",
+                        "url": "https://app.test/feedback-board/attachments/7",
+                        "image": true,
+                        "size": 51200,
+                        "created_at": "2026-06-13T15:00:00+00:00"
+                    }
+                ],
+                "written_by": {
+                    "name": "عمر الزهراني",
+                    "key": "laptop"
+                }
+            },
+            {
+                "kind": "activity",
+                "id": 33,
+                "action": "status_changed",
+                "actor": "Dana Reed",
+                "from": "new",
+                "to": "resolved",
+                "assignee": null,
+                "created_at": "2026-06-13T15:00:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 32,
+                "action": "priority_changed",
+                "actor": "عمر الزهراني",
+                "from": null,
+                "to": "high",
+                "assignee": null,
+                "created_at": "2026-06-13T09:01:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 31,
+                "action": "assigned",
+                "actor": "عمر الزهراني",
+                "from": null,
+                "to": null,
+                "assignee": "Dana Reed",
+                "created_at": "2026-06-13T09:00:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 30,
+                "action": "created",
+                "actor": "Lena Hart",
+                "from": null,
+                "to": null,
+                "assignee": null,
+                "created_at": "2026-06-12T16:00:00+00:00"
+            }
+        ],
+        "prepared": null
+    }
+}

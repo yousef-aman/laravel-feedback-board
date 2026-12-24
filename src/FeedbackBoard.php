@@ -23,6 +23,7 @@ use UnexpectedValueException;
 use YousefAman\FeedbackBoard\Actions\ForgetReporter;
 use YousefAman\FeedbackBoard\Api\ReportConfig;
 use YousefAman\FeedbackBoard\Api\ReportPin;
+use YousefAman\FeedbackBoard\Api\ScreenConfig;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Ui;
 use YousefAman\FeedbackBoard\Triage\TriageManager;
@@ -184,6 +185,26 @@ class FeedbackBoard
     public function reportConfig(): ?array
     {
         return ReportConfig::build($this);
+    }
+
+    /**
+     * The document of the "My reports" screen; null for a user with no access.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function reportsConfig(): ?array
+    {
+        return ScreenConfig::reports($this);
+    }
+
+    /**
+     * The document of the board's screen; null for anyone but a developer.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function boardConfig(): ?array
+    {
+        return ScreenConfig::board($this);
     }
 
     /**
@@ -361,6 +382,12 @@ class FeedbackBoard
         return null;
     }
 
+    /** @internal Who is signed in on one guard, whether or not this request is theirs; the guard must exist. */
+    public function userOn(string $guard): ?Authenticatable
+    {
+        return Auth::guard($guard)->user();
+    }
+
     /**
      * @internal Every recognised user signed in on this request, in resolution order. Attachments
      * accept any of them: each is a session genuinely signed in in this browser.
@@ -388,12 +415,6 @@ class FeedbackBoard
         }
 
         return null;
-    }
-
-    /** @internal Who is signed in on one guard, whether or not this request is theirs; the guard must exist. */
-    public function userOn(string $guard): ?Authenticatable
-    {
-        return Auth::guard($guard)->user();
     }
 
     /**

@@ -1,6 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\AnswerController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\CommentAttachmentController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\ConfigController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\MyReportsController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\ReplyController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportController;
 use YousefAman\FeedbackBoard\Http\Controllers\AssetController;
@@ -30,10 +35,23 @@ Route::middleware([AcceptJson::class, ApplyReportPin::class, ...AuthenticateFeed
     ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
     ->name('feedback-board.api.v1.')
     ->group(function () {
+        Route::get('config', ConfigController::class)->name('config');
+
         Route::post('reports', [ReportController::class, 'store'])
             ->middleware('throttle:feedback-board-reports')->name('reports.store');
         Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])
             ->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
+
+        Route::get('reports', [MyReportsController::class, 'index'])->name('reports.index');
+        Route::get('reports/{report}', [MyReportsController::class, 'show'])->whereNumber('report')->name('reports.show');
+        Route::post('reports/{report}/replies', [ReplyController::class, 'store'])
+            ->whereNumber('report')->middleware('throttle:feedback-board-replies')->name('reports.replies.store');
+        Route::post('reports/{report}/answer', [AnswerController::class, 'store'])
+            ->whereNumber('report')->middleware('throttle:feedback-board-replies')->name('reports.answer.store');
+        Route::post('comments/{comment}/attachments', [CommentAttachmentController::class, 'store'])
+            ->whereNumber('comment')->middleware('throttle:feedback-board-attachments')->name('comments.attachments.store');
+
+        require __DIR__.'/api-board.php';
     });
 
 Route::middleware([AcceptJson::class, 'throttle:60,1', VerifyIngestSignature::class])

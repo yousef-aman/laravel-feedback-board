@@ -14,7 +14,7 @@ const REPORT_CONFIG_STRING_KEYS = [
     'sent_title', 'sent_ref', 'sent_body', 'follow', 'send_another', 'attachments_hint',
     'max_files_reached', 'remove_file', 'context_note', 'sending', 'error_session',
     'error_rate_limited', 'error_generic', 'uploading_files', 'attachments_failed_named',
-    'file_too_large', 'file_type_not_allowed', 'size_kb', 'size_mb',
+    'file_too_large', 'file_type_not_allowed', 'size_kb', 'size_mb', 'load_failed',
 ];
 
 function reportConfigQuery(array $config): array
@@ -66,7 +66,7 @@ it('describes the form for a user who may report', function () {
 it('lists exactly the form strings', function () {
     $strings = $this->actingAs($this->user)->app->make(\YousefAman\FeedbackBoard\FeedbackBoard::class)->reportConfig()['strings'];
 
-    expect(array_keys($strings))->toEqualCanonicalizing(REPORT_CONFIG_STRING_KEYS)->toHaveCount(34);
+    expect(array_keys($strings))->toEqualCanonicalizing(REPORT_CONFIG_STRING_KEYS)->toHaveCount(35);
 
     foreach ($strings as $key => $text) {
         expect($text)->toBeString()->not->toBe('')->not->toStartWith('feedback-board::');

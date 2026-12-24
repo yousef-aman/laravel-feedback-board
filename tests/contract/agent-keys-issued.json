@@ -1,0 +1,14 @@
+{
+    "data": {
+        "key": {
+            "id": 4,
+            "name": "phone",
+            "level": "drafts",
+            "created_at": "2026-06-15T12:00:00+00:00",
+            "last_used_at": null
+        },
+        "plain": "fbk_KEY",
+        "command": "claude mcp add --transport http feedback-acme https://app.test/feedback-board/mcp --header \"Authorization: Bearer fbk_KEY\"",
+        "json": "{\n    \"mcpServers\": {\n        \"feedback-acme\": {\n            \"type\": \"http\",\n            \"url\": \"https://app.test/feedback-board/mcp\",\n            \"headers\": {\n                \"Authorization\": \"Bearer fbk_KEY\"\n            }\n        }\n    }\n}"
+    }
+}

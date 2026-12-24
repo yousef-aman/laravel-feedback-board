@@ -1,0 +1,227 @@
+{
+    "data": {
+        "reports": [
+            {
+                "id": 10,
+                "type": "question",
+                "title": "How do I add a second address?",
+                "status": "new",
+                "priority": null,
+                "created_at": "2026-06-15T10:45:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": null,
+                "cover": null,
+                "replies": 0,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": true,
+                    "unread": 0
+                },
+                "answer": null,
+                "prepared": false
+            },
+            {
+                "id": 9,
+                "type": "other",
+                "title": "Wrong phone number on the contact page",
+                "status": "new",
+                "priority": "high",
+                "created_at": "2026-06-14T20:00:00+00:00",
+                "reporter": null,
+                "assignee": null,
+                "cover": null,
+                "replies": 0,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": true,
+                    "unread": 0
+                },
+                "answer": null,
+                "prepared": false
+            },
+            {
+                "id": 8,
+                "type": "bug",
+                "title": "\"Save\" does nothing <script>alert('x')</script>",
+                "status": "resolved",
+                "priority": "high",
+                "created_at": "2026-06-12T16:00:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": "Dana Reed",
+                "cover": null,
+                "replies": 1,
+                "internal": 0,
+                "attachments": 1,
+                "news": {
+                    "new": false,
+                    "unread": 1
+                },
+                "answer": null,
+                "prepared": false
+            },
+            {
+                "id": 7,
+                "type": "feature",
+                "title": "إضافة التقويم الهجري إلى الفواتير",
+                "status": "in_review",
+                "priority": "medium",
+                "created_at": "2026-06-11T06:20:00+00:00",
+                "reporter": "يارا الحربي",
+                "assignee": "عمر الزهراني",
+                "cover": {
+                    "id": 6,
+                    "name": "فاتورة.png",
+                    "url": "https://app.test/feedback-board/attachments/6",
+                    "image": true,
+                    "size": 30518,
+                    "created_at": "2026-06-11T06:20:00+00:00"
+                },
+                "replies": 2,
+                "internal": 1,
+                "attachments": 1,
+                "news": {
+                    "new": false,
+                    "unread": 0
+                },
+                "answer": null,
+                "prepared": true
+            },
+            {
+                "id": 6,
+                "type": "question",
+                "title": "Where do the old exports go?",
+                "status": "in_review",
+                "priority": null,
+                "created_at": "2026-06-09T13:00:00+00:00",
+                "reporter": "عمر الزهراني",
+                "assignee": null,
+                "cover": null,
+                "replies": 1,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": false,
+                    "unread": 1
+                },
+                "answer": null,
+                "prepared": false
+            },
+            {
+                "id": 5,
+                "type": "bug",
+                "title": "Checkout adds the delivery fee twice",
+                "status": "in_progress",
+                "priority": "urgent",
+                "created_at": "2026-06-08T09:12:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": "Dana Reed",
+                "cover": {
+                    "id": 1,
+                    "name": "checkout.png",
+                    "url": "https://app.test/feedback-board/attachments/1",
+                    "image": true,
+                    "size": 48211,
+                    "created_at": "2026-06-08T09:12:00+00:00"
+                },
+                "replies": 4,
+                "internal": 2,
+                "attachments": 6,
+                "news": {
+                    "new": false,
+                    "unread": 1
+                },
+                "answer": null,
+                "prepared": true
+            },
+            {
+                "id": 4,
+                "type": "bug",
+                "title": "Reset e-mail never arrives",
+                "status": "in_review",
+                "priority": null,
+                "created_at": "2026-06-03T09:00:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": null,
+                "cover": null,
+                "replies": 2,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": false,
+                    "unread": 1
+                },
+                "answer": "not_fixed",
+                "prepared": false
+            },
+            {
+                "id": 3,
+                "type": "bug",
+                "title": "Export stops at 1,000 rows",
+                "status": "resolved",
+                "priority": null,
+                "created_at": "2026-05-30T09:30:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": "عمر الزهراني",
+                "cover": null,
+                "replies": 1,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": false,
+                    "unread": 0
+                },
+                "answer": "fixed",
+                "prepared": false
+            },
+            {
+                "id": 2,
+                "type": "feature",
+                "title": "Dark colours for invoices",
+                "status": "declined",
+                "priority": null,
+                "created_at": "2026-04-10T14:20:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": null,
+                "cover": null,
+                "replies": 1,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": false,
+                    "unread": 0
+                },
+                "answer": null,
+                "prepared": false
+            },
+            {
+                "id": 1,
+                "type": "other",
+                "title": "The footer still says 2025",
+                "status": "closed",
+                "priority": "low",
+                "created_at": "2026-04-02T08:00:00+00:00",
+                "reporter": "Lena Hart",
+                "assignee": "Dana Reed",
+                "cover": null,
+                "replies": 0,
+                "internal": 0,
+                "attachments": 0,
+                "news": {
+                    "new": false,
+                    "unread": 0
+                },
+                "answer": null,
+                "prepared": false
+            }
+        ],
+        "numbers": {
+            "median": 127800,
+            "resolved": 2,
+            "by_agent": 1,
+            "confirmed": 1,
+            "not_yet": 1
+        }
+    }
+}

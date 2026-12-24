@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use YousefAman\FeedbackBoard\Api\Refusal;
 use YousefAman\FeedbackBoard\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
@@ -23,7 +24,10 @@ final class ReportAttachmentController
         $user = app(FeedbackBoard::class)->resolveUser()['user'] ?? null;
 
         abort_unless($report->isReportedBy($user), 403);
-        abort_if($report->created_at->lt(now()->subMinutes(self::WINDOW_MINUTES)), 409, 'The window for adding files to this report has closed.');
+
+        if ($report->created_at->lt(now()->subMinutes(self::WINDOW_MINUTES))) {
+            throw Refusal::because('expired', 'The window for adding files to this report has closed.');
+        }
 
         $request->validate(['file' => ['required', ...$storage->allowedRules()]]);
 

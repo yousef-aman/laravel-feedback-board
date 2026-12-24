@@ -133,19 +133,9 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
 
-        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-attachments', function (\Illuminate\Http\Request $request) {
-            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
-
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute(\YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE)
-                ->by('feedback-board-attachments:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
-        });
-
-        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-reports', function (\Illuminate\Http\Request $request) {
-            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
-
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.api.rate_limit', 10))
-                ->by('feedback-board-reports:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
-        });
+        $this->limitPerUser('feedback-board-reports', fn () => (int) config('feedback-board.api.rate_limit', 10));
+        $this->limitPerUser('feedback-board-attachments', fn () => \YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE);
+        $this->limitPerUser('feedback-board-replies', fn () => \YousefAman\FeedbackBoard\Http\Controllers\Api\ReplyController::PER_MINUTE);
 
         if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
@@ -179,6 +169,17 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'feedback-board-views',
             );
         }
+    }
+
+    /** @param  callable(): int  $perMinute  read on each request, as the app's config can change after boot */
+    private function limitPerUser(string $name, callable $perMinute): void
+    {
+        \Illuminate\Support\Facades\RateLimiter::for($name, function (\Illuminate\Http\Request $request) use ($name, $perMinute) {
+            $resolved = app(FeedbackBoard::class)->resolveUser();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute($perMinute())
+                ->by($name.':'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
+        });
     }
 
     protected function printNextSteps(InstallCommand $command): void
