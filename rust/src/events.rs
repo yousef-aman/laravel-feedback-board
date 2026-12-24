@@ -30,7 +30,7 @@ pub struct FeedbackStatusChanged {
     /// The ID of the user who changed it, a developer or the reporter.
     pub actor_id: String,
     /// The ID of the comment that explains the change, if there is one.
-    pub reply_id: Option<i64>,
+    pub comment_id: Option<i64>,
 }
 
 /// The reporter of a resolved report said that the problem is still there.

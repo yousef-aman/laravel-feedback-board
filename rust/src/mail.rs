@@ -86,7 +86,7 @@ async fn a_report_was_finished(event: Event<FeedbackStatusChanged>) {
 
     attempt(async {
         let report = report(event.report_id).await?;
-        let reply = public_comment(event.reply_id).await?;
+        let reply = public_comment(event.comment_id).await?;
         let settings = laravel::config();
         let user_type = &settings.section::<Settings>().user_type;
 
