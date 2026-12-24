@@ -115,13 +115,16 @@ func TestAddingAnImageToACommentTooLate(t *testing.T) {
 	scenario.AssertRecorded("comment-refused-attachment", late.Body)
 }
 
-// upload sends the picture of the recordings, which is one pixel in 70 bytes.
 func upload(client *laraveltest.Client, address, name string) *webtest.Response {
+	return client.WithHeader("Accept", "application/json").Upload(address, nil, picture(name))
+}
+
+// picture is the one of the recordings, a single pixel in 70 bytes.
+func picture(name string) webtest.File {
 	pixel, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 	if err != nil {
 		panic(err)
 	}
 
-	return client.WithHeader("Accept", "application/json").
-		Upload(address, nil, webtest.File{Field: "file", Name: name, Content: pixel})
+	return webtest.File{Field: "file", Name: name, Content: pixel}
 }

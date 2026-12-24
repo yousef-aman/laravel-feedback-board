@@ -114,6 +114,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				Once: once.Guard{Texts: catalog},
 			},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
+			board:       newBoard(cfg, users, storage, catalog),
 		}.register(route)
 	})
 
@@ -136,4 +137,9 @@ func (m MCP) levels() []models.Level {
 	}
 
 	return models.Levels[:slices.Index(outcomes, m.Outcomes)+1]
+}
+
+// outcomesOn is whether agents may prepare replies.
+func (m MCP) outcomesOn() bool {
+	return len(m.levels()) > 1
 }

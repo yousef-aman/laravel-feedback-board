@@ -72,6 +72,9 @@ type MCP struct {
 	// replies that a developer sends, or "send". FEEDBACK_BOARD_MCP_OUTCOMES
 	// sets it.
 	Outcomes string
+	// ReplyMaxChars is the most characters in a reply that an agent wrote, also
+	// after a developer has edited it.
+	ReplyMaxChars int
 }
 
 var (
@@ -103,6 +106,8 @@ func readConfig(env *config.Env) Config {
 		MCP: MCP{
 			Enabled:  env.Bool("FEEDBACK_BOARD_MCP", false),
 			Outcomes: env.Value("FEEDBACK_BOARD_MCP_OUTCOMES", "off", oneOf(outcomes)),
+
+			ReplyMaxChars: 2000,
 		},
 	}
 }
@@ -143,6 +148,7 @@ func (c *Config) check(app *config.Config) error {
 	require(c.Attachments.MaxFiles > 0, "Attachments.MaxFiles must be at least 1")
 	require(len(c.Attachments.Extensions) > 0, "Attachments.Extensions is empty")
 	require(slices.Contains(outcomes, c.MCP.Outcomes), "MCP.Outcomes is %q, which isn't one of %s", c.MCP.Outcomes, strings.Join(outcomes, ", "))
+	require(c.MCP.ReplyMaxChars > 0, "MCP.ReplyMaxChars must be at least 1")
 
 	return errors.Join(problems...)
 }
