@@ -14,7 +14,7 @@ fn with_other_limits() -> Application {
     create_with(|settings| {
         settings.max_files = 0;
         settings.max_kb = 1536;
-        settings.extensions = vec![" PDF".to_owned(), "png".to_owned()];
+        settings.extensions = [" .PDF", "png", "pdf", ""].map(str::to_owned).to_vec();
     })
 }
 

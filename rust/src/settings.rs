@@ -44,7 +44,7 @@ pub struct Settings {
     #[section(default = 10)]
     pub max_files: usize,
 
-    /// The extensions of the files that a report accepts.
+    /// The extensions of the files that a report accepts, such as `pdf` or `.PDF`.
     #[section(default = ["jpg", "jpeg", "png", "gif", "webp", "pdf", "txt", "log"].map(str::to_owned).to_vec())]
     pub extensions: Vec<String>,
 
@@ -85,10 +85,17 @@ impl Settings {
     }
 
     pub(crate) fn allowed_extensions(&self) -> Vec<String> {
-        self.extensions
-            .iter()
-            .map(|extension| extension.trim().to_lowercase())
-            .collect()
+        let mut extensions = Vec::new();
+        for extension in &self.extensions {
+            let extension = extension.trim();
+            let extension = extension.strip_prefix('.').unwrap_or(extension);
+            let extension = extension.to_lowercase();
+            if !extension.is_empty() && !extensions.contains(&extension) {
+                extensions.push(extension);
+            }
+        }
+
+        extensions
     }
 
     pub(crate) fn image_extensions(&self) -> Vec<&'static str> {
