@@ -48,28 +48,44 @@ func AwaitsImage(ctx context.Context, reply models.PreparedReply, token string) 
 // AddImage uses the token up. The upload has passed the rules for images.
 func (p PreparedReplies) AddImage(ctx context.Context, reply models.PreparedReply, token string, upload *web.Upload, storage files.Storage) error {
 	return withReplyLock(ctx, reply.ReportID, func(ctx context.Context) error {
-		reply, err := model.Find[models.PreparedReply](ctx, reply.ID)
-		if err != nil {
+		if _, err := awaiting(ctx, reply.ID, token); err != nil {
 			return err
-		}
-		if !AwaitsImage(ctx, reply, token) {
-			return ErrNoImageExpected
 		}
 
 		return storage.Save(ctx, upload, reply.ReportID, func(ctx context.Context, written []models.Attachment) error {
-			image, before := written[0], reply.Image()
-			values := noImage()
-			values["image_disk"], values["image_path"] = image.Disk, image.Path
-			// The reporter downloads it under this name, so an agent doesn't choose it.
-			values["image_name"] = "after." + upload.Extension()
-			values["image_mime"], values["image_size"] = image.MIME, image.Size
-			if err := model.Update(ctx, &reply, values); err != nil || before == nil {
-				return err
-			}
+			return change(ctx, reply.ReportID, func(ctx context.Context, _ *models.Report) error {
+				// The lock may have ended while a slow disk wrote, and a person may have approved the reply without its image.
+				reply, err := awaiting(ctx, reply.ID, token)
+				if err != nil {
+					return err
+				}
 
-			return removeAfterCommit(ctx, *before)
+				return putImage(ctx, &reply, written[0], "after."+upload.Extension())
+			})
 		})
 	})
+}
+
+func awaiting(ctx context.Context, replyID int64, token string) (models.PreparedReply, error) {
+	reply, err := model.Find[models.PreparedReply](ctx, replyID)
+	if err == nil && !AwaitsImage(ctx, reply, token) {
+		err = ErrNoImageExpected
+	}
+
+	return reply, err
+}
+
+// putImage takes the name under which the reporter downloads the image, so an agent doesn't choose it.
+func putImage(ctx context.Context, reply *models.PreparedReply, image models.Attachment, name string) error {
+	before := reply.Image()
+	values := noImage()
+	values["image_disk"], values["image_path"], values["image_name"] = image.Disk, image.Path, name
+	values["image_mime"], values["image_size"] = image.MIME, image.Size
+	if err := model.Update(ctx, reply, values); err != nil || before == nil {
+		return err
+	}
+
+	return removeAfterCommit(ctx, *before)
 }
 
 func hashOf(token string) string {

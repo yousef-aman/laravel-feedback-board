@@ -3,7 +3,6 @@ package handlers_test
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -64,26 +63,10 @@ func TestAChangeHasTheTimeOfItsRoute(t *testing.T) {
 	}
 }
 
-// withSlowDisk is an app that keeps its files on a server, as the disk "slow".
-func withSlowDisk(t *testing.T, serve http.HandlerFunc) laraveltest.Option {
-	t.Helper()
-	server := httptest.NewServer(serve)
-	t.Cleanup(server.Close)
-
-	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
-		options.Configure = func(cfg *config.Config, _ *config.Env) {
-			cfg.Filesystems.Disks["slow"] = config.S3Disk{
-				Bucket: "files", Region: "us-east-1", Endpoint: server.URL, PathStyle: true,
-				Credentials: config.AWSCredentials{AccessKeyID: "key", SecretAccessKey: "secret"},
-			}
-		}
-	})
-}
-
 func TestAChangeEndsWithItsRoute(t *testing.T) {
 	t.Parallel()
 	const timeout = 500 * time.Millisecond
-	hung := withSlowDisk(t, func(_ http.ResponseWriter, r *http.Request) {
+	hung := testapp.RemoteDisk(t, func(_ http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 		case <-t.Context().Done():
@@ -108,7 +91,7 @@ func TestAChangeEndsWithItsRoute(t *testing.T) {
 				if err := r.ValidateInto(&form, rule.Field(&form.File, rule.Required)); err != nil {
 					return err
 				}
-				_, err := files.Storage{Policy: files.Policy{MaxFiles: 5}, Disk: "slow"}.AddToReport(r, form.File, report)
+				_, err := files.Storage{Policy: files.Policy{MaxFiles: 5}, Disk: "remote"}.AddToReport(r, form.File, report)
 
 				return err
 			},
