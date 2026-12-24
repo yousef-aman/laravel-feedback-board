@@ -1,0 +1,338 @@
+# Shared screens
+
+The report button, "My reports" and the developer board are Livewire components by default. The shared screens are a second version of the same three that needs no Livewire on the page. They work the same in Blade, Livewire, Turbo and Inertia apps, with Vue, Svelte or React. There is nothing to install with npm and nothing to build.
+
+Turn them on in your `.env`:
+
+```dotenv
+FEEDBACK_BOARD_SCREENS=shared
+```
+
+The config key is `screens`. Its default is `livewire`, and any value other than `shared` means `livewire`.
+
+What changes:
+
+| Where | With `shared` |
+|---|---|
+| `<x-feedback-board::launcher />` | Shows the shared button and form. The line in your layout stays as it is. |
+| "My reports" (`/feedback-board/feedback`) | Shows the shared screen, at the same address. |
+| The board (`/feedback-board/feedback/board`) | Shows the shared board, at the same address. It [does not have everything](#what-the-shared-board-does-not-have). |
+| Inside a Filament panel | Nothing changes. A panel always shows the Livewire screens. |
+
+The rest stays as it is: who may report, who is a developer, the route names, languages, colours, notifications and destinations. Livewire is still a requirement of the package, but a page with the shared screens does not load it.
+
+If nothing changes on your pages, you probably have [views that you published](#views-you-published) before.
+
+## Which version to choose
+
+Choose `shared` when your pages do not use Livewire: an Inertia app, or a Blade app with other JavaScript or none. The shared button is less than 5 KB of JavaScript, compressed, and the form loads only when somebody points at the button or opens it.
+
+Keep `livewire` when your developers need something that the shared board does not have. In a Livewire app both versions work, and there is no need to change.
+
+For reporters, both versions can do the same. The setting is for the button and both pages together.
+
+### What the shared board does not have
+
+- **GitHub.** The "Send to GitHub" button, and the link to the issue.
+- **Failed deliveries.** The message on a report that could not be sent to GitHub, Slack or your webhook.
+- **AI triage.** The summary, the suggested type and priority, and the button to run it again.
+- **The AI runner.** The "Send to agent" button, the progress and the suggested diff.
+- **Captured server errors.** The errors that the reporter hit just before the report.
+
+What starts by itself still works, as you configured it: a new report goes to Slack and your webhook, AI triage reads it, and replies are added to a GitHub issue that is already there. What a developer starts with one of these buttons is not possible from the shared board: opening a GitHub issue, running AI triage again, and sending a report to the runner.
+
+If your developers need these, keep `livewire`, or give them the board in a [Filament panel](../README.md#filament-integration), which has all of them whatever the setting is.
+
+## Add the button
+
+### Blade
+
+Put the launcher in your layout, before `</body>`. It is the same line for both versions:
+
+```blade
+<x-feedback-board::launcher />
+```
+
+### Livewire
+
+The same line. It also works with `wire:navigate`, but such a visit closes an open form. To keep the form open, with its text, put the launcher inside `@persist`:
+
+```blade
+@persist('feedback-board')
+    <x-feedback-board::launcher />
+@endpersist
+```
+
+If guests see the same layout, put this inside `@auth`. Otherwise the button stays on the page after a sign-out through `wire:navigate`.
+
+### Turbo
+
+The same line; it is tested with Turbo 8. A visit closes an open form, and a refresh by morphing does not. To keep the form open during visits as well, put the launcher inside an element that Turbo keeps:
+
+```blade
+<div id="feedback-board" data-turbo-permanent>
+    <x-feedback-board::launcher />
+</div>
+```
+
+Here too, put this inside `@auth` if guests see the same layout.
+
+### Inertia with Vue, Svelte or React
+
+Put the launcher in the root view, after `@inertia` (or `<x-inertia::app />`):
+
+```blade
+{{-- resources/views/app.blade.php --}}
+<body>
+    @inertia
+
+    <x-feedback-board::launcher />
+</body>
+```
+
+The button follows Inertia's visits: a report carries the address and the component of the page that is on the screen.
+
+Inertia renders the root view only once, so the button must learn in another way that somebody has signed in or out. Share its configuration as a prop, and every visit brings it:
+
+```php
+// app/Http/Middleware/HandleInertiaRequests.php: the import at the top, the line inside share()
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
+'feedbackBoard' => fn () => FeedbackBoard::reportConfig(),
+```
+
+Whether you need the prop depends on `config/auth.php`. Count the guards with the driver `session`:
+
+- **Exactly one**, as in a new Laravel app: the prop is optional. Without it, the button asks the server after a visit that is not a `GET` and that ends on another page component, as a sign-in or a sign-out usually does.
+- **Any other number**, for example `web` and `admin`: the prop is required. Without it, the launcher shows nothing, and your log says which line is missing.
+
+Without the prop, the button does not notice two things:
+
+- **A sign-out that stays on the same page component.** Share the prop, or send the [refresh event](#events).
+- **A change of language without a full page load.** Share the prop.
+
+When the button asks after a sign-out, the server answers `401`, and Chrome shows that as an error in its console. Nothing is wrong then.
+
+In a React app you can use the [React button](../README.md#inertia--react-apps) in place of the launcher. Use one of the two: with both, the page has two buttons.
+
+### Filament
+
+There is nothing to do. Inside a panel, the button and the pages stay the Livewire ones.
+
+## Put a screen in a page of your own
+
+"My reports" and the board can also be a part of one of your own pages. This works whatever the setting is.
+
+### With Blade
+
+```blade
+@use('YousefAman\FeedbackBoard\Facades\FeedbackBoard')
+@use('YousefAman\FeedbackBoard\Support\Ui')
+
+@if ($config = FeedbackBoard::reportsConfig())
+    <feedback-board-reports class="fb-scope">
+        <script type="application/json">@json($config)</script>
+    </feedback-board-reports>
+    <script type="module" src="{{ Ui::scriptUrl('screens') }}"></script>
+@endif
+```
+
+For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. Both methods return `null` for a user who may not open the screen, and for a guest.
+
+For a page that shows nothing else, add the attribute `standalone` to the element. The screen then has a bar with your app's name and the "Back to the app" link, as on the package's own page. "My reports" always has its own `<h1>`; the board has one only with `standalone`.
+
+### With React
+
+First link the package's UI into your app, as for the [React button](../README.md#inertia--react-apps). Then give the page its configuration, and draw the component:
+
+```php
+// routes/web.php
+use Inertia\Inertia;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
+Route::get('/support', fn () => Inertia::render('support', [
+    'reports' => FeedbackBoard::reportsConfig(),
+]))->middleware('auth');
+```
+
+```tsx
+// resources/js/pages/support.tsx
+import { MyReports, type MyReportsProps } from '@yousefaman/feedback-board-ui/react'
+
+export default function Support({ reports }: { reports: MyReportsProps['config'] | null }) {
+    return reports && <MyReports config={reports} />
+}
+```
+
+For the board, use `Board` and `FeedbackBoard::boardConfig()`. Both components take `standalone` too. With server-side rendering, they appear once the page is hydrated.
+
+Unlike the elements, the components are drawn in your page itself, so your page's CSS reaches them. Do not put them inside an element with a CSS `transform` or `filter`: the browser would keep their dialogs inside that element.
+
+### With Vue or Svelte
+
+Use the elements. The page needs the configuration and the address of the script:
+
+```php
+// routes/web.php
+use Inertia\Inertia;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+use YousefAman\FeedbackBoard\Support\Ui;
+
+Route::get('/support', fn () => Inertia::render('support', [
+    'reports' => FeedbackBoard::reportsConfig(),
+    'screens' => Ui::scriptUrl('screens'),
+]))->middleware('auth');
+```
+
+In Vue:
+
+```vue
+<!-- resources/js/pages/support.vue -->
+<script setup>
+import { computed, onMounted } from 'vue'
+
+const props = defineProps({ reports: Object, screens: String })
+
+// A Vue template leaves <script> out, so the element gets its configuration as HTML.
+const config = computed(() => `<script type="application/json">${JSON.stringify(props.reports).replaceAll('<', '\\u003c')}<\/script>`)
+
+onMounted(() => import(/* @vite-ignore */ props.screens))
+</script>
+
+<template>
+    <feedback-board-reports v-if="reports" class="fb-scope" v-html="config"></feedback-board-reports>
+</template>
+```
+
+Vue must know that the element is not one of its components, or it warns in the console:
+
+```ts
+// vite.config.ts
+vue({
+    template: {
+        compilerOptions: { isCustomElement: (tag) => tag.startsWith('feedback-board-') },
+    },
+}),
+```
+
+In Svelte:
+
+```svelte
+<!-- resources/js/pages/support.svelte -->
+<script>
+    import { onMount } from 'svelte'
+
+    let { reports, screens } = $props()
+
+    const config = $derived(`<script type="application/json">${JSON.stringify(reports).replaceAll('<', '\\u003c')}<\/script>`)
+
+    onMount(() => void import(/* @vite-ignore */ screens))
+</script>
+
+{#if reports}
+    <feedback-board-reports class="fb-scope">{@html config}</feedback-board-reports>
+{/if}
+```
+
+For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attribute `standalone` works here too.
+
+### Links to a report
+
+Both screens open the report that the address names, for example `/support?report=15`, so put only one of them on a page. The package's own links still lead to its own pages. To send people to your page from the e-mails, use `FeedbackBoard::linkReportsUsing()` (see [Notification channels](../README.md#4-notification-channels)).
+
+## Colours, dark mode and position
+
+The colour properties, such as `--fb-accent`, and `FEEDBACK_BOARD_THEME` work as they do for the Livewire screens. See [Styling & theming](../README.md#styling--theming).
+
+The shared button is drawn in a shadow root, where a rule of your page for `.fb-launcher` does not reach it. Use `::part(launcher)`, for example to move the button up:
+
+```css
+feedback-board-button::part(launcher) {
+    inset-block-end: 6rem;
+}
+```
+
+`inset-block-end` is the distance from the bottom of the page, and `inset-inline-end` the distance from the side: the right one in a left-to-right language, the left one in a right-to-left language.
+
+## Views you published
+
+If you published the package's views (`--tag=feedback-board-views`), your app uses your copies. Copies from before this setting do not know it, so they keep showing the Livewire screens. Delete these three, if you have them:
+
+- `resources/views/vendor/feedback-board/components/launcher.blade.php`
+- `resources/views/vendor/feedback-board/pages/feedback.blade.php`
+- `resources/views/vendor/feedback-board/pages/board.blade.php`
+
+The shared screens themselves are not Blade views, so your copies of the other views do not change them. Your published translations do.
+
+## Events
+
+Both are events on `document`.
+
+| Event | Who sends it | What it does |
+|---|---|---|
+| `feedback-board:refresh` | Your own code | The shared button asks the server again who is signed in. Send it after a sign-in or a sign-out that loads no new page. It needs [exactly one session guard](#inertia-with-vue-svelte-or-react). |
+| `feedback-board:sent` | The shared button and the React button | It says that a report was sent. `event.detail.id` is the report's number. "My reports" and the board load their list again when they are on the same page. The "New report" button inside "My reports" does not send it. |
+
+```js
+document.dispatchEvent(new Event('feedback-board:refresh'))
+
+document.addEventListener('feedback-board:sent', (event) => {
+    console.log(`Report ${event.detail.id} was sent.`)
+})
+```
+
+## Content Security Policy
+
+Everything comes from your own app's address, so `default-src 'self'` is enough for the screens to work. A stricter policy needs these:
+
+| Directive | For |
+|---|---|
+| `script-src 'self'` | The scripts. |
+| `style-src 'self'` | The stylesheet. |
+| `connect-src 'self'` | The requests to the package's API. |
+| `img-src 'self' blob:` | The images of a report. `blob:` is for the preview of a picture that the user has just chosen: without it, an icon takes its place. |
+
+When you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the launcher and the package's pages put it on their tags, so the nonce can take the place of `'self'` for scripts and styles. In a page of your own, add `nonce="{{ Vite::cspNonce() }}"` to the `<script>` tag with the `src`.
+
+## The Back button after a sign-out
+
+Livewire tells browsers not to store a page that has a Livewire component (`Cache-Control: no-store`). If the launcher was the only one on a page, the page loses this header with `shared`, and a browser can show the page again with the Back button after a sign-out. The package's own pages keep the header.
+
+If that matters for your pages, let Laravel add it:
+
+```php
+// routes/web.php
+Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function () {
+    // your pages
+});
+```
+
+## After an upgrade
+
+There is nothing to do. The addresses of the scripts and the stylesheet change with the files, so browsers load the new ones.
+
+If you import the React button or the React components, build your assets again: they are a part of your own build.
+
+## If something does not work
+
+| What you see | What to do |
+|---|---|
+| The setting changes nothing. | Run `php artisan config:clear`, then look for [views that you published](#views-you-published). |
+| An Inertia app has no button. | Look for "Feedback Board shows no report button on Inertia pages" in your log, and [share the prop](#inertia-with-vue-svelte-or-react). |
+| The button says "This could not be loaded." | The file with the form did not arrive. Click again; if it stays, look at the browser's console for a blocked address. |
+| No report can be sent, and the browser's network tab shows `419` each time. | Your app probably sends no `XSRF-TOKEN` cookie. Add `<meta name="csrf-token" content="{{ csrf_token() }}">` to the `<head>` of the page. |
+
+The files are built for Chrome and Edge 111, Firefox 114 and Safari 16.4, and newer versions of them.
+
+## For contributors
+
+The commands need a clone of the repository; `ui/` is in the installed package, but the build script is not.
+
+The scripts in `resources/dist` are built from `ui/`, and they are committed, so nobody who installs the package has to build them. After a change in `ui/`, or a new version of React or Vite, build them again and commit them with the change:
+
+```bash
+npm ci
+npm run build
+```
+
+`npm run build -- --check` writes nothing and fails when the committed files are not what `ui/` gives. The tests on GitHub run it.

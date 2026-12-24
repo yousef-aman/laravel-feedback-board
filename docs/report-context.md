@@ -50,7 +50,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 |---|---|---|---|
 | `v` | integer | server | Contract version. Always `1` for now. |
 | `page` | object | server | The page the report was sent from. |
-| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header); the server keeps only its path, and only when the URL's scheme is `http` or `https`. Its host and port are not compared with the request's, because behind a proxy they may differ. The URL, with its own scheme and host, is matched only against the app's own routes, so route domains still apply. |
+| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header, or in the report itself when it comes from the React button or the shared screens); the server keeps only its path, and only when the URL's scheme is `http` or `https`. Its host and port are not compared with the request's, because behind a proxy they may differ. The URL, with its own scheme and host, is matched only against the app's own routes, so route domains still apply. |
 | `page.route` | object | server | The route that URL matches. |
 | `page.route.name` | string | server | The route name, when it has one. |
 | `page.route.uri` | string | server | The route's URI pattern, for example `orders/{order}`. |
@@ -100,7 +100,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 
 Four things are influenced by the user:
 
-- The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the same kind of header, for Livewire update requests only.
+- The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the `Referer` header, for Livewire update requests only.
 - The Inertia component name, which `page.inertia.component` is taken from. The server keeps it only when it is a plain page name and a file with that name exists in the project's page folders, so it can only name another real page file of the same app.
 - `errors[].request.path`, the URL the user requested when the error was raised.
 - `errors[].message`, which can quote input.
