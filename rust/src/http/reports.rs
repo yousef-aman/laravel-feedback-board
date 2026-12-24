@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use super::attachments;
 use crate::context::Context;
 use crate::current_user::CurrentUser;
+use crate::events::FeedbackCreated;
 use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
 use crate::pages;
 use crate::settings::Settings;
@@ -76,6 +77,7 @@ async fn create(
     project: &str,
 ) -> laravel::Result<FeedbackItem> {
     let cut = |text: &str| text.chars().take(MAX_REPORTER).collect::<String>();
+    let now = laravel::now().timestamp();
 
     db::transaction(async |_| {
         let report = create!(FeedbackItem {
@@ -88,6 +90,8 @@ async fn create(
             description: input.description.as_ref(),
             r#type: input.r#type,
             meta: Some(origin),
+            created_at: now,
+            reporter_activity_at: Some(now),
         })
         .await?;
         create!(FeedbackActivity {
@@ -97,6 +101,11 @@ async fn create(
             action: ActivityAction::Created,
             to_status: Some(report.status),
         })
+        .await?;
+        FeedbackCreated {
+            report_id: report.id,
+        }
+        .dispatch()
         .await?;
 
         Ok(report)

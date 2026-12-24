@@ -1,10 +1,12 @@
+use feedback_board::FeedbackCreated;
 use laravel::Application;
-use laravel::db;
 use laravel::http::{HeaderValue, Next, Response};
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::{db, event};
 use serde_json::Value;
 
-use crate::support::{REPORTS, User, configure, create, create_with, report};
+use crate::support::{REPORTS, User, configure, create, create_with, report, send_report};
 
 fn with_two_reports_a_minute() -> Application {
     create_with(|settings| settings.reports_per_minute = 2)
@@ -121,6 +123,32 @@ async fn a_report_is_saved_with_its_page(app: Application) -> laravel::Result<()
             },
         })
     );
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_new_report_is_as_active_as_it_is_old(app: Application) -> laravel::Result<()> {
+    send_report(&app, &User::factory().create().await?).await;
+
+    let time = async |column| -> laravel::Result<Option<Timestamp>> {
+        db::table("feedback_items").value(column).await
+    };
+    assert!(time("created_at").await?.is_some());
+    assert_eq!(
+        time("reporter_activity_at").await?,
+        time("created_at").await?
+    );
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn the_application_hears_of_a_new_report(app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+
+    let sent = send_report(&app, &User::factory().create().await?).await;
+
+    events.assert_dispatched_times::<FeedbackCreated>(1);
+    events.assert_dispatched_where::<FeedbackCreated>(|event| sent["id"] == event.report_id);
     Ok(())
 }
 
