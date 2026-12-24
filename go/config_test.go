@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/webtest"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
@@ -130,6 +131,11 @@ func TestSettingsInCode(t *testing.T) {
 
 	lena.Get("/feedback-board/feedback").AssertNotFound()
 	lena.Get("/help/desk/feedback").AssertOK()
+	for name, path := range map[string]string{"feedback-board.page": "/help/desk/feedback", "feedback-board.board.page": "/help/desk/feedback/board"} {
+		if link, err := urls.Route(client.Context(), name); err != nil || link != testapp.URL+path {
+			t.Errorf("the route %s gives %q and the error %v, want %s", name, link, err, path)
+		}
+	}
 	lena.Get("/help/desk/api/v1/config").AssertOK().
 		AssertJSONPath("data.urls.my_reports", "http://example.com/help/desk/feedback").
 		AssertJSONPath("data.attachments.extensions", []string{"png", "txt"})

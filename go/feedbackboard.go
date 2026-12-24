@@ -8,6 +8,13 @@
 //	Packages: []laravel.Package{feedbackboard.New[models.User]()},
 //
 //	{{ feedbackBoard }}
+//
+// Link to the two pages by the names of their routes, feedback-board.page and
+// feedback-board.board.page:
+//
+//	<a href="{{ route "feedback-board.page" }}">My reports</a>
+//
+// To show them inside a page of the app, see [Screen].
 package feedbackboard
 
 import (
@@ -81,6 +88,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	pages := pagecontext.NewRoutes(func() []web.Route { return router.Routes() })
 	button := &launcher.Launcher{People: users, Documents: documents, Inertia: pages.HasInertia}
 
+	app.Services(&installed{people: users, documents: documents})
 	app.Migrations(migrations.All...)
 	app.Assets(links.Name, folder("dist"))
 	app.Views(links.Name, folder("views"))
