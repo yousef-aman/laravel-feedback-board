@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use laravel::event::{Event, listener};
 use laravel::mail::{self, Message};
 use laravel::prelude::*;
-use laravel::{lang, resolve};
+use laravel::{lang, resolve, url};
 
 use crate::directory::{self, Directory};
 use crate::events::{FeedbackCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
@@ -204,11 +204,6 @@ impl Letter<'_> {
             &format!("mail.{}_subject", self.kind),
             &[("title", &one_line(&self.report.title))],
         );
-        let query = [("report", self.report.id)];
-        let url = match self.audience {
-            Audience::Reporter => route!(pages::reports, query)?,
-            Audience::Developers => route!(pages::board, query)?,
-        };
         let quote = self.quote.map(str::trim).map(|quote| match quote {
             "" => vec![text("reply_images")],
             quote => quote.lines().map(ToOwned::to_owned).collect(),
@@ -226,11 +221,26 @@ impl Letter<'_> {
                 quote,
                 ask,
                 button,
-                url,
+                "url" => self.link()?,
                 link_help,
                 "salutation" => text("salutation"),
             },
         )))
+    }
+
+    // A request can name any host, and the link is for someone else.
+    fn link(&self) -> laravel::Result<String> {
+        let query = [("report", self.report.id)];
+        let link = match self.audience {
+            Audience::Reporter => route!(pages::reports, query)?,
+            Audience::Developers => route!(pages::board, query)?,
+        };
+        let path = link.trim_start_matches(&url::to(""));
+
+        Ok(format!(
+            "{}{path}",
+            laravel::config().app.url.trim_end_matches('/')
+        ))
     }
 }
 

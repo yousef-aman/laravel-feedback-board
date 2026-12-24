@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use feedback_board::FeedbackBoard;
+use feedback_board::{FeedbackBoard, FeedbackCreated};
 use laravel::config::mail::{Mail, MailerConfig};
 use laravel::db::{self, col, values};
 use laravel::http::client::Attachment;
@@ -27,6 +27,12 @@ const DEVELOPERS: (&str, &str) = (
 
 fn with_addresses() -> Application {
     configure().with_envs([DEVELOPERS]).create()
+}
+
+fn with_an_address_of_its_own() -> Application {
+    configure()
+        .with_envs([DEVELOPERS, ("APP_URL", "https://acme.test/help/")])
+        .create()
 }
 
 fn with_agents_and_addresses() -> Application {
@@ -163,6 +169,47 @@ async fn a_new_report_goes_to_each_developer_once(app: Application) -> laravel::
         assert!(text.contains(part), "{part}");
     }
     assert!(!html.contains("dir=\"rtl\"") && !text.contains('<'));
+    Ok(())
+}
+
+#[laravel::test(app = with_an_address_of_its_own)]
+async fn a_link_has_the_address_of_the_application_and_not_of_the_request(
+    app: Application,
+) -> laravel::Result<()> {
+    let lena = User::factory().create().await?;
+    let omar = User::factory().developer().create().await?;
+    let mail = mail::fake();
+    let forged = async |address: &str, user: &User, body: Value| {
+        let request = app.post(address).header("host", "evil.example");
+        let answer = request.acting_as(user).json(body).await;
+        answer.assert_successful();
+        answer.json()["data"]["id"].as_i64()
+    };
+
+    let report_id = forged(REPORTS, &lena, report()).await.unwrap();
+    let answer = json!({ "body": "Which one?", "internal": false });
+    forged(
+        &format!("{BOARD}/reports/{report_id}/comments"),
+        &omar,
+        answer,
+    )
+    .await;
+    let from_requests = mail;
+    let from_a_command = mail::fake();
+    FeedbackCreated { report_id }.dispatch().await?;
+
+    for (mail, to, page) in [
+        (&from_requests, "dana@app.test", "feedback/board"),
+        (&from_requests, &*lena.email, "feedback"),
+        (&from_a_command, "dana@app.test", "feedback/board"),
+    ] {
+        let link = format!("https://acme.test/help/feedback-board/{page}?report={report_id}");
+        let (html, text) = texts_of(mail, to);
+        for part in [html, text] {
+            assert!(part.contains(&link), "{part}");
+            assert!(!part.contains("evil.example"), "{part}");
+        }
+    }
     Ok(())
 }
 
