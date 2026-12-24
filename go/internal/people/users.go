@@ -1,0 +1,90 @@
+package people
+
+import (
+	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+	"reflect"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/model"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+)
+
+type Users[U auth.Authenticatable] struct {
+	kind     models.RefText // the value of every *_type column
+	describe func(user U) Person
+	key      reflect.Type
+}
+
+func NewUsers[U auth.Authenticatable](kind string, describe func(user U) Person) (*Users[U], error) {
+	user := reflect.TypeFor[U]()
+	if user.Kind() != reflect.Struct {
+		return nil, fmt.Errorf("people: the user model must be a struct, not %s", user)
+	}
+	id, ok := user.FieldByName("ID")
+	if !ok {
+		return nil, fmt.Errorf("people: %s has no ID field, so its users can't be found by key", user)
+	}
+
+	return &Users[U]{kind: models.RefText(kind), describe: describe, key: id.Type}, nil
+}
+
+func (u *Users[U]) Current(ctx context.Context) *Person {
+	if auth.ID(ctx) == "" {
+		return nil
+	}
+	person := u.person(*auth.User[U](ctx))
+
+	return &person
+}
+
+func (u *Users[U]) Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error) {
+	keys := make([]any, 0, len(refs))
+	for _, ref := range refs {
+		if ref.Type != u.kind {
+			continue
+		}
+		if key, ok := parseKey(u.key, string(ref.ID)); ok {
+			keys = append(keys, key)
+		}
+	}
+	found := make(map[models.UserRef]Person, len(keys))
+	if len(keys) == 0 {
+		return found, nil
+	}
+
+	users, err := model.Query[U]().FindMany(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("people: finding %d users: %w", len(keys), err)
+	}
+	for _, user := range users {
+		person := u.person(user)
+		found[person.Ref] = person
+	}
+
+	return found, nil
+}
+
+func (u *Users[U]) person(user U) Person {
+	person := u.describe(user)
+	person.Ref = models.UserRef{Type: u.kind, ID: models.RefText(user.AuthIdentifier())}
+
+	return person
+}
+
+// parseKey goes through JSON, as numbers, texts and UUIDs can all be read from a JSON string.
+func parseKey(typ reflect.Type, text string) (any, bool) {
+	quoted, err := jsontext.AppendQuote(nil, text)
+	if err != nil {
+		return nil, false
+	}
+	key := reflect.New(typ)
+	if err := json.Unmarshal(quoted, key.Interface(), json.StringifyNumbers(true)); err != nil {
+		return nil, false
+	}
+
+	return key.Elem().Interface(), true
+}

@@ -1,0 +1,35 @@
+// Package people knows who is signed in and who wrote what.
+package people
+
+import (
+	"context"
+	"strings"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+)
+
+type Person struct {
+	Ref       models.UserRef
+	Name      string
+	Email     string
+	Developer bool
+	MayReport bool
+}
+
+// Label is the name on a screen.
+func (p Person) Label() string {
+	for _, label := range []string{p.Name, p.Email} {
+		if label = strings.TrimSpace(label); label != "" {
+			return label
+		}
+	}
+
+	return "#" + string(p.Ref.ID)
+}
+
+type Directory interface {
+	// Current is nil for a guest.
+	Current(ctx context.Context) *Person
+	// Find takes one query for all. Those who are gone are missing from the result.
+	Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error)
+}
