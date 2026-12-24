@@ -28,7 +28,7 @@ func (p Person) Label() string {
 }
 
 type Directory interface {
-	// Current is nil for a guest.
+	// Current is nil for a guest, and for someone of another user type of the app.
 	Current(ctx context.Context) *Person
 	// Find takes one query for all. Those who are gone are missing from the result.
 	Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error)

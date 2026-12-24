@@ -21,6 +21,9 @@ func (s SignedIn) Handle(r *web.Request, next web.Next) *web.Response {
 		return web.Fail(err)
 	}
 	person := s.People.Current(r)
+	if person == nil {
+		return web.Fail(auth.ErrUnauthenticated)
+	}
 	allowed, err := pin.Allows(r, string(person.Ref.ID))
 	if err != nil {
 		return web.Fail(err)
