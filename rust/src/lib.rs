@@ -6,6 +6,7 @@ mod models;
 mod person;
 mod provider;
 mod settings;
+mod signed_query;
 mod texts;
 
 #[cfg(test)]
