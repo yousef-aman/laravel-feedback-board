@@ -22,7 +22,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
-var ErrFull = errors.New("files: the report has no room for another file")
+var ErrFull = errors.New("files: there is no room for another file")
 
 type Storage struct {
 	Policy        Policy
@@ -31,35 +31,68 @@ type Storage struct {
 	StripMetadata bool
 }
 
-// Add takes an upload that has passed the rules of the policy.
-func (s Storage) Add(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
-	file, err := s.write(ctx, upload, report.ID)
-	if err != nil {
-		return nil, fmt.Errorf("files: writing a file of report %d: %w", report.ID, err)
-	}
+// AddToReport takes an upload that has passed the rules of the policy.
+func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
+	return s.add(ctx, upload, report.ID, nil)
+}
 
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+// AddToComment takes an upload that has passed the rules of the policy for images.
+func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment models.Comment) (*models.Attachment, error) {
+	return s.add(ctx, upload, comment.ReportID, &comment.ID)
+}
+
+func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64) (*models.Attachment, error) {
+	file, err := s.Save(ctx, upload, reportID, func(ctx context.Context) (*int64, error) {
 		// One upload at a time: two at once would both count the files before the other's.
-		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, report.ID); err != nil {
-			return err
+		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID); err != nil {
+			return nil, err
 		}
 		count, err := model.Query[models.Attachment]().
-			WhereEq("feedback_item_id", report.ID).WhereNull("feedback_comment_id").Count(ctx)
+			WhereEq("feedback_item_id", reportID).WhereEq("feedback_comment_id", commentID).Count(ctx)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if count >= s.Policy.MaxFiles {
-			return ErrFull
+			return nil, ErrFull
 		}
+
+		return commentID, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("files: saving a file of report %d: %w", reportID, err)
+	}
+
+	return file, nil
+}
+
+// Save stores a file together with what save writes, or neither of them. Without an upload only save runs.
+// save returns the key of the comment that has the file, or nil when it is the report's own.
+func (s Storage) Save(ctx context.Context, upload *web.Upload, reportID int64, save func(ctx context.Context) (*int64, error)) (*models.Attachment, error) {
+	var file *models.Attachment
+	if upload != nil {
+		var err error
+		if file, err = s.write(ctx, upload, reportID); err != nil {
+			return nil, fmt.Errorf("files: writing a file of report %d: %w", reportID, err)
+		}
+	}
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		commentID, err := save(ctx)
+		if err != nil || file == nil {
+			return err
+		}
+		file.CommentID = commentID
 
 		return model.Create(ctx, file)
 	})
 	if err != nil {
-		if left := s.discard(ctx, file); left != nil {
-			laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
+		if file != nil {
+			if left := s.discard(ctx, file); left != nil {
+				laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
+			}
 		}
 
-		return nil, fmt.Errorf("files: saving a file of report %d: %w", report.ID, err)
+		return nil, err
 	}
 
 	return file, nil

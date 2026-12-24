@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/schema"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
 type User struct {
@@ -28,6 +29,11 @@ func (User) AuthRememberToken() string { return "" }
 
 func (u User) FeedbackPerson() feedbackboard.Person {
 	return feedbackboard.Person{Name: u.Name, Email: u.Email, Developer: u.IsDeveloper, CannotReport: u.CannotReport}
+}
+
+// Ref is how the board's tables know the user.
+func (u User) Ref() models.UserRef {
+	return models.UserRef{Type: "user", ID: models.RefText(u.AuthIdentifier())}
 }
 
 var createUsersTable = db.Migration{

@@ -19,6 +19,10 @@ func Report(ctx context.Context, id int64) (string, error) {
 	return urls.Route(ctx, Name+".page", "report", id)
 }
 
+func File(ctx context.Context, id int64) (string, error) {
+	return urls.Route(ctx, Name+".attachments.show", "attachment", id)
+}
+
 // API takes the end of a route's name, such as reports.store.
 func API(ctx context.Context, route string, params ...any) (string, error) {
 	return urls.Route(ctx, Name+".api.v1."+route, params...)

@@ -59,8 +59,9 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 	return report, nil
 }
 
-func FilesUntil(report models.Report) time.Time {
-	return report.CreatedAt.Add(filesWindow)
+// FilesUntil is the last moment to add a file to a report or a comment of that age.
+func FilesUntil(createdAt time.Time) time.Time {
+	return createdAt.Add(filesWindow)
 }
 
 func optional(text string) *string {

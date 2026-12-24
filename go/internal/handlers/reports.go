@@ -99,7 +99,7 @@ func (h Reports) created(r *web.Request, report models.Report) (createdReport, e
 		Attachments: fileUpload{
 			URL:       upload,
 			MaxFiles:  h.MaxFiles,
-			OpenUntil: api.Time(reports.FilesUntil(report)),
+			OpenUntil: api.Time(reports.FilesUntil(report.CreatedAt)),
 		},
 	}, nil
 }

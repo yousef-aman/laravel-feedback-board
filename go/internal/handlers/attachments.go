@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/documents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
@@ -43,25 +44,66 @@ func (h Attachments) Store(r *web.Request) *web.Response {
 	if err := auth.Allow(report.Reporter == people.From(r).Ref); err != nil {
 		return web.Fail(err)
 	}
-	if date.Now(r).After(reports.FilesUntil(report)) {
+	if date.Now(r).After(reports.FilesUntil(report.CreatedAt)) {
 		return web.Fail(&api.Refusal{Code: "expired", Message: "The window for adding files to this report has closed."})
 	}
 
-	var form struct {
-		File *web.Upload `json:"file"`
-	}
-	if err := r.ValidateInto(&form, rule.Field(&form.File, h.Files.Policy.Rules()...)); err != nil {
+	upload, err := uploadOf(r, h.Files.Policy)
+	if err != nil {
 		return web.Fail(err)
 	}
-	file, err := h.Files.Add(r, form.File, report)
-	if errors.Is(err, files.ErrFull) {
-		return web.Invalid("file", h.fullMessage(r))
+	file, err := h.Files.AddToReport(r, upload, report)
+	if err != nil {
+		return h.refuse(r, err)
 	}
+
+	return api.Answer(storedFile{ID: file.ID, Name: file.OriginalName, Size: file.Size}).WithStatus(http.StatusCreated)
+}
+
+// StoreForComment takes the images after a comment's first.
+func (h Attachments) StoreForComment(r *web.Request) *web.Response {
+	comment, err := model.Query[models.Comment]().With("report").FromRoute(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Allow(reports.MayAddImages(people.From(r), comment)); err != nil {
+		return web.Fail(err)
+	}
+	if date.Now(r).After(reports.FilesUntil(comment.CreatedAt)) {
+		return web.Fail(&api.Refusal{Code: "expired", Message: h.Texts.In(lang.Locale(r)).Get("composer.images_failed")})
+	}
+
+	upload, err := uploadOf(r, h.Files.Policy.Images())
+	if err != nil {
+		return web.Fail(err)
+	}
+	file, err := h.Files.AddToComment(r, upload, comment)
+	if err != nil {
+		return h.refuse(r, err)
+	}
+	document, err := documents.NewFile(r, *file)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return api.Answer(storedFile{ID: file.ID, Name: file.OriginalName, Size: file.Size}).WithStatus(http.StatusCreated)
+	return api.Answer(document).WithStatus(http.StatusCreated)
+}
+
+func uploadOf(r *web.Request, policy files.Policy) (*web.Upload, error) {
+	var form struct {
+		File *web.Upload `json:"file"`
+	}
+	err := r.ValidateInto(&form, rule.Field(&form.File, policy.Rules()...))
+
+	return form.File, err
+}
+
+func (h Attachments) refuse(r *web.Request, err error) *web.Response {
+	if errors.Is(err, files.ErrFull) {
+		return web.Invalid("file", h.fullMessage(r))
+	}
+
+	return web.Fail(err)
 }
 
 func (h Attachments) fullMessage(r *web.Request) string {

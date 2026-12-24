@@ -83,7 +83,7 @@ func CreateReport(t testing.TB, client *laraveltest.Client, reporter *User, repo
 	t.Helper()
 
 	report.Project = "default"
-	report.Reporter = models.UserRef{Type: "user", ID: models.RefText(reporter.AuthIdentifier())}
+	report.Reporter = reporter.Ref()
 	report.Title = cmp.Or(report.Title, "Save fails")
 	report.Type = cmp.Or(report.Type, models.TypeBug)
 	report.Status = cmp.Or(report.Status, models.StatusNew)
@@ -92,6 +92,26 @@ func CreateReport(t testing.TB, client *laraveltest.Client, reporter *User, repo
 	}
 
 	return report
+}
+
+// CreateComment adds what the given comment leaves out. A comment may have no author.
+func CreateComment(t testing.TB, client *laraveltest.Client, author *User, comment models.Comment) models.Comment {
+	t.Helper()
+
+	role := models.RoleReporter
+	if author != nil {
+		comment.Author = author.Ref()
+		if author.IsDeveloper {
+			role = models.RoleDeveloper
+		}
+	}
+	comment.AuthorRole = cmp.Or(comment.AuthorRole, role)
+	comment.Body = cmp.Or(comment.Body, "One more thing")
+	if err := model.Create(client.Context(), &comment); err != nil {
+		t.Fatal(err)
+	}
+
+	return comment
 }
 
 // CreateUser calls a user without a name Lena.

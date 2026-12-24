@@ -45,10 +45,12 @@ func (b routes) register(route *routing.Router) {
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
-	api.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
-		Middleware(perMinute("files", filesPerMinute)).
-		Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).
-		Timeout(uploadTimeout)
+
+	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
+	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
+		Middleware(perMinute("files", filesPerMinute))
+	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
+		Middleware(perMinute("files", filesPerMinute))
 }
 
 // perMinute gives a user one count for all the routes of a bucket.
