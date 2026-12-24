@@ -249,6 +249,7 @@ async fn a_file_of_another_type_is_refused(app: Application) -> laravel::Result<
         (b"plain words", "no-extension"),
         (b"\0\x01\x02\x03", "app.log"),
         (b"", "photo.png"),
+        (b"", "notes.txt"),
     ] {
         reporter
             .add(contents, name)

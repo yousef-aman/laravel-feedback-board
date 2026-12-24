@@ -31,14 +31,18 @@ pub fn is_image(mime: Option<&str>, name: &str) -> bool {
     })
 }
 
-/// The content type of a file, or `None` for a file of a type that isn't allowed. The content
-/// decides: the name of a file can lie.
+/// The content type of a file, or `None` for an empty file and for one of a type that isn't allowed.
+/// The content decides: the name of a file can lie.
 pub async fn allowed_type(file: &UploadedFile, allowed: &[String]) -> io::Result<Option<String>> {
     let allows = |extension: &str| {
         allowed
             .iter()
             .any(|allowed| usual(allowed) == usual(extension))
     };
+
+    if file.size() == 0 {
+        return Ok(None);
+    }
 
     // An SVG picture is XML too, so for XML the name is needed.
     if let Some((extension, mime)) = file.extension().zip(file.content_type())
