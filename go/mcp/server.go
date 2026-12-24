@@ -29,7 +29,7 @@ const version = "1.1.0"
 // Server is for the settings of the board, which lets only agents with a key in.
 func Server(settings agents.Settings) http.Handler {
 	notes := []tool{listReports(settings), getReport(settings), getReportImages(settings), addNote(), linkPullRequest()}
-	drafts := []tool{finishReport(settings), releaseReply(settings), setPriority()}
+	drafts := []tool{finishReport(settings), releaseReply(settings), setPriority(), attachFixImage(settings)}
 
 	forNotes := newServer(settings, notes)
 	forDrafts := newServer(settings, slices.Concat(notes, drafts))

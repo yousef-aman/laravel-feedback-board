@@ -131,9 +131,11 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				server: cfg.MCP.Server(agents.Settings{
 					Replies:       replies,
 					MaxReplyChars: cfg.MCP.MaxReplyChars,
+					AcceptsImages: len(storage.Policy.Images().Extensions) > 0,
 					MaxImages:     cfg.MCP.MaxImages,
 					MaxImageKB:    cfg.MCP.MaxImageKB,
 				}),
+				afterImages: handlers.AfterImages{Replies: replies, Files: storage, Texts: catalog},
 			}.register(route)
 		})
 	}

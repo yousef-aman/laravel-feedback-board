@@ -11,6 +11,8 @@ import (
 type Settings struct {
 	Replies       reports.PreparedReplies
 	MaxReplyChars int
+	// AcceptsImages is for an app whose settings allow a type of image.
+	AcceptsImages bool
 	MaxImages     int
 	MaxImageKB    int
 }

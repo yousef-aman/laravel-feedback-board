@@ -36,6 +36,13 @@ func Agents(ctx context.Context) (string, error) {
 	return secured(ctx, Name+".mcp")
 }
 
+// AfterImage is where an agent uploads the image for a prepared reply.
+func AfterImage(ctx context.Context, replyID int64, token string) (string, error) {
+	link, err := secured(ctx, Name+".mcp.fix-image", "reply", replyID)
+
+	return link + "?" + url.Values{"token": {token}}.Encode(), err
+}
+
 // secured is for an address that is used with a secret. A proxy may end TLS without telling the app, whose own
 // address says it all the same.
 func secured(ctx context.Context, route string, params ...any) (string, error) {

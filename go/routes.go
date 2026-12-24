@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	filesPerMinute = 60
+	filesPerMinute       = 60
+	afterImagesPerMinute = 10
 	// uploadTimeout leaves time for a photo on a slow phone.
 	uploadTimeout = 5 * time.Minute
 )
@@ -70,6 +71,7 @@ type agentRoutes struct {
 
 	authenticate agents.Authenticate
 	server       http.Handler
+	afterImages  handlers.AfterImages
 }
 
 // register is for routes without a session.
@@ -78,6 +80,11 @@ func (a agentRoutes) register(route *routing.Router) {
 
 	board.Middleware(a.authenticate, perKey("mcp", a.requestsPerMinute)).JSON().
 		Handle("/mcp", a.server).Name("mcp")
+	if a.afterImages.Replies.Enabled {
+		board.Post("/mcp/fix-image/{reply}", a.afterImages.Store).Name("mcp.fix-image").Where("reply", routing.Number).
+			Middleware(perMinute("after-images", afterImagesPerMinute)).
+			Limits(web.Limits{Uploads: a.afterImages.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
+	}
 }
 
 // perKey gives an agent's key one count for all the routes of a bucket.
