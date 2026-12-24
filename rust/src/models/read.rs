@@ -146,4 +146,20 @@ mod tests {
         );
         Ok(())
     }
+
+    #[laravel::test(app = create)]
+    async fn the_reads_of_a_deleted_report_go_with_it() -> laravel::Result<()> {
+        let omar = developer().await?;
+        let report = FeedbackItem::factory().create().await?;
+        FeedbackRead::start(&omar).await?;
+        FeedbackRead::mark(report.id, &omar).await?;
+
+        report.delete().await?;
+
+        // The first visit stays.
+        let reads = FeedbackRead::all().await?;
+        assert_eq!(reads.len(), 1);
+        assert_eq!(reads[0].feedback_item_id, None);
+        Ok(())
+    }
 }
