@@ -21,6 +21,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/commands"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
@@ -88,6 +89,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
+	app.Commands(&commands.AgentKey{People: users, UserType: cfg.UserType, Levels: cfg.MCP.levels()})
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		router = route
 		routes{
