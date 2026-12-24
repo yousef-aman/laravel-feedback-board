@@ -395,9 +395,13 @@ fn meta(context: &Value) -> Value {
         "user_agent": context["browser"],
         "locale": context["locale"],
     });
-    if technical != json!({}) {
-        meta["context"] = technical;
-        meta["context"]["v"] = json!(1);
+    if let Value::Object(technical) = technical
+        && !technical.is_empty()
+    {
+        meta["context"] = json!({ "v": 1 });
+        for (name, value) in technical {
+            meta["context"][name] = value;
+        }
     }
 
     compact(meta)

@@ -20,6 +20,8 @@ mod http;
 mod json;
 mod launcher;
 mod locale;
+#[cfg(feature = "mcp")]
+mod mcp;
 #[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
 pub mod pages;

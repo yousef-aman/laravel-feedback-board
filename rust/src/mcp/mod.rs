@@ -1,0 +1,32 @@
+mod access;
+mod endpoint;
+mod images;
+mod message;
+mod origin;
+mod presenter;
+mod prompt;
+mod protocol;
+mod server;
+mod skill;
+mod tools;
+
+use laravel::http::Method;
+use laravel::routing::Router;
+
+use crate::connection::PATH;
+use crate::settings::Settings;
+
+// An agent has a key instead of a session, so these routes are in no group of the application.
+pub fn routes(route: &mut Router, settings: &Settings) {
+    route
+        .prefix(&settings.route_prefix)
+        .middleware(access::never_shared)
+        .group(|route| {
+            route
+                .middleware((access::authenticate, access::limit, origin::check))
+                .group(|route| {
+                    route.post(PATH, endpoint::receive);
+                    route.on(&[Method::GET, Method::DELETE], PATH, endpoint::refuse);
+                });
+        });
+}

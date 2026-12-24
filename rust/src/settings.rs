@@ -119,6 +119,18 @@ pub struct McpSettings {
     #[env("FEEDBACK_BOARD_MCP_OUTCOMES", default = McpOutcomes::Off)]
     pub outcomes: McpOutcomes,
 
+    /// The requests that an agent may send a minute with one key.
+    #[section(default = 60)]
+    pub requests_per_minute: u32,
+
+    /// The most screenshots in one answer. At least 1.
+    #[section(default = 4)]
+    pub max_images: usize,
+
+    /// The most kilobytes of a screenshot in an answer. A larger one is only named.
+    #[section(default = 3072)]
+    pub max_image_kb: u64,
+
     /// The most characters in an answer that an agent prepares.
     #[section(default = 2000)]
     pub reply_max_chars: usize,

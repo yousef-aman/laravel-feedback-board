@@ -16,6 +16,8 @@ use laravel::testing::MakesHttpRequests;
 use laravel::view::Html;
 use serde_json::{Value, json};
 
+#[cfg(feature = "mcp")]
+pub use contract::differences;
 pub use contract::{assert_recorded, recording};
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};

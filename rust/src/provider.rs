@@ -8,7 +8,11 @@ use laravel::foundation::ServiceProvider;
 use crate::context::Context;
 use crate::directory::{Directory, Users};
 use crate::http::Refusal;
+#[cfg(feature = "mcp")]
+use crate::mcp;
 use crate::person::FeedbackUser;
+#[cfg(feature = "mcp")]
+use crate::settings::McpSettings;
 use crate::settings::Settings;
 use crate::texts::Texts;
 use crate::{NAMESPACE, http, launcher, migrations};
@@ -86,6 +90,12 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
         app.instance(context);
         app.instance(Texts::new(self.texts, fallback));
         app.migrations().add(migrations());
+        #[cfg(feature = "mcp")]
+        if app.config().section::<McpSettings>().enabled {
+            let settings = settings.clone();
+            app.routing()
+                .routes(move |route| mcp::routes(route, &settings));
+        }
         app.routing()
             .assets(NAMESPACE, laravel::embed!("dist"))
             .web(move |route| http::routes(route, &settings));

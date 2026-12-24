@@ -82,7 +82,7 @@ pub async fn revoke(owner: &CurrentUser, id: i64) -> laravel::Result<()> {
     .await
 }
 
-fn hash(plain: &str) -> String {
+pub fn hash(plain: &str) -> String {
     hex::encode(Sha256::digest(plain))
 }
 

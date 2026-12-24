@@ -68,7 +68,7 @@ fn each_text(document: &Value, change: &dyn Fn(&str) -> String) -> Value {
     }
 }
 
-fn differences(place: &str, answer: &Value, recorded: &Value, found: &mut Vec<String>) {
+pub fn differences(place: &str, answer: &Value, recorded: &Value, found: &mut Vec<String>) {
     match (answer, recorded) {
         (Value::Object(answer), Value::Object(recorded)) => {
             for name in answer
