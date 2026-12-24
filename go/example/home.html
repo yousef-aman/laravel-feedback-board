@@ -12,11 +12,11 @@
 <body>
     <h1>{{ config.App.Name }}</h1>
 {{- if auth }}
-    <p>{{ user.Name }}</p>
+    <p>You are {{ user.Name }}. The button in the corner sends a report about this page.</p>
     <ul>
         <li><a href="{{ route "feedback-board.page" }}">My reports</a></li>
 {{- if user.IsAdmin }}
-        <li><a href="{{ route "feedback-board.board.page" }}">Board of the developers</a></li>
+        <li><a href="{{ route "feedback-board.board.page" }}">Feedback board</a></li>
 {{- end }}
     </ul>
     <form method="post" action="{{ route "sign-out" }}">{{ csrfField }}<button>Sign out</button></form>

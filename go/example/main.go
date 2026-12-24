@@ -2,8 +2,13 @@
 //
 //	go run ./example
 //
-// Its database and files are in a temporary folder, and the mails that it sends
-// are in its output. SERVER_PORT changes the port, which is 8000.
+// Then open http://127.0.0.1:8000. SERVER_PORT changes the port. The data stays
+// in the folder feedback-board-example, inside the one for temporary files, and
+// the mails that it sends are in its output.
+//
+// An app of yours needs four things of it: FeedbackPerson in user.go, the
+// package in options, {{ feedbackBoard }} in home.html, and a route with the
+// name login.
 package main
 
 import (

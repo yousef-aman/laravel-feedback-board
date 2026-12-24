@@ -1,0 +1,94 @@
+name: go
+on:
+  push:
+    paths:
+      - '.github/workflows/go.yml'
+      - 'go/**'
+      - 'resources/**'
+      - 'tests/contract/**'
+      - 'ui/**'
+  pull_request:
+    paths:
+      - '.github/workflows/go.yml'
+      - 'go/**'
+      - 'resources/**'
+      - 'tests/contract/**'
+      - 'ui/**'
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: go
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version that go.mod allows, and the newest.
+        go: ['1.27', 'stable']
+    name: Go ${{ matrix.go }} · SQLite
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: go/go.sum
+      - run: go test -race ./...
+  databases:
+    runs-on: ubuntu-latest
+    name: Go stable · MySQL 8.4 · PostgreSQL 17
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: board
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: board
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U test -d board" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: go/go.sum
+      - run: go test ./...
+        env:
+          DATABASE_URL: mysql://root:test@127.0.0.1:3306/board
+      - run: go test ./...
+        env:
+          DATABASE_URL: postgres://test:test@127.0.0.1:5432/board
+  package:
+    runs-on: ubuntu-latest
+    name: Format, vet and module
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: go/go.sum
+      - run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+      - run: go mod tidy -diff
+      # The example as an app of its own, with the module that `go get` makes of this commit.
+      - run: |
+          git clone --quiet --bare .. "$RUNNER_TEMP/module.git"
+          git -C "$RUNNER_TEMP/module.git" tag go/v0.0.0-ci
+          git config --global "url.$RUNNER_TEMP/module.git.insteadOf" https://github.com/yousef-aman/laravel-feedback-board
+          cp -r example "$RUNNER_TEMP/app"
+          cd "$RUNNER_TEMP/app"
+          go mod init app
+          go get github.com/yousef-aman/laravel-feedback-board/go@v0.0.0-ci
+          go mod tidy
+          go vet .
+          go test .
+        env:
+          GOPRIVATE: github.com/yousef-aman/laravel-feedback-board

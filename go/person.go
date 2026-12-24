@@ -17,11 +17,13 @@ import (
 // method PreferredLocale() string, as the app's other mail does.
 type User interface {
 	auth.Authenticatable
+	// FeedbackPerson is called for each request, so new rights count at once.
 	FeedbackPerson() Person
 }
 
 // Person is a user as the board shows them.
 type Person struct {
+	// Name is what developers see. Reporters see no names.
 	Name string
 	// Email is optional. It gets the person's mail, and stands in for an empty
 	// Name.

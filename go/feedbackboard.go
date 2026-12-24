@@ -1,20 +1,21 @@
-// Package feedbackboard adds a feedback board to a Laravel app: a report button
-// for its pages, a page where people follow their reports, and a board where
-// developers answer them.
+// Package feedbackboard is a feedback board for Laravel for Go: users send
+// reports with screenshots, and developers answer them on a board.
 //
-// Say who a user is with a [User] method on the app's user model, install the
-// package, and print the button in the app's layout:
+// An app gives its user model the method of [User], installs the package, and
+// prints the button in its layout with {{ feedbackBoard }}:
 //
 //	Packages: []laravel.Package{feedbackboard.New[models.User]()},
 //
-//	{{ feedbackBoard }}
+// The [guide] shows each step.
 //
-// Link to the two pages by the names of their routes, feedback-board.page and
-// feedback-board.board.page:
+//   - "My reports" and the board are pages of the package. Links use the names
+//     of their routes, feedback-board.page and feedback-board.board.page.
+//   - [Config] is what an app can change, and [WithTheme] what one request can.
+//   - [ReportsScreen] and [BoardScreen] show the same two in a page of the app,
+//     and [Button] is for Inertia.
+//   - The package events tells the app what happens on the board.
 //
-//	<a href="{{ route "feedback-board.page" }}">My reports</a>
-//
-// To show them inside a page of the app, see [Screen].
+// [guide]: https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md
 package feedbackboard
 
 import (
