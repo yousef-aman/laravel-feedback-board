@@ -2249,8 +2249,10 @@
     min-block-size: 0;
 }
 
+/* Positioned so the .fb-sr-only spans inside are clipped here: outside, they let the panel scroll until its close button is gone. */
 .fb-dialog__main,
 .fb-dialog__side {
+    position: relative;
     display: grid;
     align-content: start;
     min-inline-size: 0;

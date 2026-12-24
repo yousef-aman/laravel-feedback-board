@@ -233,6 +233,12 @@ it('positions the kanban scroller so the screen-reader-only spans inside cards a
     expect($rule['body'])->toMatch('/(?:^|;|\s)position:\s*relative;/');
 });
 
+it('positions the scrollers of the report dialog, so those spans cannot make its panel scroll', function (string $selector) {
+    $rules = collect(fbCssRules(fbStylesheet()))->filter(fn ($r) => $r['at'] === null && in_array($selector, fbSplitSelectors($r['selector']), true));
+
+    expect($rules->pluck('body')->implode(';'))->toMatch('/(?:^|;|\s)position:\s*relative;/');
+})->with(['.fb-dialog__main', '.fb-dialog__side']);
+
 it('sizes the reply input to two rows', function () {
     $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-reply__input');
 
