@@ -27,6 +27,7 @@ type routes struct {
 	people      people.Directory
 	pages       handlers.Pages
 	reports     handlers.Reports
+	myReports   handlers.MyReports
 	attachments handlers.Attachments
 }
 
@@ -45,6 +46,7 @@ func (b routes) register(route *routing.Router) {
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
+	api.Get("/reports", b.myReports.Index).Name("reports.index")
 
 	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").

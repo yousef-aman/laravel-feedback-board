@@ -40,6 +40,12 @@ func TestTheScreensOfThePages(t *testing.T) {
 	scenario.AssertRecorded("board-screen", testapp.Document(t, kanban))
 }
 
+func TestTheListOfAReporter(t *testing.T) {
+	scenario := contract.Start(t)
+
+	scenario.AssertRecorded("reports", scenario.As("lena").GetJSON(api+"/reports").AssertOK().Body)
+}
+
 func TestSendingAReport(t *testing.T) {
 	scenario := contract.Start(t)
 	lena := scenario.As("lena")
