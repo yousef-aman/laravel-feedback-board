@@ -25,9 +25,10 @@ const MAX_REPORTER: usize = 255;
 pub struct NewReport {
     #[validate(required)]
     r#type: ReportType,
-    #[validate(required, max_length(255))]
+    // PostgreSQL refuses a text that has a NUL in it.
+    #[validate(required, not_regex(r"\x00"), max_length(255))]
     title: String,
-    #[validate(max_length(16_000))]
+    #[validate(not_regex(r"\x00"), max_length(16_000))]
     description: Option<String>,
     /// What the browser knows of its page. It comes with the report, and never costs the report.
     page: Option<Value>,

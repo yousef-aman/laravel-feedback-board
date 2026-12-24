@@ -159,10 +159,15 @@ async fn a_report_needs_its_fields(app: Application) -> laravel::Result<()> {
         (json!({ "type": "bug" }), "title"),
         (json!({ "type": "bug", "title": " " }), "title"),
         (json!({ "type": "bug", "title": "ص".repeat(256) }), "title"),
+        (json!({ "type": "bug", "title": "a\0b" }), "title"),
         (json!({ "title": "No type" }), "type"),
         (json!({ "type": "nope", "title": "Another type" }), "type"),
         (
             json!({ "type": "bug", "title": "Long", "description": "a".repeat(16_001) }),
+            "description",
+        ),
+        (
+            json!({ "type": "bug", "title": "Broken", "description": "a\0b" }),
             "description",
         ),
     ] {
