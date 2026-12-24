@@ -143,6 +143,10 @@ func read(t *testing.T, email *mail.Email) letter {
 	if content == nil || help == nil || content[1] != help[1] || (content[1] == "rtl") != (content[2] == "right") {
 		t.Fatalf("the mail has no direction:\n%s", email.HTML)
 	}
+	around := strings.Contains(email.HTML, "<style>.header, .footer { direction: rtl; text-align: right; }</style>")
+	if around != (content[1] == "rtl") {
+		t.Errorf("the first and the last line of a mail that is %s are right to left: %v", content[1], around)
+	}
 	text := func(markup string) string {
 		return strings.Join(strings.Fields(html.UnescapeString(tag.ReplaceAllString(markup, " "))), " ")
 	}

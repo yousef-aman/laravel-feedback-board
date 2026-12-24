@@ -3,7 +3,7 @@
      mail. Some lines hold what a user wrote. */}}
 {{ template "mail::layout" . }}
 
-{{ define "head" }}{{ if eq .Dir "rtl" }}<style>.header, .footer { text-align: right; }</style>{{ end }}{{ end }}
+{{ define "head" }}{{ if eq .Dir "rtl" }}<style>.header, .footer { direction: rtl; text-align: right; }</style>{{ end }}{{ end }}
 
 {{ define "content" }}
 <div dir="{{ .Dir }}" style="text-align: {{ .Align }};">
