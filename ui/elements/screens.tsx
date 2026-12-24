@@ -7,7 +7,13 @@ import { MyReports } from '../react/reports/MyReports'
 import { SurfaceContext } from '../react/Surface'
 import { ConfiguredElement, define } from './element'
 
-function screenElement<Config extends ReportsScreenConfig | BoardScreenConfig>(Screen: ComponentType<{ config: Config; standalone?: boolean }>): CustomElementConstructor {
+interface ScreenProps<Config> {
+    config: Config
+    standalone?: boolean
+    heading?: boolean
+}
+
+function screenElement<Config extends ReportsScreenConfig | BoardScreenConfig>(Screen: ComponentType<ScreenProps<Config>>): CustomElementConstructor {
     return class extends ConfiguredElement<Config> {
         #root: Root | null = null
 
@@ -33,7 +39,7 @@ function screenElement<Config extends ReportsScreenConfig | BoardScreenConfig>(S
             // Another user gets a screen of their own.
             this.#root.render(
                 <SurfaceContext.Provider key={config.api.query} value={{ overlay: dialogs.scope }}>
-                    <Screen config={config} standalone={this.hasAttribute('standalone')} />
+                    <Screen config={config} standalone={this.hasAttribute('standalone')} heading={!this.hasAttribute('no-heading')} />
                 </SurfaceContext.Provider>,
             )
         }

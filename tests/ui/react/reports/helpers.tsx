@@ -126,14 +126,15 @@ export async function settle(): Promise<void> {
 interface Drawing {
     config?: Partial<ReportsScreenConfig>
     standalone?: boolean
+    heading?: boolean
     strict?: boolean
 }
 
 /** Draws the screen as an element does, and waits for what it loads at once. */
-export async function drawReports({ config, standalone, strict = false }: Drawing = {}): Promise<UserEvent> {
+export async function drawReports({ config, standalone, heading, strict = false }: Drawing = {}): Promise<UserEvent> {
     const reports = (
         <SurfaceContext.Provider value={{ overlay: document.body }}>
-            <MyReports config={reportsScreenConfig(config)} standalone={standalone} />
+            <MyReports config={reportsScreenConfig(config)} standalone={standalone} heading={heading} />
         </SurfaceContext.Provider>
     )
     const user = userEvent.setup()

@@ -17,7 +17,8 @@ What changes:
 | `<x-feedback-board::launcher />` | Shows the shared button and form. The line in your layout stays as it is. |
 | "My reports" (`/feedback-board/feedback`) | Shows the shared screen, at the same address. |
 | The board (`/feedback-board/feedback/board`) | Shows the shared board, at the same address. It [does not have everything](#what-the-shared-board-does-not-have). |
-| Inside a Filament panel | Nothing changes. A panel always shows the Livewire screens. |
+| Inside a panel of Filament 4 or 5 | Nothing changes. Such a panel always shows the Livewire screens. |
+| Inside one of [Filament's React panels](#filaments-react-panels) | The button works, and you can add both screens to the panel. |
 
 The rest stays as it is: who may report, who is a developer, the route names, languages, colours, notifications and destinations. Livewire is still a requirement of the package, but a page with the shared screens does not load it.
 
@@ -41,7 +42,7 @@ For reporters, both versions can do the same. The setting is for the button and 
 
 What starts by itself still works, as you configured it: a new report goes to Slack and your webhook, AI triage reads it, and replies are added to a GitHub issue that is already there. What a developer starts with one of these buttons is not possible from the shared board: opening a GitHub issue, running AI triage again, and sending a report to the runner.
 
-If your developers need these, keep `livewire`, or give them the board in a [Filament panel](../README.md#filament-integration), which has all of them whatever the setting is.
+If your developers need these, keep `livewire`, or give them the board in a panel of [Filament 4 or 5](../README.md#filament-integration), which has all of them whatever the setting is.
 
 ## Add the button
 
@@ -117,7 +118,7 @@ In a React app you can use the [React button](../README.md#inertia--react-apps) 
 
 ### Filament
 
-There is nothing to do. Inside a panel, the button and the pages stay the Livewire ones.
+In a panel of Filament 4 or 5 there is nothing to do: the button and the pages stay the Livewire ones. For the new panels, which are made with React, see [Filament's React panels](#filaments-react-panels).
 
 ## Put a screen in a page of your own
 
@@ -139,7 +140,7 @@ There is nothing to do. Inside a panel, the button and the pages stay the Livewi
 
 For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. Both methods return `null` for a user who may not open the screen, and for a guest.
 
-For a page that shows nothing else, add the attribute `standalone` to the element. The screen then has a bar with your app's name and the "Back to the app" link, as on the package's own page. "My reports" always has its own `<h1>`; the board has one only with `standalone`.
+For a page that shows nothing else, add the attribute `standalone` to the element. The screen then has a bar with your app's name and the "Back to the app" link, as on the package's own page. "My reports" has its own `<h1>`; for a page that has one already, add the attribute `no-heading`. The board has one only with `standalone`.
 
 ### With React
 
@@ -164,7 +165,7 @@ export default function Support({ reports }: { reports: MyReportsProps['config']
 }
 ```
 
-For the board, use `Board` and `FeedbackBoard::boardConfig()`. Both components take `standalone` too. With server-side rendering, they appear once the page is hydrated.
+For the board, use `Board` and `FeedbackBoard::boardConfig()`. Both components take `standalone` too, and `MyReports` takes `heading={false}`. With server-side rendering, they appear once the page is hydrated.
 
 Unlike the elements, the components are drawn in your page itself, so your page's CSS reaches them. Do not put them inside an element with a CSS `transform` or `filter`: the browser would keep their dialogs inside that element.
 
@@ -234,11 +235,128 @@ In Svelte:
 {/if}
 ```
 
-For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attribute `standalone` works here too.
+For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attributes `standalone` and `no-heading` work here too.
 
 ### Links to a report
 
 Both screens open the report that the address names, for example `/support?report=15`, so put only one of them on a page. The package's own links still lead to its own pages. To send people to your page from the e-mails, use `FeedbackBoard::linkReportsUsing()` (see [Notification channels](../README.md#4-notification-channels)).
+
+## Filament's React panels
+
+Filament for Laravel PHP, Rust and Go, also called Filament Neo, draws its panels with React and Inertia. There is no Livewire on their pages, so they need the shared screens.
+
+This Filament is not released yet, and a change in it can break what follows. The steps are tested with Filament for Laravel PHP at commit `1222f49748` of the `5.x` branch (December 18, 2026).
+
+### In Laravel PHP
+
+Install the package [as in any app](../README.md#installation), and turn the shared screens on. Leave out `FeedbackBoardPlugin`: it is for Filament 4 and 5.
+
+**The button.** Follow the steps for [Inertia](#inertia-with-vue-svelte-or-react): the launcher in your root view, and the prop `feedbackBoard`. In a panel the prop is always required. All pages of a panel, the sign-in page too, are one Inertia page component, so without the prop the button does not notice a sign-in.
+
+**"My reports" and the board.** Their React components are in the package. Name them where your app names Filament's own, in the Vite plugin and in the `postinstall` script, then run `npm install`:
+
+```ts
+// vite.config.ts
+filament({
+    path: '../filament/ui',
+    packages: [{ path: 'vendor/yousefaman/laravel-feedback-board/ui/filament' }],
+}),
+```
+
+```json
+{
+    "scripts": {
+        "postinstall": "filament-ui --path ../filament/ui --package-path vendor/yousefaman/laravel-feedback-board/ui/filament"
+    }
+}
+```
+
+On the server, one class gives both screens their configuration. A user who may not open a screen gets a `403`:
+
+```php
+// app/Filament/FeedbackScreen.php
+namespace App\Filament;
+
+use Closure;
+use Filament\Context;
+use Filament\Schemas\Components\Component;
+use YousefAman\FeedbackBoard\Support\Ui;
+
+class FeedbackScreen extends Component
+{
+    public function __construct(protected string $type, protected Closure $config) {}
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function getProps(Context $context): array
+    {
+        return [
+            'script' => Ui::scriptUrl('screens'),
+            'config' => ($this->config)() ?? abort(403),
+        ];
+    }
+}
+```
+
+A second class shows the board in the navigation of developers only:
+
+```php
+// app/Filament/FeedbackBoardPage.php
+namespace App\Filament;
+
+use Filament\Page;
+use Illuminate\Support\Facades\Gate;
+
+class FeedbackBoardPage extends Page
+{
+    public function shouldRegisterNavigation(): bool
+    {
+        return Gate::allows('feedback-board.manage');
+    }
+}
+```
+
+If a rule of yours says [who can report](../README.md#choosing-who-can-report), write such a class for "My reports" too, with `return FeedbackBoard::reportsConfig() !== null;`.
+
+Then add both pages to the panel, and build your assets:
+
+```php
+// app/Providers/FilamentServiceProvider.php: the imports at the top, the pages inside pages([])
+use App\Filament\FeedbackBoardPage;
+use App\Filament\FeedbackScreen;
+use Filament\Page;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
+Page::make('my-reports')->content([
+    new FeedbackScreen('feedback-board-reports', FeedbackBoard::reportsConfig(...)),
+]),
+FeedbackBoardPage::make('feedback-board')->content([
+    new FeedbackScreen('feedback-board-kanban', FeedbackBoard::boardConfig(...)),
+]),
+```
+
+The form and the e-mails still link to the [package's own pages](#links-to-a-report). In a panel with the id `admin`, the routes to use in `FeedbackBoard::linkReportsUsing()` are `filament.admin.pages.my-reports` and `filament.admin.pages.feedback-board`.
+
+### Colour and width
+
+Both rules are optional and belong in the theme of your panel. The first gives the button and the screens the panel's primary colour, and the second gives the board the whole width of the window:
+
+```css
+/* resources/css/filament/admin/theme.css */
+:root {
+    --fb-accent: var(--fi-button-bg);
+    --fb-accent-hover: var(--fi-button-hover-bg);
+}
+
+:root:has(feedback-board-kanban) {
+    --fi-content-width: none;
+}
+```
+
+If the primary colour is a light one, set `--fb-accent-contrast`, the colour of the text on it, to a dark one.
 
 ## Colours, dark mode and position
 
@@ -311,7 +429,7 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 
 There is nothing to do. The addresses of the scripts and the stylesheet change with the files, so browsers load the new ones.
 
-If you import the React button or the React components, build your assets again: they are a part of your own build.
+If you import the React button or the React components, or have a screen in one of [Filament's React panels](#filaments-react-panels), build your assets again: they are a part of your own build.
 
 ## If something does not work
 

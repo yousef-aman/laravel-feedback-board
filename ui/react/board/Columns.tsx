@@ -24,6 +24,8 @@ export function Columns({ cards, onOpen, onMove }: ColumnsProps) {
     const [over, setOver] = useState<{ status: Status; depth: number } | null>(null)
 
     function entered(event: DragEvent, status: Status): void {
+        // Safari asks this event too, and not only the next `dragover`, whether the card may be dropped here.
+        event.preventDefault()
         if (isCard(event)) setOver((now) => ({ status, depth: now?.status === status ? now.depth + 1 : 1 }))
     }
 

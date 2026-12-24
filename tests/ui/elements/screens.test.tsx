@@ -10,7 +10,7 @@ import { dialogHosts, links, loadStylesheets, printed, put, rootOf, settled, vis
 
 const life = vi.hoisted(() => ({ mounted: 0, unmounted: 0 }))
 
-function StandIn({ config, standalone = false }: { config: ReportsScreenConfig; standalone?: boolean }) {
+function StandIn({ config, standalone = false, heading = true }: { config: ReportsScreenConfig; standalone?: boolean; heading?: boolean }) {
     const surface = useContext(SurfaceContext)
     const [text, setText] = useState('')
     useEffect(() => {
@@ -20,7 +20,7 @@ function StandIn({ config, standalone = false }: { config: ReportsScreenConfig; 
     }, [])
 
     return (
-        <section className={standalone ? 'fb-standalone' : 'fb-screen'} data-standalone={standalone}>
+        <section className={standalone ? 'fb-standalone' : 'fb-screen'} data-standalone={standalone} data-heading={heading}>
             <h1>{config.app.name}</h1>
             <button type="button" onClick={() => setText('typed')}>
                 type
@@ -98,6 +98,17 @@ describe.each(['feedback-board-reports', 'feedback-board-kanban'])('%s', (name) 
         await settled()
 
         expect(section(element)?.dataset['standalone']).toBe('false')
+    })
+
+    it.each([
+        ['true', {}],
+        ['false', { 'no-heading': '' }],
+    ])('asks its screen for a heading: %s', async (heading, attributes) => {
+        const element = put(name, printed(named('Acme')), attributes)
+        loadStylesheets()
+        await settled()
+
+        expect(section(element)?.dataset['heading']).toBe(heading)
     })
 
     it('gives its dialogs the font of a standalone screen, whatever the page has', async () => {

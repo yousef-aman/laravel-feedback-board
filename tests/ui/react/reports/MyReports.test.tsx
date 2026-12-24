@@ -155,6 +155,14 @@ describe('the frame', () => {
         expect(screen.getByRole('link', { name: 'Back to the app' }).getAttribute('href')).toBe('https://app.test')
     })
 
+    it('leaves out its heading on a page that has one, and keeps the button for a new report', async () => {
+        await drawReports({ heading: false })
+
+        expect(screen.queryByRole('heading')).toBeNull()
+        expect(document.querySelector('.fb-head__sub')?.textContent).toBe("Follow your reports and the support team's replies")
+        expect(screen.getByRole('button', { name: 'New report' })).toBeTruthy()
+    })
+
     it('waits for the stylesheet in a page of React', async () => {
         render(<MyReports config={reportsScreenConfig()} />)
 
