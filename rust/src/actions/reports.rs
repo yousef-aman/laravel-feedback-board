@@ -2,11 +2,13 @@ use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
 
+use super::prepared_replies;
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackStatusChanged;
 use crate::models::{
     ActivityAction, FeedbackActivity, FeedbackItem, Priority, ReporterAnswer, Status,
 };
+use crate::settings::McpSettings;
 
 #[derive(Debug, thiserror::Error, laravel::errors::Status)]
 #[error("The reporter has reopened this report.")]
@@ -20,18 +22,32 @@ pub async fn move_to(
     shown: Status,
     user: &CurrentUser,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
-        let mut report = FeedbackItem::locked(report_id).await?;
-        if shown == Status::Resolved
-            && report.status != Status::Resolved
-            && report.reporter_answer == Some(ReporterAnswer::NotFixed)
-        {
-            Err(ReopenedByReporter)?;
-        }
+    let ends_replies = !to.is_open() && laravel::config().section::<McpSettings>().outcomes_on();
+    let save = async || {
+        db::transaction(async |_| {
+            let mut report = FeedbackItem::locked(report_id).await?;
+            if shown == Status::Resolved
+                && report.status != Status::Resolved
+                && report.reporter_answer == Some(ReporterAnswer::NotFixed)
+            {
+                Err(ReopenedByReporter)?;
+            }
 
-        change_status(&mut report, to, user, None).await
-    })
-    .await
+            change_status(&mut report, to, user, None).await?;
+            if ends_replies {
+                prepared_replies::discard_waiting(report_id).await?;
+            }
+
+            Ok(())
+        })
+        .await
+    };
+
+    if ends_replies {
+        prepared_replies::alone(report_id, save).await
+    } else {
+        save().await
+    }
 }
 
 // The transaction of the caller has locked the report.
@@ -145,7 +161,10 @@ pub async fn assign(
 
 #[cfg(test)]
 mod tests {
-    use laravel::Application;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use laravel::cache::{self, LockTimeout};
     use laravel::event;
     use laravel::model::create;
     use laravel::testing::prelude::*;
@@ -153,8 +172,19 @@ mod tests {
     use super::*;
     use crate::events::FeedbackStatusChanged;
     use crate::factories::{developer, reporter};
-    use crate::models::{ActivityAction, FeedbackActivity, ReporterAnswer};
-    use crate::support::create;
+    use crate::models::{
+        ActivityAction, FeedbackActivity, FeedbackPreparedReply, PreparedReplyState, ReporterAnswer,
+    };
+    use crate::support::{configure, create};
+
+    fn create_with_agents() -> Application {
+        configure()
+            .with_envs([
+                ("FEEDBACK_BOARD_MCP", "true"),
+                ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
+            ])
+            .create()
+    }
 
     async fn history(report: &FeedbackItem) -> laravel::Result<Vec<FeedbackActivity>> {
         FeedbackActivity::query()
@@ -341,6 +371,79 @@ mod tests {
         .await?;
 
         assert_eq!(report.fresh().await?.unwrap().status, Status::Closed);
+        Ok(())
+    }
+
+    #[laravel::test(app = create_with_agents)]
+    async fn no_reply_waits_on_a_finished_report() -> laravel::Result<()> {
+        let omar = developer().await?;
+
+        for (to, state) in [
+            (Status::Resolved, PreparedReplyState::Discarded),
+            (Status::Closed, PreparedReplyState::Discarded),
+            (Status::Declined, PreparedReplyState::Discarded),
+            (Status::InReview, PreparedReplyState::Draft),
+            (Status::InProgress, PreparedReplyState::Draft),
+        ] {
+            let report = FeedbackItem::factory().create().await?;
+            let reply = FeedbackPreparedReply::factory()
+                .on(&report)
+                .create()
+                .await?;
+
+            move_to(report.id, to, Status::New, &omar).await?;
+
+            assert_eq!(report.fresh().await?.unwrap().status, to);
+            assert_eq!(reply.fresh().await?.unwrap().state, state, "{to:?}");
+        }
+        Ok(())
+    }
+
+    #[laravel::test(app = create_with_agents)]
+    async fn a_report_is_not_finished_while_somebody_acts_on_its_reply() -> laravel::Result<()> {
+        let omar = developer().await?;
+        let report = FeedbackItem::factory().create().await?;
+        let reply = FeedbackPreparedReply::factory()
+            .on(&report)
+            .create()
+            .await?;
+        let name = format!("feedback-board:prepared:{}", report.id);
+        assert!(cache::lock(&name, 1.minute())?.acquire().await?);
+
+        let refused = move_to(report.id, Status::Closed, Status::New, &omar).await;
+
+        assert!(refused.unwrap_err().is::<LockTimeout>());
+        assert_eq!(report.fresh().await?.unwrap().status, Status::New);
+        assert_eq!(
+            reply.fresh().await?.unwrap().state,
+            PreparedReplyState::Draft
+        );
+
+        // Any other move has nothing to wait for.
+        move_to(report.id, Status::InProgress, Status::New, &omar).await?;
+
+        assert_eq!(report.fresh().await?.unwrap().status, Status::InProgress);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn replies_are_not_looked_up_while_agents_prepare_none() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        let omar = developer().await?;
+        let is_looked_up: Arc<AtomicBool> = Arc::default();
+        db::listen({
+            let is_looked_up = Arc::clone(&is_looked_up);
+            move |query| {
+                if query.sql.contains("feedback_prepared_replies") {
+                    is_looked_up.store(true, Ordering::Relaxed);
+                }
+            }
+        });
+
+        move_to(report.id, Status::Closed, Status::New, &omar).await?;
+
+        assert_eq!(report.fresh().await?.unwrap().status, Status::Closed);
+        assert!(!is_looked_up.load(Ordering::Relaxed));
         Ok(())
     }
 

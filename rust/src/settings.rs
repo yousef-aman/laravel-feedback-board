@@ -121,6 +121,12 @@ pub struct McpSettings {
     pub reply_max_chars: usize,
 }
 
+impl McpSettings {
+    pub(crate) fn outcomes_on(&self) -> bool {
+        self.enabled && self.outcomes != McpOutcomes::Off
+    }
+}
+
 /// When the screens are dark.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
