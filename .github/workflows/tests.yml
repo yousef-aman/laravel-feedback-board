@@ -68,6 +68,9 @@ jobs:
         run: npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18 @inertiajs/react@2
       - run: npm run types
       - run: npm test
+      # The built files are committed, so that a host needs no Node.
+      - if: matrix.react == '19'
+        run: npm run build -- --check
   starter-kit:
     runs-on: ubuntu-latest
     env:

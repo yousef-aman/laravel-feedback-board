@@ -12,7 +12,8 @@ updates:
       actions:
         patterns:
           - '*'
-  # The UI's test tools. A major version gets its own pull request, so one that breaks does not hold back the rest.
+  # The UI's test tools, and what resources/dist is built with: a new React or Vite needs `npm run build` too.
+  # A major version gets its own pull request, so one that breaks does not hold back the rest.
   - package-ecosystem: npm
     directory: /
     schedule:

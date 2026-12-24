@@ -1,5 +1,5 @@
 # Kept out of the Composer dist archive. Never add resources/ (or anything under it):
-# it holds the built stylesheet, views and translations the package serves at runtime.
+# it holds the built stylesheet and scripts, views and translations the package serves at runtime.
 /.gitattributes     export-ignore
 /.github            export-ignore
 /.gitignore         export-ignore
@@ -13,3 +13,6 @@
 
 # Shell scripts keep LF endings: the reference workflow pins post-back.sh by its SHA-256.
 *.sh text eol=lf
+
+# Built by scripts/build-screens.mjs: `npm run build -- --check` compares the bytes.
+/resources/dist/*.js text eol=lf linguist-generated

@@ -33,7 +33,7 @@ it('ships every tracked file the package needs at runtime', function () {
         'composer.json', 'LICENSE', 'README.md', 'CHANGELOG.md',
     ]);
 
-    expect($runtime)->toContain('resources/dist/feedback-board.css', 'docs/runner-contract.md', 'resources/boost/guidelines/core.blade.php', 'resources/boost/skills/feedback-board-reports/SKILL.md', 'ui/package.json', 'ui/core/index.ts', 'ui/inertia/index.tsx')
+    expect($runtime)->toContain('resources/dist/feedback-board.css', 'resources/dist/button.js', 'resources/dist/form.js', 'resources/dist/screens.js', 'docs/runner-contract.md', 'resources/boost/guidelines/core.blade.php', 'resources/boost/skills/feedback-board-reports/SKILL.md', 'ui/package.json', 'ui/core/index.ts', 'ui/inertia/index.tsx')
         ->and(array_values(array_diff($runtime, archivedFiles())))->toBe([]);
 });
 

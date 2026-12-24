@@ -689,6 +689,10 @@
     text-align: center;
 }
 
+.fb-empty > .fb-btn {
+    margin-block-start: 0.75rem;
+}
+
 /* ---------- Icons, avatars and type tiles ---------- */
 
 .fb-icon {
@@ -1096,6 +1100,23 @@
         overflow: hidden;
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
+    }
+
+    /* The form did not load: the button says so. */
+    .fb-launcher--failed {
+        inline-size: auto;
+        block-size: auto;
+        max-inline-size: calc(100% - 2rem);
+        padding: 0.75rem 1.125rem;
+    }
+
+    .fb-launcher--failed .fb-launcher__label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
     }
 }
 

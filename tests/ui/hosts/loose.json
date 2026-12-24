@@ -1,0 +1,10 @@
+{
+    // An app that checks as little as TypeScript allows, but nothing that is `any` without saying so.
+    "extends": "./strict.json",
+    "compilerOptions": {
+        "target": "ES2020",
+        "lib": ["ES2020", "DOM", "DOM.Iterable"],
+        "strict": false,
+        "noImplicitAny": true
+    }
+}
