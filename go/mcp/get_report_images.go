@@ -13,13 +13,13 @@ import (
 	"slices"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.laravel.com/config"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
@@ -196,9 +196,13 @@ func (p *imagePage) read(ctx context.Context, image models.Attachment) (bool, er
 }
 
 func imageExists(ctx context.Context, image models.Attachment) (bool, error) {
-	if _, ok := config.From(ctx).Filesystems.Disks[image.Disk]; !ok {
+	disk, err := files.Disk(ctx, image.Disk)
+	if errors.Is(err, files.ErrNoDisk) {
 		return false, nil
 	}
+	if err != nil {
+		return false, err
+	}
 
-	return storage.From(ctx).Disk(image.Disk).Exists(ctx, image.Path)
+	return disk.Exists(ctx, image.Path)
 }

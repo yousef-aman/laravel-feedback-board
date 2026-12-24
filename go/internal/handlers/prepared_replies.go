@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"go.laravel.com/model"
-	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -101,7 +100,12 @@ func (h Board) PreparedImage(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	return web.DiskFile(storage.From(r).Disk(image.Disk), image.Path).
+	disk, err := diskOf(r, image.Disk)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.DiskFile(disk, image.Path).
 		WithHeader("Content-Type", strings.ToLower(*image.MIME)).
 		WithHeader("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": image.OriginalName})).
 		Then(imageHeaders).

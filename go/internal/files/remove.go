@@ -27,9 +27,19 @@ func Remove(ctx context.Context, disk, path string) {
 }
 
 func remove(ctx context.Context, disk, path string) error {
-	if _, ok := config.From(ctx).Filesystems.Disks[disk]; !ok {
-		return ErrNoDisk
+	opened, err := Disk(ctx, disk)
+	if err != nil {
+		return err
 	}
 
-	return storage.From(ctx).Disk(disk).Delete(ctx, path)
+	return opened.Delete(ctx, path)
+}
+
+// Disk is for the disk of a row, which can leave the app's configuration before its files leave the database.
+func Disk(ctx context.Context, name string) (*storage.Disk, error) {
+	if _, ok := config.From(ctx).Filesystems.Disks[name]; !ok {
+		return nil, ErrNoDisk
+	}
+
+	return storage.From(ctx).Disk(name), nil
 }

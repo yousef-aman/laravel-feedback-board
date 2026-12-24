@@ -9,11 +9,13 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
@@ -281,6 +283,12 @@ func TestWhoMayOpenAFile(t *testing.T) {
 	}
 	client.ActingAs(lena).Get(filePath(own)).AssertNotFound()
 	client.ActingAs(lena).Get(filePath(models.Attachment{ID: note.ID + 1})).AssertNotFound()
+
+	if err := model.Update(client.Context(), &reply, db.Values{"disk": "old"}); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(lena).Get(filePath(reply)).AssertNotFound()
+	client.AssertReported(files.ErrNoDisk)
 }
 
 func TestOnlyImagesOpenInThePage(t *testing.T) {

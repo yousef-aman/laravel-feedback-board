@@ -14,6 +14,7 @@ import (
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/events"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
@@ -327,4 +328,6 @@ func TestAPreparedReplyWithoutAnImageToShow(t *testing.T) {
 	open(db.Values{"image_name": "a.html"}).AssertNotFound()
 	open(db.Values{"image_name": "a.svg", "image_mime": "image/svg+xml"}).AssertNotFound()
 	open(db.Values{"image_name": "a.png", "image_mime": "text/html"}).AssertNotFound()
+	open(db.Values{"image_mime": "image/png", "image_disk": "old"}).AssertNotFound()
+	desk.AssertReported(files.ErrNoDisk)
 }
