@@ -1,0 +1,322 @@
+[
+  {
+    "name": "list_reports",
+    "title": "List Reports",
+    "description": "List the app's reports, newest first; open reports unless a status is given.",
+    "inputSchema": {
+      "properties": {
+        "status": {
+          "description": "Statuses to include; the open ones (new, in_review, in_progress) when omitted.",
+          "items": {
+            "enum": [
+              "new",
+              "in_review",
+              "in_progress",
+              "resolved",
+              "closed",
+              "declined"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": {
+          "description": "Only this type.",
+          "enum": [
+            "bug",
+            "feature",
+            "question",
+            "other"
+          ],
+          "type": "string"
+        },
+        "priority": {
+          "description": "Only this priority.",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "urgent"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "description": "Reports per page.",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 50,
+          "type": "integer"
+        },
+        "page": {
+          "description": "Page number.",
+          "default": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "annotations": {
+      "title": "List Reports",
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_report",
+    "title": "Get Report",
+    "description": "Read one report in full: its text, the code context, and its thread (images: get_report_images).",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "thread_page": {
+          "description": "Thread page, newest first; 1 is the newest comments.",
+          "default": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "title": "Get Report",
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_report_images",
+    "title": "Get Report Images",
+    "description": "Get a report's screenshots as images, a few per page.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "page": {
+          "description": "Page of images, starting at 1.",
+          "default": 1,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "title": "Get Report Images",
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "add_note",
+    "title": "Add Note",
+    "description": "Write an internal note on a report; only the app's developers see it.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "body": {
+          "description": "The note text.",
+          "minLength": 1,
+          "maxLength": 10000,
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "body"
+      ]
+    },
+    "annotations": {
+      "title": "Add Note",
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "link_pull_request",
+    "title": "Link Pull Request",
+    "description": "Link a pull request to a report; a second call replaces the link.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "url": {
+          "description": "The https address of the pull request.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "url"
+      ]
+    },
+    "annotations": {
+      "title": "Link Pull Request",
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "finish_report",
+    "title": "Finish Report",
+    "description": "Prepare the reply that ends a report; a person approves it before the reporter sees it. The reply must be plain text with no links or addresses outside the app. File or package names written with a dot (config.json, Node.js) count as addresses and are refused, so write them another way.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "reply": {
+          "description": "The reply the reporter will read, in plain text.",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "How the report ends. Use declined and closed only when the developer asked for them.",
+          "default": "resolved",
+          "enum": [
+            "resolved",
+            "declined",
+            "closed"
+          ],
+          "type": "string"
+        },
+        "live": {
+          "description": "True when the change is already live for users; ignored for declined and closed.",
+          "default": false,
+          "type": "boolean"
+        },
+        "pr_url": {
+          "description": "The https address of the pull request.",
+          "type": "string"
+        },
+        "commit": {
+          "description": "The commit, 40 or 64 lowercase hex characters.",
+          "type": "string"
+        },
+        "replace": {
+          "description": "True to replace a reply that is already approved.",
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "reply"
+      ]
+    },
+    "annotations": {
+      "title": "Finish Report",
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
+    "name": "release_reply",
+    "title": "Release Reply",
+    "description": "Send the approved reply that is waiting on a report, once its fix is live. Call it only when the developer says the fix is live.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "title": "Release Reply",
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "anthropic/requiresUserInteraction": true
+    }
+  },
+  {
+    "name": "set_priority",
+    "title": "Set Report Priority",
+    "description": "Set or clear a report's priority. Nothing is sent to the reporter.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "priority": {
+          "description": "One of low, medium, high, urgent, or null to clear the priority. Always pass this argument.",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "urgent",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "priority"
+      ]
+    },
+    "annotations": {
+      "title": "Set Report Priority",
+      "destructiveHint": false,
+      "idempotentHint": true
+    }
+  },
+  {
+    "name": "attach_fix_image",
+    "title": "Attach Fix Image",
+    "description": "Get a one-time upload command for an after screenshot on a report's prepared reply. Run the command, then tell the developer. The reply goes back to draft.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "The report id.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "title": "Attach Fix Image",
+      "destructiveHint": false,
+      "idempotentHint": false
+    }
+  }
+]

@@ -10,6 +10,7 @@ import (
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
@@ -26,7 +27,7 @@ var writtenByUsers = []string{
 	"context.errors[].request.path", "context.errors[].request.page",
 }
 
-var imageTypes = []string{"image/png", "image/jpeg", "image/gif", "image/webp"}
+var imageTypes = files.ImageTypes()
 
 // reportDocument never says who sent the report.
 type reportDocument struct {
