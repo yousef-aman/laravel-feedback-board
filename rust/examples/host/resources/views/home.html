@@ -2,6 +2,7 @@
 
 {% block content %}
     <p>You are {{ user.name }}. The button in the corner sends a report about this page.</p>
+    <p>The mail that it causes is in the terminal.</p>
     <p>
         <a href="{{ route("feedback_board::pages::reports") }}">My reports</a>
         {% if user.is_admin %}<a href="{{ route("feedback_board::pages::board") }}">Feedback board</a>{% endif %}

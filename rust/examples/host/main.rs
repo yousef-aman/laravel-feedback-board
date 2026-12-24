@@ -1,7 +1,8 @@
 //! A small application with the feedback board.
 //!
 //! `cargo run --example host` serves it at <http://127.0.0.1:8000>. `SERVER_PORT` chooses another
-//! port, and `APP_LOCALE=ar` another language. The data stays in `target/example`.
+//! port, and `APP_LOCALE=ar` another language. The data stays in `target/example`, and mail is only
+//! written to the terminal.
 //!
 //! An application of yours needs four things of it: `FeedbackUser` in `user.rs`, the provider in
 //! `configure`, `{{ feedback_board() }}` in the layout, and a login page that Laravel knows.
@@ -41,6 +42,8 @@ fn configure() -> ApplicationBuilder {
                 "DATABASE_URL",
                 &format!("sqlite://{DATA}/database.sqlite?mode=rwc"),
             ),
+            ("FEEDBACK_BOARD_DEVELOPER_EMAIL", user::DEVELOPER),
+            ("MAIL_MAILER", "log"),
         ])
         .with_config(|config, _| {
             let files = LocalDisk::new(format!("{DATA}/files"));

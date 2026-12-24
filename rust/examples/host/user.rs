@@ -3,6 +3,8 @@ use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{create, model};
 
+pub const DEVELOPER: &str = "omar@example.com";
+
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
@@ -33,7 +35,7 @@ pub async fn create_accounts() -> laravel::Result<()> {
 
     for (name, email, is_admin) in [
         ("Lena Hart", "lena@example.com", false),
-        ("Omar Haddad", "omar@example.com", true),
+        ("Omar Haddad", DEVELOPER, true),
     ] {
         create!(User {
             name,
