@@ -1,0 +1,79 @@
+package contract_test
+
+import (
+	"encoding/base64"
+	"testing"
+
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/contract"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
+)
+
+const (
+	board = "https://app.test/feedback-board"
+	api   = board + "/api/v1"
+)
+
+func TestConfigOfAReporter(t *testing.T) {
+	scenario := contract.Start(t)
+
+	scenario.AssertRecorded("config-form", scenario.As("lena").GetJSON(api+"/config?lang=en").AssertOK().Body)
+}
+
+func TestConfigOfAFormerReporter(t *testing.T) {
+	scenario := contract.Start(t)
+	scenario.Person("lena").CannotReport = true
+
+	scenario.AssertRecorded("config-reports", scenario.As("lena").GetJSON(api+"/config?lang=en").AssertOK().Body)
+}
+
+func TestTheScreensOfThePages(t *testing.T) {
+	scenario := contract.Start(t)
+
+	reports := scenario.As("lena").Get(board + "/feedback").AssertOK()
+	scenario.AssertRecorded("reports-screen", testapp.Document(t, reports))
+	kanban := scenario.As("omar").Get(board + "/feedback/board").AssertOK()
+	scenario.AssertRecorded("board-screen", testapp.Document(t, kanban))
+}
+
+func TestSendingAReport(t *testing.T) {
+	scenario := contract.Start(t)
+	lena := scenario.As("lena")
+	form := lena.GetJSON(api + "/config?lang=en").AssertOK().JSON[struct {
+		Data struct {
+			URLs struct {
+				Reports string `json:"reports"`
+			} `json:"urls"`
+		} `json:"data"`
+	}]()
+
+	sent := lena.PostJSON(form.Data.URLs.Reports, map[string]any{
+		"type":        "bug",
+		"title":       "The search finds nothing",
+		"description": "Not even my own name.",
+	}).AssertCreated()
+	scenario.AssertRecorded("report-created", sent.Body)
+
+	added := upload(lena, testapp.FilesURL(sent), "search.png").AssertCreated()
+	scenario.AssertRecorded("report-attachment", added.Body)
+}
+
+func TestSendingAFileTooLate(t *testing.T) {
+	scenario := contract.Start(t)
+
+	late := upload(scenario.As("lena"), api+"/reports/10/attachments", "late.png").AssertConflict()
+	scenario.AssertRecorded("report-refused-attachment", late.Body)
+}
+
+// upload sends the picture of the recordings, which is one pixel in 70 bytes.
+func upload(client *laraveltest.Client, address, name string) *webtest.Response {
+	pixel, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+	if err != nil {
+		panic(err)
+	}
+
+	return client.WithHeader("Accept", "application/json").
+		Upload(address, nil, webtest.File{Field: "file", Name: name, Content: pixel})
+}
