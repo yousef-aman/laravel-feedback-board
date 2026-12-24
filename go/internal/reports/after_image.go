@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/str"
 	"go.laravel.com/web"
@@ -58,21 +57,17 @@ func (p PreparedReplies) AddImage(ctx context.Context, reply models.PreparedRepl
 		}
 
 		return storage.Save(ctx, upload, reply.ReportID, func(ctx context.Context, written []models.Attachment) error {
-			image, disk, path := written[0], reply.ImageDisk, reply.ImagePath
+			image, before := written[0], reply.Image()
 			values := noImage()
 			values["image_disk"], values["image_path"] = image.Disk, image.Path
 			// The reporter downloads it under this name, so an agent doesn't choose it.
 			values["image_name"] = "after." + upload.Extension()
 			values["image_mime"], values["image_size"] = image.MIME, image.Size
-			if err := model.Update(ctx, &reply, values); err != nil || path == nil {
+			if err := model.Update(ctx, &reply, values); err != nil || before == nil {
 				return err
 			}
 
-			return db.AfterCommit(ctx, func(ctx context.Context) error {
-				files.Remove(ctx, *disk, *path)
-
-				return nil
-			})
+			return removeAfterCommit(ctx, *before)
 		})
 	})
 }

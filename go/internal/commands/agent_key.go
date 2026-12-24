@@ -31,7 +31,7 @@ func (*AgentKey) Name() string        { return "feedback-board:agent-key" }
 func (*AgentKey) Description() string { return "Create an agent key for a developer" }
 
 func (*AgentKey) Arguments() []laravel.Argument {
-	return []laravel.Argument{{Name: "user", Description: "The developer's ID", Required: true}}
+	return []laravel.Argument{{Name: "USER", Description: "The developer's ID", Required: true}}
 }
 
 func (c *AgentKey) Flags(flags *flag.FlagSet) {
@@ -61,7 +61,7 @@ func (c *AgentKey) Run(ctx context.Context, out *console.Console) error {
 	}
 
 	id := out.Args[0]
-	owner := models.UserRef{Type: models.RefText(c.UserType), ID: models.RefText(id)}
+	owner := models.NewUserRef(c.UserType, id)
 	found, err := c.People.Find(ctx, []models.UserRef{owner})
 	if err != nil {
 		return err

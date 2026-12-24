@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
@@ -16,6 +17,7 @@ func TestReleasingAReplyFromTheTerminal(t *testing.T) {
 	a := newSender(t)
 	report := a.report(models.Report{Status: models.StatusInProgress})
 	a.approved(report, a.omar, models.ViaTerminal)
+	sent := mailtest.New(a.Client)
 
 	got := a.says("release_reply", args{"id": report.ID})
 
@@ -31,6 +33,9 @@ func TestReleasingAReplyFromTheTerminal(t *testing.T) {
 	}
 	if stored := a.stored(report); stored.Status != models.StatusResolved {
 		t.Errorf("the report is %s, want resolved", stored.Status)
+	}
+	if emails := sent.Emails(); len(emails) != 1 || !emails[0].HasTo(a.lena.Email) {
+		t.Errorf("%d mails were sent, want one to the reporter", len(emails))
 	}
 }
 

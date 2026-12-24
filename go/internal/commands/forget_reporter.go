@@ -34,7 +34,7 @@ func (c *ForgetReporter) Flags(flags *flag.FlagSet) {
 
 func (c *ForgetReporter) Run(ctx context.Context, out *console.Console) error {
 	id := out.Args[0]
-	reporter := models.UserRef{Type: models.RefText(c.UserType), ID: models.RefText(id)}
+	reporter := models.NewUserRef(c.UserType, id)
 	count, err := reports.CountFrom(ctx, reporter)
 	if err != nil {
 		return err

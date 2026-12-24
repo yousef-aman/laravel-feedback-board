@@ -44,13 +44,7 @@ func (p PreparedReplies) Waiting(ctx context.Context, report models.Report) (*mo
 	if !p.Enabled || !report.Status.Open() {
 		return nil, nil
 	}
-
-	return NewestWaiting(ctx, report.ID)
-}
-
-// NewestWaiting is nil for a report without a prepared reply that waits.
-func NewestWaiting(ctx context.Context, reportID int64) (*models.PreparedReply, error) {
-	waiting, err := waitingReplies(ctx, reportID)
+	waiting, err := waitingReplies(ctx, report.ID)
 	if err != nil || len(waiting) == 0 {
 		return nil, err
 	}

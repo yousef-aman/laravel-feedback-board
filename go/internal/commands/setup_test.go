@@ -19,12 +19,16 @@ type server struct {
 	lena, omar *testapp.User
 }
 
+func withAgents(outcomes string) laraveltest.Option {
+	return testapp.Configure(func(cfg *feedbackboard.Config) {
+		cfg.MCP.Enabled, cfg.MCP.Outcomes = true, outcomes
+	})
+}
+
 // newServer lets agents do as much as the level says.
 func newServer(t testing.TB, outcomes string, with ...laraveltest.Option) server {
 	t.Helper()
-	client := testapp.New(t, append([]laraveltest.Option{testapp.Configure(func(cfg *feedbackboard.Config) {
-		cfg.MCP.Enabled, cfg.MCP.Outcomes = true, outcomes
-	})}, with...)...)
+	client := testapp.New(t, append(with, withAgents(outcomes))...)
 
 	return server{
 		Client: client,

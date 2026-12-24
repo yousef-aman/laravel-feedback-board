@@ -17,7 +17,6 @@ import (
 	"go.laravel.com/processtest"
 	"go.laravel.com/schema"
 
-	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
@@ -197,7 +196,7 @@ func TestAReplyThatCannotBeSentStopsNoOther(t *testing.T) {
 
 func TestRepliesThatCannotBeRead(t *testing.T) {
 	t.Parallel()
-	client := testapp.NewIsolated(t, testapp.Configure(func(cfg *feedbackboard.Config) { cfg.MCP.Enabled, cfg.MCP.Outcomes = true, "drafts" }))
+	client := testapp.NewIsolated(t, withAgents("drafts"))
 	if err := schema.Drop(client.Context(), "feedback_prepared_replies"); err != nil {
 		t.Fatal(err)
 	}

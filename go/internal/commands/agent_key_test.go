@@ -13,16 +13,9 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
-
-func withAgents(outcomes string) laraveltest.Option {
-	return testapp.Configure(func(cfg *feedbackboard.Config) {
-		cfg.MCP.Enabled, cfg.MCP.Outcomes = true, outcomes
-	})
-}
 
 func createKey(client *laraveltest.Client, with ...string) *laraveltest.CommandResult {
 	return client.CommandArgs(append([]string{"feedback-board:agent-key"}, with...))

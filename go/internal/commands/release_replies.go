@@ -85,15 +85,11 @@ func (c *ReleaseReplies) sendRequested(ctx context.Context, id string) (string, 
 	if err != nil {
 		return "not found.", nil
 	}
-	report, err := model.Find[models.Report](ctx, reportID)
-	if db.IsNotFound(err) {
-		return "not found.", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	reply, err := reports.NewestWaiting(ctx, report.ID)
+	report, err := model.Query[models.Report]().With("waiting_reply").Find(ctx, reportID)
+	reply := report.WaitingReply
 	switch {
+	case db.IsNotFound(err):
+		return "not found.", nil
 	case err != nil:
 		return "", err
 	case reply == nil:

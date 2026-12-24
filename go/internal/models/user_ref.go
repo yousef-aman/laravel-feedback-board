@@ -13,6 +13,11 @@ type UserRef struct {
 	ID   RefText
 }
 
+// NewUserRef is for a user of the type that the app stores beside its keys.
+func NewUserRef(userType, id string) UserRef {
+	return UserRef{Type: RefText(userType), ID: RefText(id)}
+}
+
 type RefText string
 
 func (t RefText) Value() (driver.Value, error) {

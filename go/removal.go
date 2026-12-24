@@ -18,10 +18,8 @@ import (
 // attached are deleted. The reports stay for the developers, with their texts
 // and with what others wrote.
 func ForgetReporter(ctx context.Context, userID string) (int, error) {
-	reporter := models.UserRef{Type: models.RefText(boardOf(ctx).userType), ID: models.RefText(userID)}
-
 	// It goes on when the browser goes away.
-	return reports.Forget(context.WithoutCancel(ctx), reporter)
+	return reports.Forget(context.WithoutCancel(ctx), models.NewUserRef(boardOf(ctx).userType, userID))
 }
 
 // DeleteReport deletes a report with its conversation and files, and returns
