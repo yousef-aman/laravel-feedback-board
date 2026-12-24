@@ -2,8 +2,8 @@
 //
 //	go run ./example
 //
-// Its database and files are in a temporary folder. SERVER_PORT changes the
-// port, which is 8000.
+// Its database and files are in a temporary folder, and the mails that it sends
+// are in its output. SERVER_PORT changes the port, which is 8000.
 package main
 
 import (
@@ -45,11 +45,17 @@ func run(ctx context.Context) error {
 
 // environment is what your own app has in its .env file.
 func environment(folder string) *config.Env {
-	return config.ReadEnv(folder).With(map[string]string{
+	env := config.ReadEnv(folder)
+
+	return env.With(map[string]string{
 		"APP_NAME":      "Acme",
 		"APP_ENV":       "local",
 		"APP_KEY":       crypt.GenerateKey(crypt.AES256CBC),
 		"APP_BASE_PATH": folder,
+		"APP_URL":       "http://localhost:" + env.String("SERVER_PORT", "8000"),
 		"DATABASE_URL":  "sqlite://" + filepath.Join(folder, "database.sqlite"),
+
+		// Without a mail server, the mails are in the log.
+		"FEEDBACK_BOARD_DEVELOPER_EMAIL": "omar@example.com",
 	})
 }
