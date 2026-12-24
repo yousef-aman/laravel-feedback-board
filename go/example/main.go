@@ -57,7 +57,7 @@ func environment(folder string) *config.Env {
 		"APP_ENV":       "local",
 		"APP_KEY":       crypt.GenerateKey(crypt.AES256CBC),
 		"APP_BASE_PATH": folder,
-		"APP_URL":       "http://localhost:" + env.String("SERVER_PORT", "8000"),
+		"APP_URL":       "http://127.0.0.1:" + env.String("SERVER_PORT", "8000"),
 		"DATABASE_URL":  "sqlite://" + filepath.Join(folder, "database.sqlite"),
 
 		// Without a mail server, the mails are in the log.
