@@ -246,6 +246,20 @@ it('gives the mark on a card a place of its own, so it cannot lie on the badges'
         ->and($rule['body'])->toMatch('/(?:^|;|\s)float:\s*inline-end;/');
 });
 
+it('still shows in forced colours what is drawn with a tint or a shadow', function (string $selector, string $declaration) {
+    $rules = collect(fbCssRules(fbStylesheet()))->filter(fn ($r) => str_contains((string) $r['at'], 'forced-colors: active') && in_array($selector, fbSplitSelectors($r['selector']), true));
+
+    expect($rules->pluck('body')->implode(';'))->toContain($declaration);
+})->with([
+    'a pressed button' => ['.fb-scope [aria-pressed="true"]', 'outline: 2px solid Highlight;'],
+    'a step ahead' => ['.fb-step__bar', 'outline: 1px solid;'],
+    'a step done' => ['.fb-step--done .fb-step__bar', 'background: Highlight;'],
+    'the step now' => ['.fb-step--current .fb-step__bar', 'background: Highlight;'],
+    'a new reply' => ['.fb-unread', 'background: Highlight;'],
+    'the edge of a drawer' => ['.fb-slide-over__panel', 'outline: 1px solid;'],
+    'the edge of a dialog' => ['.fb-dialog__panel', 'outline: 1px solid;'],
+]);
+
 it('sizes the reply input to two rows', function () {
     $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-reply__input');
 

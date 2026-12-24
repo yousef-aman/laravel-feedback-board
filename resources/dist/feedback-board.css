@@ -2765,13 +2765,25 @@
     background: var(--_fb-bg);
 }
 
-/* ---------- Forced colours: tints and box-shadows disappear, so pressed controls keep a ring ---------- */
+/* ---------- Forced colours: tints and box-shadows disappear, so what they show needs a line or a system colour ---------- */
 
 @media (forced-colors: active) {
     .fb-scope [aria-pressed="true"],
     .fb-type__input:checked + .fb-type__card {
         outline: 2px solid Highlight;
         outline-offset: 1px;
+    }
+
+    .fb-step__bar,
+    .fb-slide-over__panel,
+    .fb-dialog__panel {
+        outline: 1px solid;
+    }
+
+    .fb-step--done .fb-step__bar,
+    .fb-step--current .fb-step__bar,
+    .fb-unread {
+        background: Highlight;
     }
 
     /* The drawn chevron may not show here: give the native arrow back. */
