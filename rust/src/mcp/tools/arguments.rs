@@ -45,6 +45,24 @@ impl Arguments {
             .transpose()
     }
 
+    pub fn text(&self, name: &str) -> Result<Option<&str>, Refused> {
+        self.0
+            .get(name)
+            .filter(|value| !value.is_null())
+            .map(|value| text(name, value))
+            .transpose()
+    }
+
+    pub fn flag(&self, name: &str) -> Result<bool, Refused> {
+        match self.0.get(name) {
+            None => Ok(false),
+            Some(Value::Bool(flag)) => Ok(*flag),
+            Some(value) if *value == 1 || *value == "1" => Ok(true),
+            Some(value) if *value == 0 || *value == "0" => Ok(false),
+            Some(_) => Err(must(name, "must be true or false")),
+        }
+    }
+
     pub fn choices<T: DeserializeOwned>(&self, name: &str) -> Result<Vec<T>, Refused> {
         match self.0.get(name) {
             None => Ok(Vec::new()),
@@ -67,7 +85,7 @@ pub fn must(name: &str, rule: &str) -> Refused {
     Refused(format!("The {} field {rule}.", name.replace('_', " ")))
 }
 
-fn choice<T: DeserializeOwned>(name: &str, value: &Value) -> Result<T, Refused> {
+pub fn choice<T: DeserializeOwned>(name: &str, value: &Value) -> Result<T, Refused> {
     text(name, value)?;
 
     T::deserialize(value).map_err(|_| Refused(format!("The selected {name} is invalid.")))

@@ -44,7 +44,7 @@ pub async fn discard_waiting(report_id: i64) -> laravel::Result<()> {
 }
 
 pub(super) async fn throw_away(mut reply: FeedbackPreparedReply) -> laravel::Result<()> {
-    let ReplyImage { disk, path, .. } = reply.image.clone();
+    let image = reply.image.clone();
     update!(reply {
         state: PreparedReplyState::Discarded,
         image: ReplyImage::default(),
@@ -53,11 +53,14 @@ pub(super) async fn throw_away(mut reply: FeedbackPreparedReply) -> laravel::Res
     })
     .await?;
 
-    if let Some((disk, path)) = disk.zip(path) {
-        files::delete_after_commit(disk, path).await?;
-    }
+    delete_file(image).await
+}
 
-    Ok(())
+pub(super) async fn delete_file(image: ReplyImage) -> laravel::Result<()> {
+    match image.disk.zip(image.path) {
+        Some((disk, path)) => files::delete_after_commit(disk, path).await,
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
 mod approve;
 mod edit;
+#[cfg(feature = "mcp")]
+mod image;
 mod prepare;
 mod send;
 
@@ -9,6 +11,8 @@ use laravel::{cache, db};
 use crate::NAMESPACE;
 use crate::models::{FeedbackItem, FeedbackPreparedReply};
 use edit::throw_away;
+#[cfg(feature = "mcp")]
+pub use image::{TOKEN_MINUTES, add_image, ask_for_image, takes_image};
 #[allow(unused_imports, reason = "no route uses them yet")]
 pub use {
     approve::{approve, back_to_draft, return_approvals_of_key},

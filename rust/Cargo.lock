@@ -1740,6 +1740,7 @@ dependencies = [
  "hmac",
  "infer",
  "laravel-rust",
+ "regex",
  "rmcp",
  "serde",
  "serde_json",
@@ -1748,6 +1749,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+ "unicode-normalization",
 ]
 
 [[package]]

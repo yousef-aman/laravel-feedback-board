@@ -1,8 +1,8 @@
-use std::fs;
+use std::{fs, io};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use feedback_board::McpSettings;
+use feedback_board::{McpSettings, Settings};
 use laravel::axum::http::Method;
 use laravel::db::{self, values};
 use laravel::http::client::Attachment;
@@ -30,6 +30,20 @@ const HEADERS: [&str; 10] = [
 ];
 
 #[laravel::test]
+async fn the_lists_of_the_server() -> laravel::Result<()> {
+    replay("lists").await
+}
+
+#[test]
+fn the_skill_is_the_one_of_the_original() -> io::Result<()> {
+    let skill = "resources/skills/feedback-board-reports/SKILL.md";
+    let original = "../resources/boost/skills/feedback-board-reports/SKILL.md";
+
+    assert_eq!(fs::read_to_string(skill)?, fs::read_to_string(original)?);
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_protocol() -> laravel::Result<()> {
     replay("protocol").await
 }
@@ -37,6 +51,11 @@ async fn the_protocol() -> laravel::Result<()> {
 #[laravel::test]
 async fn the_tools_that_read_and_note() -> laravel::Result<()> {
     replay("tools").await
+}
+
+#[laravel::test]
+async fn the_tools_that_end_a_report() -> laravel::Result<()> {
+    replay("outcomes").await
 }
 
 // A file has scenes. Each starts with a line about its settings, and the exchanges follow.
@@ -67,6 +86,7 @@ fn create(scene: &Value) -> Application {
     with_agents(scene["outcomes"].as_str().unwrap())
         .with_envs([("APP_URL", "https://app.test")])
         .with_config(move |config, _| {
+            config.section_mut::<Settings>().max_kb = 1024;
             let mcp = config.section_mut::<McpSettings>();
             mcp.requests_per_minute = 100_000;
             if let Some(images) = settings["max_images"].as_u64() {
@@ -99,12 +119,27 @@ async fn replay_scene(
         let place = format!("{} #{index}", scene["scene"].as_str().unwrap());
         let before = found.len();
         differences("", &answer, &exchange["answer"], found);
+        for (tool, recorded) in schemas(&answer).zip(schemas(&exchange["answer"])) {
+            if tool != recorded {
+                found.push(format!("the order in {tool}, recorded as {recorded}"));
+            }
+        }
         if found.len() > before {
             found.insert(before, format!("{place}: {}", exchange["request"]));
         }
     }
 
     Ok(())
+}
+
+// As text, because an agent reads them in the order that they are sent.
+fn schemas(answer: &Value) -> impl Iterator<Item = String> {
+    let tools = answer["json"]["result"]["tools"].as_array();
+
+    tools
+        .into_iter()
+        .flatten()
+        .map(|tool| tool["inputSchema"].to_string())
 }
 
 fn plain(key: i64) -> String {

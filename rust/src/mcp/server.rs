@@ -63,7 +63,10 @@ pub async fn answer(
 
 async fn run(message: Message, agent: &Agent) -> Result<ServerResult, ErrorData> {
     let Message {
-        method, mut params, ..
+        method,
+        mut params,
+        meta,
+        ..
     } = message;
 
     Ok(match method.as_str() {
@@ -71,7 +74,7 @@ async fn run(message: Message, agent: &Agent) -> Result<ServerResult, ErrorData>
         "tools/call" => {
             let name = text(&params, "name")?;
             let arguments = take_object(&mut params, "arguments")?;
-            tools::call(&name, arguments, agent)
+            tools::call(&name, arguments, agent, meta.client_info())
                 .await
                 .ok_or_else(|| invalid(format!("Tool [{name}] not found.")))?
                 .into()

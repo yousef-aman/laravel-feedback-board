@@ -1,17 +1,25 @@
 mod add_note;
 mod arguments;
+mod attach_fix_image;
+mod finish_report;
 mod get_report;
 mod get_report_images;
 mod link_pull_request;
 mod list_reports;
+mod outcome;
+mod release_reply;
+mod set_priority;
 
 use std::sync::Arc;
 
-use rmcp::model::{CallToolResult, ContentBlock, JsonObject, Tool, ToolAnnotations};
+use rmcp::model::{
+    CallToolResult, ContentBlock, Implementation, JsonObject, Tool, ToolAnnotations,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::access::Agent;
+use super::client::is_trusted;
 use crate::models::AgentLevel;
 use arguments::Arguments;
 
@@ -20,25 +28,46 @@ use arguments::Arguments;
 #[error("{0}")]
 struct Refused(String);
 
-pub fn offered(_level: AgentLevel) -> Vec<Tool> {
-    vec![
+pub fn offered(level: AgentLevel) -> Vec<Tool> {
+    let mut tools = vec![
         list_reports::definition(),
         get_report::definition(),
         get_report_images::definition(),
         add_note::definition(),
         link_pull_request::definition(),
-    ]
+    ];
+    if level >= AgentLevel::Drafts {
+        tools.extend([
+            finish_report::definition(),
+            release_reply::definition(),
+            set_priority::definition(),
+            attach_fix_image::definition(),
+        ]);
+    }
+
+    tools
 }
 
 // `None` for a tool that the agent isn't offered.
-pub async fn call(name: &str, arguments: JsonObject, agent: &Agent) -> Option<CallToolResult> {
+pub async fn call(
+    name: &str,
+    arguments: JsonObject,
+    agent: &Agent,
+    client: Option<Implementation>,
+) -> Option<CallToolResult> {
     let arguments = &Arguments(arguments);
+    let may_send = agent.level == AgentLevel::Send && client.as_ref().is_some_and(is_trusted);
     let done = match name {
         list_reports::NAME => list_reports::run(arguments).await,
         get_report::NAME => get_report::run(arguments).await,
         get_report_images::NAME => get_report_images::run(arguments).await,
         add_note::NAME => add_note::run(arguments, agent).await,
         link_pull_request::NAME => link_pull_request::run(arguments).await,
+        _ if agent.level < AgentLevel::Drafts => return None,
+        finish_report::NAME => finish_report::run(arguments, agent, may_send).await,
+        release_reply::NAME => release_reply::run(arguments, may_send).await,
+        set_priority::NAME => set_priority::run(arguments, agent).await,
+        attach_fix_image::NAME => attach_fix_image::run(arguments).await,
         _ => return None,
     };
 
