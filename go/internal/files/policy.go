@@ -32,9 +32,9 @@ func (p Policy) Images() Policy {
 	return p
 }
 
-// Rules check an upload by its content, not by its name.
+// Rules check an upload by its content, not by its name. They leave it to others whether there must be one.
 func (p Policy) Rules() []validation.Rule {
-	return []validation.Rule{rule.Required, rule.File, notEmpty, rule.Mimes(p.Extensions...), rule.Max(p.MaxKB)}
+	return []validation.Rule{rule.File, notEmpty, rule.Mimes(p.Extensions...), rule.Max(p.MaxKB)}
 }
 
 // notEmpty refuses a file without content, which would pass for a text.

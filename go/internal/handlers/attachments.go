@@ -89,7 +89,7 @@ func uploadOf(r *web.Request, policy files.Policy) (*web.Upload, error) {
 	var form struct {
 		File *web.Upload `json:"file"`
 	}
-	err := r.ValidateInto(&form, rule.Field(&form.File, policy.Rules()...))
+	err := r.ValidateInto(&form, rule.Field(&form.File, append(policy.Rules(), rule.Required)...))
 
 	return form.File, err
 }

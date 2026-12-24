@@ -96,6 +96,8 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
+	guard := once.Guard{Texts: catalog}
+	comments := handlers.NewComment{Files: storage, Texts: catalog, Once: guard}
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		router = route
 		routes{
@@ -111,10 +113,11 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 					AppVersion: pagecontext.AppVersion(cfg.Context.AppVersion),
 					Routes:     pages,
 				},
-				Once: once.Guard{Texts: catalog},
+				Once: guard,
 			},
+			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
-			board:       newBoard(cfg, users, storage, catalog),
+			board:       newBoard(cfg, users, catalog, comments),
 		}.register(route)
 	})
 

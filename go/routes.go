@@ -16,6 +16,8 @@ import (
 
 const (
 	filesPerMinute = 60
+	// repliesPerMinute counts the answers to "Did this fix the problem?", too.
+	repliesPerMinute = 20
 	// uploadTimeout leaves time for a photo on a slow phone.
 	uploadTimeout = 5 * time.Minute
 )
@@ -43,16 +45,22 @@ func (b routes) register(route *routing.Router) {
 
 	board.Get("/attachments/{attachment}", b.attachments.Show).Name("attachments.show").Middleware(signedIn)
 
-	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).JSON()
+	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).
+		// An app that has only panels of Filament takes these two out of its own middleware.
+		Middleware(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{}).JSON()
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
 	api.Get("/reports", b.myReports.Index).Name("reports.index")
 	api.Get("/reports/{report}", b.myReports.Show).Name("reports.show")
+	api.Post("/reports/{report}/answer", b.myReports.Answer).Name("reports.answer.store").
+		Middleware(perMinute("replies", repliesPerMinute))
 
 	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
+	withFile.Post("/reports/{report}/replies", b.myReports.Reply).Name("reports.replies.store").
+		Middleware(perMinute("replies", repliesPerMinute))
 	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
 

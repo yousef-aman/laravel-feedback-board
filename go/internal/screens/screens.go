@@ -112,7 +112,7 @@ func (d *Documents) screen(ctx context.Context, person people.Person, title stri
 	return Screen{
 		Title:   text.Get(title),
 		Version: documentVersion,
-		Theme:   d.settings.Theme,
+		Theme:   d.theme(ctx),
 		Dir:     text.Get("dir"),
 		Locale:  texts.Tag(locale),
 		App:     App{Name: config.From(ctx).App.Name, URL: strings.TrimSuffix(urls.To(ctx, "/"), "/")},

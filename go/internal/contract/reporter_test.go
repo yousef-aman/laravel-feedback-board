@@ -3,13 +3,14 @@ package contract_test
 import (
 	"encoding/base64"
 	"fmt"
+	"net/http"
+	"net/url"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/contract"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
 
@@ -99,12 +100,43 @@ func TestSendingAFileTooLate(t *testing.T) {
 	scenario.AssertRecorded("report-refused-attachment", late.Body)
 }
 
+func TestAReply(t *testing.T) {
+	scenario := contract.Start(t)
+	fields := url.Values{"body": {`I found it: under "Addresses".`}}
+
+	sent := scenario.As("lena").WithHeader("Accept", "application/json").
+		Upload(api+"/reports/10/replies", fields, pixel("addresses.png")).AssertCreated()
+	scenario.AssertRecorded("report-reply", sent.Body)
+}
+
+func TestAnsweringWhetherTheProblemIsFixed(t *testing.T) {
+	for name, test := range map[string]struct {
+		answer map[string]any
+		status int
+	}{
+		"report-answered-yes":   {map[string]any{"fixed": true, "asked_at": "2026-06-13T15:00:00+00:00"}, http.StatusOK},
+		"report-answered-no":    {map[string]any{"fixed": false, "asked_at": "2026-06-13T15:00:00+00:00", "note": "It works on my computer, not on my phone."}, http.StatusOK},
+		"report-refused-answer": {map[string]any{"fixed": true, "asked_at": "2026-06-12T18:00:00+00:00"}, http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			scenario := contract.Start(t)
+
+			res := scenario.As("lena").PostJSON(api+"/reports/8/answer", test.answer).AssertStatus(test.status)
+			scenario.AssertRecorded(name, res.Body)
+		})
+	}
+}
+
 func TestAddingAnImageToAComment(t *testing.T) {
 	scenario := contract.Start(t)
-	lena := scenario.Person("lena")
-	reply := testapp.CreateComment(t, scenario.Client, lena, models.Comment{ReportID: 10})
+	lena := scenario.As("lena")
+	reply := lena.PostJSON(api+"/reports/10/replies", map[string]any{"body": "Here it is."}).AssertCreated().JSON[struct {
+		Data struct {
+			CommentID int64 `json:"comment_id"`
+		} `json:"data"`
+	}]()
 
-	added := upload(scenario.As("lena"), fmt.Sprintf("%s/comments/%d/attachments", api, reply.ID), "menu.png").AssertCreated()
+	added := upload(lena, fmt.Sprintf("%s/comments/%d/attachments", api, reply.Data.CommentID), "menu.png").AssertCreated()
 	scenario.AssertRecorded("comment-attachment", added.Body)
 }
 
@@ -116,15 +148,15 @@ func TestAddingAnImageToACommentTooLate(t *testing.T) {
 }
 
 func upload(client *laraveltest.Client, address, name string) *webtest.Response {
-	return client.WithHeader("Accept", "application/json").Upload(address, nil, picture(name))
+	return client.WithHeader("Accept", "application/json").Upload(address, nil, pixel(name))
 }
 
-// picture is the one of the recordings, a single pixel in 70 bytes.
-func picture(name string) webtest.File {
-	pixel, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+// pixel is the picture of the recordings, in 70 bytes.
+func pixel(name string) webtest.File {
+	content, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 	if err != nil {
 		panic(err)
 	}
 
-	return webtest.File{Field: "file", Name: name, Content: pixel}
+	return webtest.File{Field: "file", Name: name, Content: content}
 }

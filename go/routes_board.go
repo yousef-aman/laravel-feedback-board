@@ -5,21 +5,18 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/documents"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
 
-func newBoard(cfg Config, users people.Directory, storage files.Storage, catalog *texts.Catalog) handlers.Board {
+func newBoard(cfg Config, users people.Directory, catalog *texts.Catalog, comments handlers.NewComment) handlers.Board {
 	return handlers.Board{
 		Documents: documents.ForDevelopers{
 			Replies: reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users},
 		},
-		Files:         storage,
-		Once:          once.Guard{Texts: catalog},
+		Comments:      comments,
 		ReplyMaxChars: cfg.MCP.ReplyMaxChars,
 		Texts:         catalog,
 	}

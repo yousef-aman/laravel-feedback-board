@@ -91,7 +91,7 @@ func TestAnsweringAReport(t *testing.T) {
 	res := scenario.As("omar").WithHeader("Accept", "application/json").Upload(
 		boardReport(10)+"/comments",
 		url.Values{"body": {"Open your profile, then Addresses."}, "internal": {"0"}},
-		picture("addresses.png"),
+		pixel("addresses.png"),
 	).AssertCreated()
 	scenario.AssertRecorded("board-report-comment", res.Body)
 }

@@ -9,8 +9,11 @@ import (
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
@@ -127,6 +130,25 @@ func TestTheFieldsOfAReportAreChecked(t *testing.T) {
 	if report := onlyReport(t, client); *report.Description != longest {
 		t.Errorf("the longest description was stored with %d bytes, want %d", len(*report.Description), len(longest))
 	}
+}
+
+// withoutTrimming is an app that has only panels of Filament, which need the spaces that people type.
+var withoutTrimming = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+	own := options.Middleware
+	options.Middleware = func(m *laravel.Middleware, cfg *config.Config) {
+		own(m, cfg)
+		m.Remove(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{})
+	}
+})
+
+func TestTheFieldsAreTrimmedInEveryApp(t *testing.T) {
+	t.Parallel()
+	client := testapp.New(t, withoutTrimming)
+	lena := client.ActingAs(testapp.CreateUser(t, client, testapp.User{}))
+
+	lena.PostJSON(reportsPath, body(map[string]any{"title": " Dark mode ", "description": " "})).AssertCreated()
+
+	client.AssertDatabaseHas("feedback_items", map[string]any{"title": "Dark mode", "description": nil})
 }
 
 func TestTheAddressOfTheReportsPage(t *testing.T) {

@@ -67,7 +67,7 @@ func (d *Documents) Form(ctx context.Context, person *people.Person) (*Form, err
 	form := &Form{
 		Version: documentVersion,
 		Access:  access,
-		Theme:   d.settings.Theme,
+		Theme:   d.theme(ctx),
 		Dir:     text.Get("dir"),
 		URLs:    FormURLs{MyReports: myReports, Stylesheet: stylesheet(ctx)},
 	}

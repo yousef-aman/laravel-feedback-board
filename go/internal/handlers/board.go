@@ -14,9 +14,7 @@ import (
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/documents"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
@@ -25,8 +23,7 @@ import (
 // Board is for developers. All of its routes need DevelopersOnly.
 type Board struct {
 	Documents     documents.ForDevelopers
-	Files         files.Storage
-	Once          once.Guard
+	Comments      NewComment
 	ReplyMaxChars int
 	Texts         *texts.Catalog
 }
