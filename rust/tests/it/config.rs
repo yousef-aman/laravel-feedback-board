@@ -12,7 +12,7 @@ fn with_own_texts() -> Application {
 
 fn with_other_limits() -> Application {
     create_with(|settings| {
-        settings.max_files = 0;
+        settings.max_files = 1;
         settings.max_kb = 1536;
         settings.extensions = [" .PDF", "png", "pdf", ""].map(str::to_owned).to_vec();
     })

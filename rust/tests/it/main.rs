@@ -19,6 +19,7 @@ mod recorded;
 mod replies;
 mod reports;
 mod screens;
+mod settings;
 mod signed_query;
 mod slow_uploads;
 mod theme;

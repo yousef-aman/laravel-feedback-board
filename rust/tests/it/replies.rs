@@ -12,14 +12,12 @@ use laravel::testing::{TestRequest, TestResponse};
 use serde_json::Value;
 
 use crate::support::pictures::PNG;
-use crate::support::{REPORTS, User, comment_by, configure, create, create_with, send_report};
+use crate::support::{
+    REPORTS, User, comment_by, configure, create, create_with, send_report, with_a_broken_disk,
+};
 
 fn with_small_files() -> Application {
     create_with(|settings| settings.max_kb = 1)
-}
-
-fn with_a_broken_disk() -> Application {
-    create_with(|settings| settings.disk = "gone".to_owned())
 }
 
 fn with_a_listener_that_fails_once() -> Application {

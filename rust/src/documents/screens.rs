@@ -123,7 +123,7 @@ impl Documents<'_> {
         }
 
         json!({
-            "max_files": settings.max_files(),
+            "max_files": settings.max_files,
             "max_kb": settings.max_kb,
             "extensions": extensions,
         })

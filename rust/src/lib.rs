@@ -14,6 +14,7 @@
 //!   the change is saved.
 
 mod actions;
+mod checks;
 mod commands;
 mod context;
 mod current_user;

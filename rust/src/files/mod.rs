@@ -140,7 +140,7 @@ pub async fn add(
     upload: Upload,
     words: Words,
 ) -> laravel::Result<FeedbackAttachment> {
-    let max_files = laravel::config().section::<Settings>().max_files();
+    let max_files = laravel::config().section::<Settings>().max_files;
     let same_place = match comment_id {
         Some(id) => FeedbackAttachment::feedback_comment_id.eq(id),
         None => FeedbackAttachment::feedback_comment_id.is_null(),

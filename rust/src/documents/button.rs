@@ -75,7 +75,7 @@ impl Documents<'_> {
                 "stylesheet": stylesheet(),
             },
             "attachments": {
-                "max_files": settings.max_files(),
+                "max_files": settings.max_files,
                 "max_kb": settings.max_kb,
                 "extensions": settings.allowed_extensions(),
             },
@@ -106,7 +106,7 @@ impl Documents<'_> {
         let settings = self.settings();
         let extensions = settings.allowed_extensions().join(", ").to_uppercase();
         let megabytes = settings.max_megabytes();
-        let max_files = settings.max_files().to_string();
+        let max_files = settings.max_files.to_string();
         let hint = [
             words.get("form.paste_hint").to_owned(),
             words.fill(

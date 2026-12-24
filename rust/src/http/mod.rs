@@ -74,7 +74,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
 }
 
 fn limit(name: &str, per_minute: u32) -> Throttle {
-    Throttle::per_minute(per_minute.max(1)).bucket(format!("{NAMESPACE}.{name}"))
+    Throttle::per_minute(per_minute).bucket(format!("{NAMESPACE}.{name}"))
 }
 
 // A file that is a little too large is let in, so that the answer can name it. A slow connection has

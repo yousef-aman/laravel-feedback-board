@@ -4,7 +4,7 @@ use laravel::auth::Authenticatable;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{Account, Member, User, create, create_with, host, send_report};
+use crate::support::{Account, Member, User, create, host, send_report};
 
 fn with_members() -> Application {
     host(FeedbackBoard::<Member>::new()).create()
@@ -110,17 +110,6 @@ async fn a_user_of_another_type_is_a_guest(app: Application) -> laravel::Result<
         .await
         .assert_redirect_to("/login");
     Ok(())
-}
-
-#[laravel::test]
-async fn an_application_without_a_prefix_does_not_start() {
-    for prefix in ["", "/"] {
-        let app = create_with(move |settings| settings.route_prefix = prefix.to_owned());
-
-        let error = app.boot().await.expect_err("it started");
-
-        assert!(format!("{error:#}").contains("`route_prefix`"), "{error:#}");
-    }
 }
 
 #[laravel::test(app = create)]

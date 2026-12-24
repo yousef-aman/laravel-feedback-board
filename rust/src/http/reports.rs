@@ -75,7 +75,7 @@ pub async fn store(
                 "url": route!(pages::reports, [("report", report.id)])?,
                 "attachments": {
                     "url": route!(attachments::store, parameters)?,
-                    "max_files": settings.max_files(),
+                    "max_files": settings.max_files,
                     "open_until": iso(attachments::open_until(report.created_at)),
                 },
             },

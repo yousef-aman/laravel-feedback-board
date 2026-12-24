@@ -9,6 +9,7 @@ use std::env;
 use feedback_board::{FeedbackBoard, FeedbackUser, Settings};
 use laravel::Application;
 use laravel::auth::UserProvider;
+use laravel::config::filesystems::{Filesystems, LocalDisk};
 use laravel::foundation::ApplicationBuilder;
 use laravel::inertia::{self, RootPage};
 use laravel::model;
@@ -38,6 +39,16 @@ pub fn configure() -> ApplicationBuilder {
 pub fn create_with(change: impl FnOnce(&mut Settings) + 'static) -> Application {
     configure()
         .with_config(|config, _| change(config.section_mut::<Settings>()))
+        .create()
+}
+
+// A file is no directory, so nothing can be written there.
+pub fn with_a_broken_disk() -> Application {
+    configure()
+        .with_config(|config, _| {
+            let disk = LocalDisk::new(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
+            config.section_mut::<Filesystems>().add_disk("local", disk);
+        })
         .create()
 }
 

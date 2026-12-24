@@ -11,7 +11,7 @@ use crate::http::Refusal;
 use crate::person::FeedbackUser;
 use crate::settings::Settings;
 use crate::texts::Texts;
-use crate::{NAMESPACE, http, launcher, migrations};
+use crate::{NAMESPACE, checks, http, launcher, migrations};
 
 /// Adds the feedback board to an application whose users are `U`.
 ///
@@ -116,14 +116,7 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
     }
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {
-        let prefix = &app.config().section::<Settings>().route_prefix;
-        if prefix.trim_matches('/').is_empty() {
-            return Err(laravel::Error::msg(
-                "the `route_prefix` of the feedback board is empty: it needs a part of the address of its own",
-            ));
-        }
-
-        Ok(())
+        checks::check(app.config())
     }
 
     fn register(&self, app: &mut Registrar) {
@@ -136,9 +129,12 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
         app.instance(Texts::new(self.texts, fallback));
         app.migrations().add(migrations());
         app.discover(env!("CARGO_CRATE_NAME"));
-        app.routing()
-            .assets(NAMESPACE, laravel::embed!("dist"))
-            .web(move |route| http::routes(route, &settings));
+        app.routing().assets(NAMESPACE, laravel::embed!("dist"));
+        // With other settings, a route itself can fail before `boot` names the problems.
+        if checks::check(app.config()).is_ok() {
+            app.routing()
+                .web(move |route| http::routes(route, &settings));
+        }
         app.middleware().web(|web| {
             web.prepend(http::answer_as_api);
             web.append(launcher::meet_reader);

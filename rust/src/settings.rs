@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::IMAGES;
 
-/// How the feedback board behaves.
+/// How the feedback board behaves. An application with settings that cannot work does not start.
 ///
 /// Settings with a `FEEDBACK_BOARD_*` variable are read from the environment. Change any of them
 /// where the application sets its configuration:
@@ -40,7 +40,7 @@ pub struct Settings {
     #[section(default = 10_240)]
     pub max_kb: u64,
 
-    /// The most files in the report form, and in one reply. At least 1.
+    /// The most files in the report form, and in one reply.
     #[section(default = 10)]
     pub max_files: usize,
 
@@ -80,10 +80,6 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub(crate) fn max_files(&self) -> usize {
-        self.max_files.max(1)
-    }
-
     pub(crate) fn allowed_extensions(&self) -> Vec<String> {
         let mut extensions = Vec::new();
         for extension in &self.extensions {
