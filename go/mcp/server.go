@@ -26,7 +26,8 @@ import (
 
 const version = "1.1.0"
 
-// Server is for the settings of the board, which lets only agents with a key in.
+// Server answers the agents. Set it as cfg.MCP.Server: the board lets only
+// agents with a key through to it.
 func Server(settings agents.Settings) http.Handler {
 	notes := []tool{listReports(settings), getReport(settings), getReportImages(settings), addNote(), linkPullRequest()}
 	drafts := []tool{finishReport(settings), releaseReply(settings), setPriority(), attachFixImage(settings)}
