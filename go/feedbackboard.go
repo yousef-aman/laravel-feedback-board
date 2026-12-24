@@ -105,6 +105,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				},
 			},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
+			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Texts: catalog},
 		}.register(route)
 	})
 	if cfg.MCP.Enabled {

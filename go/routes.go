@@ -31,6 +31,7 @@ type routes struct {
 	pages       handlers.Pages
 	reports     handlers.Reports
 	attachments handlers.Attachments
+	agentKeys   handlers.AgentKeys
 }
 
 func (b routes) register(route *routing.Router) {
@@ -52,6 +53,9 @@ func (b routes) register(route *routing.Router) {
 		Middleware(perMinute("files", filesPerMinute)).
 		Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).
 		Timeout(uploadTimeout)
+	api.Get("/agent-keys", b.agentKeys.Index).Name("agent-keys.index")
+	api.Post("/agent-keys", b.agentKeys.Store).Name("agent-keys.store")
+	api.Post("/agent-keys/{id}/revoke", b.agentKeys.Revoke).Name("agent-keys.revoke").Where("id", routing.Number)
 }
 
 type agentRoutes struct {
