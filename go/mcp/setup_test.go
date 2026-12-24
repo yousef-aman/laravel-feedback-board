@@ -139,11 +139,16 @@ func (a agent) file(file models.Attachment) models.Attachment {
 	if file.MIME == nil {
 		file.MIME = new("text/plain")
 	}
-	if err := model.Create(a.Context(), &file); err != nil {
-		a.t.Fatal(err)
-	}
+	a.create(&file)
 
 	return file
+}
+
+func (a agent) create[M any](m *M) {
+	a.t.Helper()
+	if err := model.Create(a.Context(), m); err != nil {
+		a.t.Fatal(err)
+	}
 }
 
 // request sends any method of the protocol.
