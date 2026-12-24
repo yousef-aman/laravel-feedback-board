@@ -1,5 +1,5 @@
+import { isSignedOut } from '../core/errors'
 import { LAUNCHER_ICONS } from '../core/icons'
-import { ReportApiError } from '../core/request'
 import { loadButtonConfig } from '../core/screens'
 import type { FormConfig, ReportConfig } from '../core/types'
 import type { ReportPage } from '../react/ReportSheet'
@@ -42,6 +42,11 @@ function write(element: Element, text: string): void {
     if (element.textContent !== text) element.textContent = text
 }
 
+/** The person a form is for, as its address names them. The link is the same for everybody. */
+function userOf(config: ReportConfig | null): string | null | undefined {
+    return config?.access === 'form' ? new URL(config.urls.reports, document.baseURI).searchParams.get('user') : config?.access
+}
+
 class ButtonElement extends ConfiguredElement<ReportConfig> {
     readonly #button = launcher('button', 'chat-bubble-oval-left-ellipsis', { 'type': 'button', 'aria-haspopup': 'dialog' })
     readonly #link = launcher('a', 'chat-bubble-left-right')
@@ -58,6 +63,9 @@ class ButtonElement extends ConfiguredElement<ReportConfig> {
 
     #question = 0
     readonly #refresh = (): void => void this.#ask()
+    readonly #returned = ({ persisted }: PageTransitionEvent): void => {
+        if (persisted) void this.#ask(true)
+    }
     readonly #pages = new InertiaPages((config) => this.take(config), this.#refresh)
 
     constructor() {
@@ -71,11 +79,17 @@ class ButtonElement extends ConfiguredElement<ReportConfig> {
         super.connectedCallback()
         this.#pages.follow()
         document.addEventListener(REFRESH, this.#refresh)
+        window.addEventListener('pageshow', this.#returned)
     }
 
     protected override release(): void {
         this.#pages.leave()
         document.removeEventListener(REFRESH, this.#refresh)
+        window.removeEventListener('pageshow', this.#returned)
+        this.#drop()
+    }
+
+    #drop(): void {
         this.#form?.unmount()
         this.#form = this.#wanted = null
         this.#isOpen = false
@@ -178,18 +192,26 @@ class ButtonElement extends ConfiguredElement<ReportConfig> {
         form.render({ ...sheet, open: true })
     }
 
-    async #ask(): Promise<void> {
+    /** `isBack`: the browser brought the page back as it was left, for somebody else or for nobody by now. */
+    async #ask(isBack = false): Promise<void> {
         const address = this.dataset['config']
         if (!address) return
 
         const question = ++this.#question
+        const user = userOf(this.config)
+        let config: ReportConfig | null = null
         try {
-            const config = await loadButtonConfig(address)
-            if (question === this.#question) this.take(config)
+            config = await loadButtonConfig(address)
         } catch (error) {
             // Nobody is signed in. After any other failure the button stays as it is.
-            if (error instanceof ReportApiError && error.status === 401 && question === this.#question) this.take(null)
+            if (!isSignedOut(error)) return
         }
+        if (isBack) {
+            // Who comes back to their own page finds everything as they left it.
+            if (userOf(config) === user) return
+            this.#drop()
+        }
+        if (question === this.#question) this.take(config)
     }
 }
 
