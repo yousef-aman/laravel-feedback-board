@@ -17,7 +17,9 @@ import (
 // Config is the board's settings. Those that differ between servers come from
 // FEEDBACK_BOARD_* variables, and the functions given to [New] may change any.
 type Config struct {
-	// Project names this app in its reports. FEEDBACK_BOARD_PROJECT sets it.
+	// Project is the name that new reports are filed under. It is only a
+	// label: apps with different users must not share these tables.
+	// FEEDBACK_BOARD_PROJECT sets it.
 	Project string
 	// RoutePrefix starts the address of everything the board serves.
 	RoutePrefix string
