@@ -40,5 +40,5 @@ pub async fn show(
         .content_type(mime.to_lowercase())
         .into_response()
         .with_header(header::CONTENT_SECURITY_POLICY, PICTURE_POLICY)
-        .with_header(header::CACHE_CONTROL, "private, no-store"))
+        .with_header(header::CACHE_CONTROL, "no-store, private"))
 }
