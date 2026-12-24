@@ -67,6 +67,9 @@ func TestAChangeEndsWithItsRoute(t *testing.T) {
 	t.Parallel()
 	const timeout = 500 * time.Millisecond
 	hung := testapp.RemoteDisk(t, func(_ http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			return
+		}
 		select {
 		case <-r.Context().Done():
 		case <-t.Context().Done():

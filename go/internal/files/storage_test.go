@@ -3,11 +3,13 @@ package files_test
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -96,6 +98,34 @@ func TestAFileThatMayHaveARowStays(t *testing.T) {
 	}
 	if len(reported) != 1 || !strings.Contains(reported[0], left[0]) {
 		t.Errorf("the app reported %v, want an error about %s", reported, left[0])
+	}
+}
+
+func TestAnUploadThatIsCutOffLeavesNoFile(t *testing.T) {
+	t.Parallel()
+	var asked []string
+	client := testapp.New(t, testapp.RemoteDisk(t, func(_ http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path)
+		if r.Method == http.MethodPut {
+			// The file is there, but nobody hears of it.
+			io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+		}
+	}), laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Routes.Web = func(route *routing.Router, _ *config.Config) {
+			route.Post(toReport, take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
+				ctx, cancel := context.WithTimeout(r, 200*time.Millisecond)
+				defer cancel()
+
+				return files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "remote"}.AddToReport(ctx, file, models.Report{ID: 1})
+			}))
+		}
+	}))
+
+	add(client, toReport).AssertStatus(http.StatusInternalServerError)
+
+	if len(asked) != 2 || asked[1] != strings.Replace(asked[0], "PUT", "DELETE", 1) {
+		t.Errorf("the disk was asked for %v, want the file to go again", asked)
 	}
 }
 
