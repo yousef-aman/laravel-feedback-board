@@ -142,6 +142,8 @@ A mail has the language of the page of whoever caused it. When your app knows th
 func (u User) PreferredLocale() string { return u.Locale }
 ```
 
+A coding agent or a terminal command has no page. The mail it causes is in your app's default language (`APP_LOCALE`), unless the user model names the person's own.
+
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
 To change how a mail looks, edit a copy of its view, `resources/views/vendor/feedback-board/mail.html`. This command makes the copy:
@@ -150,7 +152,7 @@ To change how a mail looks, edit a copy of its view, `resources/views/vendor/fee
 laravel vendor:publish feedback-board mail
 ```
 
-What the mail says is among the [texts that you can change](#languages-and-texts).
+What the mail says is among the [texts that you can change](#languages-and-texts). Only its last line, "All rights reserved.", is Laravel's: it comes from your app's language files, such as `lang/ar.json`, like the messages of failed validation.
 
 ## Inertia
 
