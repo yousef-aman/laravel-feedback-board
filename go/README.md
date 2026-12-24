@@ -21,7 +21,7 @@ The same package exists for [Laravel in PHP](https://github.com/yousef-aman/lara
 
 - Go 1.27 or newer.
 - `go.laravel.com` 0.5 with a database. The package is tested on SQLite, MySQL 8.4 and PostgreSQL 17.
-- Users who sign in with Laravel's session guard, `auth.Session`, and whose model has a field `ID`. The package knows one user model. For the board, someone of another user type is a guest.
+- Users who sign in with Laravel's session guard, `auth.Session`, and whose model has a field `ID`. `AuthIdentifier` has to return that ID as text. With anything else there, such as a UUID of its own column, the package cannot find a user again: names are missing, and nobody gets mail. The package knows one user model. For the board, someone of another user type is a guest.
 - An app at the root of its domain or subdomain. Laravel for Go makes no addresses for an app under a path such as `example.com/shop`.
 
 ## Installation
