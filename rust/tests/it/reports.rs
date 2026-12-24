@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use feedback_board::FeedbackCreated;
 use laravel::Application;
 use laravel::event::Event;
+use laravel::http::middleware::{ConvertEmptyStringsToNull, TrimStrings};
 use laravel::http::{HeaderValue, Next, Response};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -41,6 +42,16 @@ fn with_an_old_browser() -> Application {
             middleware.web(|web| {
                 web.prepend(send_bytes_that_are_not_text);
             });
+        })
+        .create()
+}
+
+// An application that only has panels of Filament needs the spaces that people type there.
+fn without_trimming() -> Application {
+    configure()
+        .with_middleware(|middleware, _| {
+            middleware.remove::<TrimStrings>();
+            middleware.remove::<ConvertEmptyStringsToNull>();
         })
         .create()
 }
@@ -298,6 +309,31 @@ async fn a_report_needs_its_fields(app: Application) -> laravel::Result<()> {
     }
 
     app.assert_database_empty("feedback_items").await;
+    Ok(())
+}
+
+#[laravel::test(app = without_trimming)]
+async fn the_fields_are_trimmed_in_every_application(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let answer = app
+        .post(REPORTS)
+        .acting_as(&user)
+        .json(json!({ "type": "bug", "title": " Spaces around ", "description": " " }))
+        .await;
+
+    answer.assert_status(201);
+    app.assert_database_has(
+        "feedback_items",
+        json!({ "title": "Spaces around", "description": null }),
+    )
+    .await;
+    let id = &answer.json()["data"]["id"];
+    app.post(format!("{REPORTS}/{id}/replies"))
+        .acting_as(&user)
+        .json(json!({ "body": " " }))
+        .await
+        .assert_status(422);
     Ok(())
 }
 
