@@ -4,13 +4,14 @@ package agents
 import (
 	"net/http"
 
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 )
 
 // Settings is what a [Server] needs from the board.
 type Settings struct {
-	// Highest is the most that any key allows.
-	Highest models.Level
+	Replies    reports.PreparedReplies
+	MaxImages  int
+	MaxImageKB int
 }
 
 // Server answers the requests of agents, after [Authenticate].

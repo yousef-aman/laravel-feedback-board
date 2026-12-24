@@ -35,6 +35,11 @@ type Report struct {
 	Comments    []Comment    `model:"has_many,foreign_key=feedback_item_id"`
 	Attachments []Attachment `model:"has_many,foreign_key=feedback_item_id"`
 	Activities  []Activity   `model:"has_many,foreign_key=feedback_item_id"`
+
+	CommentsCount    int64 `model:"count"`
+	AttachmentsCount int64 `model:"count"`
+
+	WaitingReply *PreparedReply `model:"has_one,foreign_key=feedback_item_id,scope=Waiting,of_many=latest"`
 }
 
 func (Report) TableName() string { return "feedback_items" }

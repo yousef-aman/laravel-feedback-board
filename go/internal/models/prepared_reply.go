@@ -41,6 +41,11 @@ type PreparedReply struct {
 
 func (PreparedReply) TableName() string { return "feedback_prepared_replies" }
 
+// Waiting is a scope for the replies that a developer can still send.
+func (PreparedReply) Waiting(q *model.Builder[PreparedReply]) *model.Builder[PreparedReply] {
+	return q.WhereIn("state", WaitingReplies)
+}
+
 // Fingerprint changes with everything that a developer sees before sending the reply. The time of the last
 // change is no part of it, as two changes in the same second would share it.
 func (r PreparedReply) Fingerprint() string {

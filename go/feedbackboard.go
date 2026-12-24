@@ -37,6 +37,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 	"github.com/yousef-aman/laravel-feedback-board/go/migrations"
@@ -81,6 +82,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	}
 
 	storage := cfg.Attachments.storage()
+	replies := reports.PreparedReplies{Enabled: cfg.MCP.highestLevel().AtLeast(models.LevelDrafts), People: users}
 	documents := screens.New(screens.Settings{
 		Theme:  cfg.Theme,
 		Files:  storage.Policy,
@@ -126,7 +128,11 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				prefix:            cfg.RoutePrefix,
 				requestsPerMinute: cfg.MCP.RequestsPerMinute,
 				authenticate:      agents.Authenticate{People: users, Highest: cfg.MCP.highestLevel()},
-				server:            cfg.MCP.Server(agents.Settings{Highest: cfg.MCP.highestLevel()}),
+				server: cfg.MCP.Server(agents.Settings{
+					Replies:    replies,
+					MaxImages:  cfg.MCP.MaxImages,
+					MaxImageKB: cfg.MCP.MaxImageKB,
+				}),
 			}.register(route)
 		})
 	}

@@ -22,6 +22,11 @@ func Report(ctx context.Context, id int64) (string, error) {
 	return urls.Route(ctx, Name+".page", "report", id)
 }
 
+// ReportOnBoard is where developers work on the report.
+func ReportOnBoard(ctx context.Context, id int64) (string, error) {
+	return urls.Route(ctx, Name+".board.page", "report", id)
+}
+
 func File(ctx context.Context, id int64) (string, error) {
 	return urls.Route(ctx, Name+".attachments.show", "attachment", id)
 }
