@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/str"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 )
 
 // MaxKeys is the most keys of one developer.
@@ -57,13 +58,18 @@ func KeysOf(ctx context.Context, owner models.UserRef) ([]models.AgentKey, error
 	return keys, nil
 }
 
-// RevokeKey leaves the keys of other developers alone.
-func RevokeKey(ctx context.Context, owner models.UserRef, id int64) error {
-	if _, err := ownedBy(owner).WhereEq("id", id).Delete(ctx); err != nil {
+// RevokeKey leaves the keys of other developers alone. What was approved through the key is a draft again.
+func RevokeKey(ctx context.Context, replies reports.PreparedReplies, owner models.UserRef, id int64) error {
+	revoked, err := ownedBy(owner).WhereEq("id", id).Delete(ctx)
+	if err != nil {
 		return fmt.Errorf("agents: revoking key %d: %w", id, err)
 	}
+	if revoked == 0 {
+		return nil
+	}
+	_, err = replies.ReturnToDraft(ctx, id)
 
-	return nil
+	return err
 }
 
 func ownedBy(owner models.UserRef) *model.Builder[models.AgentKey] {

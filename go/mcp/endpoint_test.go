@@ -2,6 +2,7 @@ package mcp_test
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -10,57 +11,13 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/model"
 	"go.laravel.com/schema"
 	"go.laravel.com/webtest"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
-
-const path = "/feedback-board/mcp"
-
-func withAgents(outcomes string) laraveltest.Option {
-	return testapp.Configure(func(cfg *feedbackboard.Config) {
-		cfg.MCP.Enabled, cfg.MCP.Outcomes = true, outcomes
-	})
-}
-
-func createDeveloper(t *testing.T, client *laraveltest.Client) *testapp.User {
-	t.Helper()
-
-	return testapp.CreateUser(t, client, testapp.User{Name: "Omar", IsDeveloper: true})
-}
-
-func refOf(user *testapp.User) models.UserRef {
-	return models.UserRef{Type: "user", ID: models.RefText(user.AuthIdentifier())}
-}
-
-func issueKey(t *testing.T, client *laraveltest.Client, owner *testapp.User, level models.Level) (*models.AgentKey, string) {
-	t.Helper()
-	key, plain, err := agents.IssueKey(client.Context(), refOf(owner), "laptop", level)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return key, plain
-}
-
-func update[M any](t *testing.T, client *laraveltest.Client, m *M, values db.Values) {
-	t.Helper()
-	if err := model.Update(client.Context(), m, values); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func remove[M any](t *testing.T, client *laraveltest.Client, m *M) {
-	t.Helper()
-	if err := model.Delete(client.Context(), m); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func ping(client *laraveltest.Client) *webtest.Response {
 	return client.PostJSON(path, map[string]any{"jsonrpc": "2.0", "id": 1, "method": "ping"})
@@ -132,9 +89,7 @@ func TestAKeyStopsAtOnce(t *testing.T) {
 		ping(client.WithToken(plain)).AssertOK()
 	}
 
-	if err := agents.RevokeKey(client.Context(), refOf(omar), laptop.ID); err != nil {
-		t.Fatal(err)
-	}
+	client.ActingAs(omar).PostJSON(fmt.Sprintf("/feedback-board/api/v1/agent-keys/%d/revoke", laptop.ID), nil).AssertOK()
 	update(t, client, dana, db.Values{"is_developer": false})
 
 	assertUnauthenticated(t, ping(client.WithToken(ofLaptop)))
@@ -167,9 +122,7 @@ func TestTheLastUseIsSavedOnceAMinute(t *testing.T) {
 
 func TestEachKeyHasALimitOfItsOwn(t *testing.T) {
 	t.Parallel()
-	client := testapp.New(t, testapp.Configure(func(cfg *feedbackboard.Config) {
-		cfg.MCP.Enabled, cfg.MCP.RequestsPerMinute = true, 2
-	}))
+	client := testapp.New(t, withAgents("off", func(cfg *feedbackboard.Config) { cfg.MCP.RequestsPerMinute = 2 }))
 	client.Freeze()
 	omar := createDeveloper(t, client)
 	_, ofLaptop := issueKey(t, client, omar, models.LevelNotes)

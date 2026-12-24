@@ -268,3 +268,33 @@ func TestRevokingAKey(t *testing.T) {
 	as.PostJSON(revokePath(laptop.ID), nil).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.name", "phone")
 	client.AssertModelMissing(&laptop)
 }
+
+func TestWhatARevokedKeyApprovedIsADraftAgain(t *testing.T) {
+	t.Parallel()
+	client := testapp.New(t, withAgents("send"))
+	omar := testapp.CreateUser(t, client, testapp.User{IsDeveloper: true})
+	dana := testapp.CreateUser(t, client, testapp.User{IsDeveloper: true})
+	laptop := createKey(t, client, omar, models.AgentKey{Name: "laptop", Level: models.LevelSend})
+	approved := func(via models.Via) models.PreparedReply {
+		return testapp.CreatePreparedReply(t, client, omar, models.PreparedReply{
+			ReportID:    testapp.CreateReport(t, client, omar, models.Report{}).ID,
+			State:       models.ReplyApproved,
+			AgentKeyID:  &laptop.ID,
+			ApprovedBy:  omar.Ref(),
+			ApprovedVia: &via,
+		})
+	}
+	throughTheKey, onTheBoard := approved(models.ViaTerminal), approved(models.ViaBoard)
+	assertStates := func(want ...models.ReplyState) {
+		t.Helper()
+		got := []models.ReplyState{client.Find[models.PreparedReply](throughTheKey.ID).State, client.Find[models.PreparedReply](onTheBoard.ID).State}
+		if !slices.Equal(got, want) {
+			t.Errorf("the replies are %v, want %v", got, want)
+		}
+	}
+
+	client.ActingAs(dana).PostJSON(revokePath(laptop.ID), nil).AssertOK()
+	assertStates(models.ReplyApproved, models.ReplyApproved)
+	client.ActingAs(omar).PostJSON(revokePath(laptop.ID), nil).AssertOK()
+	assertStates(models.ReplyDraft, models.ReplyApproved)
+}

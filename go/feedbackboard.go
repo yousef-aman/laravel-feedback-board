@@ -36,6 +36,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 	"github.com/yousef-aman/laravel-feedback-board/go/migrations"
@@ -100,6 +101,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	})
 	app.Commands(&commands.AgentKey{People: users, UserType: cfg.UserType, Levels: cfg.MCP.levels()})
 	guard := once.Guard{Texts: catalog}
+	replies := reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users}
 	comments := handlers.NewComment{Files: storage, Texts: catalog, Once: guard}
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		router = route
@@ -121,11 +123,11 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 			board:       newBoard(cfg, users, catalog, comments),
-			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Texts: catalog},
+			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Replies: replies, Texts: catalog},
 		}.register(route)
 	})
 	if cfg.MCP.Enabled {
-		agents := newAgentRoutes(cfg, users, catalog, storage)
+		agents := newAgentRoutes(cfg, replies, catalog, storage)
 		app.Bare(func(route *routing.Router, _ *config.Config) { agents.register(route) })
 	}
 

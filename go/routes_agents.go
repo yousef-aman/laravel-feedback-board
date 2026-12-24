@@ -13,7 +13,6 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
@@ -30,13 +29,11 @@ type agentRoutes struct {
 	afterImages  handlers.AfterImages
 }
 
-func newAgentRoutes(cfg Config, users people.Directory, catalog *texts.Catalog, storage files.Storage) agentRoutes {
-	replies := reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users}
-
+func newAgentRoutes(cfg Config, replies reports.PreparedReplies, catalog *texts.Catalog, storage files.Storage) agentRoutes {
 	return agentRoutes{
 		prefix:            cfg.RoutePrefix,
 		requestsPerMinute: cfg.MCP.RequestsPerMinute,
-		authenticate:      agents.Authenticate{People: users, Highest: cfg.MCP.highestLevel()},
+		authenticate:      agents.Authenticate{People: replies.People, Highest: cfg.MCP.highestLevel()},
 		server: cfg.MCP.Server(agents.Settings{
 			Replies:       replies,
 			ReplyMaxChars: cfg.MCP.ReplyMaxChars,

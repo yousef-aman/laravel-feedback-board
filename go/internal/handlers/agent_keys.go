@@ -15,14 +15,16 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
 
 // AgentKeys lets developers manage the keys of their own agents.
 type AgentKeys struct {
 	// Levels are those of a new key. An app without agents has none.
-	Levels []models.Level
-	Texts  *texts.Catalog
+	Levels  []models.Level
+	Replies reports.PreparedReplies
+	Texts   *texts.Catalog
 }
 
 type agentKey struct {
@@ -87,7 +89,7 @@ func (h AgentKeys) Revoke(r *web.Request) *web.Response {
 	}
 	// The route takes only digits. A number that is too large becomes the largest one, which is no key.
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := agents.RevokeKey(r, people.From(r).Ref, id); err != nil {
+	if err := agents.RevokeKey(r, h.Replies, people.From(r).Ref, id); err != nil {
 		return web.Fail(err)
 	}
 
