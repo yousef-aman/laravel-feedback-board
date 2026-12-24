@@ -455,7 +455,7 @@ class FeedbackDetail extends Component
         }
 
         try {
-            return Carbon::parse($at)->diffForHumans($this->item->created_at);
+            return Time::ago(Carbon::parse($at), than: $this->item->created_at);
         } catch (\Throwable) {
             return null;
         }

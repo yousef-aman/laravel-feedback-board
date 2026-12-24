@@ -50,16 +50,16 @@ final class Time
 
     /**
      * "5 minutes ago" in the app's language, set explicitly (Carbon follows it only through its Laravel
-     * provider). $absolute drops "ago": "5 minutes".
+     * provider). $absolute drops "ago": "5 minutes". $than counts from another time: "5 minutes before".
      */
-    public static function ago(?CarbonInterface $time, bool $absolute = false): string
+    public static function ago(?CarbonInterface $time, bool $absolute = false, ?CarbonInterface $than = null): string
     {
         if ($time === null) {
             return '';
         }
 
         return $time->copy()->setLocalTranslator(self::translator(app()->getLocale()))
-            ->diffForHumans($absolute ? ['syntax' => CarbonInterface::DIFF_ABSOLUTE] : []);
+            ->diffForHumans(['other' => $than, ...($absolute ? ['syntax' => CarbonInterface::DIFF_ABSOLUTE] : [])]);
     }
 
     /** "2 days 4 hours": at most two units in the app's language, rounded down to the minute, never under one. */
