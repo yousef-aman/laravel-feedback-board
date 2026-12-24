@@ -38,5 +38,5 @@ pub struct FeedbackStatusChanged {
 pub struct FeedbackReopened {
     pub report_id: i64,
     /// The ID of the comment that says what is still wrong, if the reporter wrote one.
-    pub reply_id: Option<i64>,
+    pub comment_id: Option<i64>,
 }

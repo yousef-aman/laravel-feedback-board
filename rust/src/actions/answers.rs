@@ -48,7 +48,7 @@ async fn reopen(
     reporter: &CurrentUser,
 ) -> laravel::Result<()> {
     let report_id = report.id;
-    let reply_id = match note {
+    let comment_id = match note {
         Some(note) => {
             let reply = comments::add_quietly(NewComment {
                 report_id,
@@ -64,11 +64,11 @@ async fn reopen(
 
     // It clears the answer, so the new one is saved after it.
     reports::change_status(report, Status::InReview, reporter, None).await?;
-    record(report, ReporterAnswer::NotFixed, reply_id, reporter).await?;
+    record(report, ReporterAnswer::NotFixed, comment_id, reporter).await?;
 
     FeedbackReopened {
         report_id,
-        reply_id,
+        comment_id,
     }
     .dispatch()
     .await
@@ -77,7 +77,7 @@ async fn reopen(
 async fn record(
     report: &mut FeedbackItem,
     answer: ReporterAnswer,
-    reply_id: Option<i64>,
+    comment_id: Option<i64>,
     reporter: &CurrentUser,
 ) -> laravel::Result<()> {
     update!(report {
@@ -93,7 +93,7 @@ async fn record(
             ReporterAnswer::Fixed => ActivityAction::ReporterConfirmed,
             ReporterAnswer::NotFixed => ActivityAction::ReporterReopened,
         },
-        properties: reply_id.map(|id| json!({ "comment_id": id })),
+        properties: comment_id.map(|id| json!({ "comment_id": id })),
     })
     .await?;
 

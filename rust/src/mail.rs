@@ -106,7 +106,7 @@ async fn a_report_was_finished(event: Event<FeedbackStatusChanged>) {
 async fn a_report_was_reopened(event: Event<FeedbackReopened>) {
     attempt(async {
         let report = report(event.report_id).await?;
-        let note = public_comment(event.reply_id).await?;
+        let note = public_comment(event.comment_id).await?;
 
         Letter {
             kind: "reopened",

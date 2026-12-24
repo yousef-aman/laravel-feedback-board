@@ -168,7 +168,7 @@ async fn a_not_yet_opens_the_report_again(app: Application) -> laravel::Result<(
     .await;
     events.assert_dispatched_times::<FeedbackReopened>(1);
     events.assert_dispatched_where::<FeedbackReopened>(|event| {
-        event.report_id == reporter.report && note["id"].as_i64() == event.reply_id
+        event.report_id == reporter.report && note["id"].as_i64() == event.comment_id
     });
     events.assert_dispatched_where::<FeedbackReplied>(|event| event.is_quiet);
     events.assert_dispatched_where::<FeedbackStatusChanged>(|event| event.to == Status::InReview);
@@ -195,7 +195,7 @@ async fn a_not_yet_needs_no_note(app: Application) -> laravel::Result<()> {
         json!({ "action": "reporter_reopened", "properties": null }),
     )
     .await;
-    events.assert_dispatched_where::<FeedbackReopened>(|event| event.reply_id.is_none());
+    events.assert_dispatched_where::<FeedbackReopened>(|event| event.comment_id.is_none());
     Ok(())
 }
 
