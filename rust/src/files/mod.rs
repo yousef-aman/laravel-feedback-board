@@ -4,8 +4,10 @@ mod metadata;
 use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::create;
+use laravel::storage;
+use laravel::time::ToSpan;
 use laravel::validation::invalid;
-use laravel::{storage, str, task};
+use laravel::{str, task};
 
 use crate::current_user::CurrentUser;
 use crate::models::{FeedbackAttachment, FeedbackItem, FeedbackPreparedReply};
@@ -56,43 +58,44 @@ impl Upload {
         self.file.size()
     }
 
-    async fn write(&self, report_id: i64) -> laravel::Result<StoredFile> {
+    fn place(&self, report_id: i64) -> laravel::Result<StoredFile> {
         let config = laravel::config();
         let settings = config.section::<Settings>();
-        let disk = storage::disk(&settings.disk)?;
-        let directory = format!("{}/{report_id}", settings.directory);
-        let directory = directory.trim_start_matches('/');
-
-        let clean = if settings.strip_metadata && metadata::is_removable(&self.kind.mime) {
-            metadata::remove(&self.file.bytes().await?)
-        } else {
-            None
-        };
         let name = format!("{}.{}", str::random(40), self.kind.extension);
-        let (path, size) = match clean {
-            Some(picture) => {
-                let size = u64::try_from(picture.len())?;
-                let path = format!("{directory}/{name}");
-                disk.put(&path, picture).await?;
-                (path, size)
-            }
-            None => (
-                disk.put_file_as(directory, &self.file, &name).await?,
-                self.file.size(),
-            ),
-        };
+        let path = format!("{}/{report_id}/{name}", settings.directory);
 
         Ok(StoredFile {
             report_id,
             disk: settings.disk.clone(),
-            path,
+            path: path.trim_start_matches('/').to_owned(),
             name: shortened(self.file.client_name()),
             mime: self.kind.mime.clone(),
-            size: size.try_into()?,
+            size: self.file.size().try_into()?,
         })
+    }
+
+    async fn write(&self, place: &mut StoredFile) -> laravel::Result<()> {
+        let disk = storage::disk(&place.disk)?;
+        let strips = laravel::config().section::<Settings>().strip_metadata;
+        let clean = if strips && metadata::is_removable(&place.mime) {
+            metadata::remove(&self.file.bytes().await?)
+        } else {
+            None
+        };
+
+        if let Some(picture) = clean {
+            place.size = picture.len().try_into()?;
+            disk.put(&place.path, picture).await?;
+        } else {
+            let (directory, name) = place.path.rsplit_once('/').unwrap_or(("", &place.path));
+            disk.put_file_as(directory, &self.file, name).await?;
+        }
+
+        Ok(())
     }
 }
 
+#[derive(Clone)]
 pub struct StoredFile {
     report_id: i64,
     pub disk: String,
@@ -134,14 +137,39 @@ impl StoredFile {
     }
 }
 
+// A request that takes too long is cut off, and nobody else knows about its file.
+struct Unsaved(Option<StoredFile>);
+
+impl Drop for Unsaved {
+    fn drop(&mut self) {
+        let Some(file) = self.0.take() else { return };
+        let discarding = task::background(async move {
+            // A commit that had begun still ends.
+            task::sleep(1.seconds()).await;
+
+            file.discard().await
+        });
+        if let Err(error) = discarding {
+            laravel::report(error);
+        }
+    }
+}
+
 pub async fn store_with<T>(
     report_id: i64,
     upload: Upload,
     save: impl AsyncFnOnce(&StoredFile) -> laravel::Result<T>,
 ) -> laravel::Result<T> {
+    let mut file = upload.place(report_id)?;
+    let mut unsaved = Unsaved(Some(file.clone()));
     // The file is written first, because a slow disk would keep the report locked.
-    let file = upload.write(report_id).await?;
+    let written = upload.write(&mut file).await;
+    if let Err(error) = written {
+        unsaved.0 = None;
+        return Err(error);
+    }
     let saved = db::transaction(async |_| save(&file).await).await;
+    unsaved.0 = None;
     if saved.is_err()
         && let Err(error) = file.discard().await
     {
@@ -165,30 +193,26 @@ pub async fn add(
         None => FeedbackAttachment::feedback_comment_id.is_null(),
     };
 
-    // A browser that goes away in the middle would leave a file without a row.
-    task::spawn(async move {
-        store_with(report_id, upload, async |file| {
-            // Two uploads at once would both count the files before the other one's is there.
-            match &reporter {
-                Some(reporter) => FeedbackItem::locked_for(reporter, report_id).await?,
-                None => FeedbackItem::locked(report_id).await?,
-            };
+    store_with(report_id, upload, async |file| {
+        // Two uploads at once would both count the files before the other one's is there.
+        match &reporter {
+            Some(reporter) => FeedbackItem::locked_for(reporter, report_id).await?,
+            None => FeedbackItem::locked(report_id).await?,
+        };
 
-            let count = FeedbackAttachment::query()
-                .filter(FeedbackAttachment::feedback_item_id.eq(report_id))
-                .filter(same_place)
-                .count()
-                .await?;
-            if usize::try_from(count)? >= max_files {
-                let count = max_files.to_string();
-                invalid!(file => words.fill("form.max_files_reached", &[("count", &count)]));
-            }
+        let count = FeedbackAttachment::query()
+            .filter(FeedbackAttachment::feedback_item_id.eq(report_id))
+            .filter(same_place)
+            .count()
+            .await?;
+        if usize::try_from(count)? >= max_files {
+            let count = max_files.to_string();
+            invalid!(file => words.fill("form.max_files_reached", &[("count", &count)]));
+        }
 
-            file.save(comment_id).await
-        })
-        .await
+        file.save(comment_id).await
     })
-    .await?
+    .await
 }
 
 // A disk can't undo a delete, so it waits until the change is saved.
@@ -222,8 +246,49 @@ fn shortened(name: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod testing {
+    use laravel::axum::body::Body;
+    use laravel::axum::extract;
+    use laravel::prelude::*;
+
     use super::*;
+
+    #[laravel::input]
+    #[validate(anyone)]
+    struct Form {
+        #[validate(required)]
+        file: UploadedFile,
+    }
+
+    // As it arrives from a browser.
+    pub async fn upload(picture: &[u8]) -> laravel::Result<Upload> {
+        let head =
+            b"--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\n\r\n";
+        let request = extract::Request::builder()
+            .method("POST")
+            .header("content-type", "multipart/form-data; boundary=x")
+            .body(Body::from([head, picture, b"\r\n--x--\r\n"].concat()))?;
+        let mut request = Request::from_http(request);
+        request.load_input().await?;
+        let form: Form = request.validate().await?;
+
+        Ok(Upload::of_type(form.file, &["png"]).await?.unwrap())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future;
+    use std::time::Duration;
+
+    use laravel::stream::TryStreamExt;
+    use tokio::time::{sleep, timeout};
+
+    use super::testing::upload;
+    use super::*;
+    use crate::factories::reporter;
+    use crate::support::create;
+    use crate::support::pictures::PNG;
 
     #[test]
     fn a_long_name_keeps_its_extension() {
@@ -245,5 +310,37 @@ mod tests {
         ] {
             assert_eq!(shortened(&name), expected);
         }
+    }
+
+    #[laravel::test(app = create)]
+    async fn an_upload_that_is_cut_off_leaves_nothing() -> laravel::Result<()> {
+        let disk = storage::fake("local")?;
+        let lena = reporter().await?;
+        let report = laravel::model::create!(FeedbackItem::factory() {
+            reporter_type: Some(&lena.kind),
+            reporter_id: Some(&lena.id),
+        })
+        .await?;
+        let words = laravel::resolve::<crate::texts::Texts>().await?.current();
+        let files = async || disk.all_files("").try_collect::<Vec<_>>().await;
+
+        let adding = add(report.id, None, Some(lena), upload(PNG).await?, words);
+        assert!(timeout(Duration::ZERO, adding).await.is_err());
+
+        let stored = store_with(report.id, upload(PNG).await?, async |_| {
+            future::pending::<laravel::Result<()>>().await
+        });
+        assert!(timeout(Duration::from_millis(200), stored).await.is_err());
+        assert_ne!(files().await?.len(), 0);
+
+        sleep(Duration::from_millis(1500)).await;
+        let deleted = async {
+            while !files().await.unwrap().is_empty() {
+                sleep(Duration::from_millis(100)).await;
+            }
+        };
+        timeout(Duration::from_secs(10), deleted).await?;
+        assert_eq!(FeedbackAttachment::query().count().await?, 0);
+        Ok(())
     }
 }

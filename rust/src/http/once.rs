@@ -5,7 +5,7 @@ use laravel::cache::{self, LockTimeout};
 use laravel::db::AfterCommitError;
 use laravel::http::{HeaderMap, HeaderValue};
 use laravel::prelude::*;
-use laravel::{db, resolve, task};
+use laravel::{db, resolve};
 use sha2::{Digest, Sha256};
 
 use super::Refusal;
@@ -90,49 +90,47 @@ pub async fn create<F, Fut>(
     create: F,
 ) -> laravel::Result<i64>
 where
-    F: FnOnce(Once) -> Fut + Send + 'static,
-    Fut: Future<Output = laravel::Result<i64>> + Send + 'static,
+    F: FnOnce(Once) -> Fut,
+    Fut: Future<Output = laravel::Result<i64>>,
 {
     let once = Once::new(headers, user, purpose);
     let texts = resolve::<Texts>().await?;
+    // On the heap, because a debug build copies such a large future until the stack is full.
+    let create = |once| Box::pin(create(once));
 
-    // A browser that goes away must not stop the work halfway.
-    task::spawn(async move {
-        let Some(name) = once.name.clone() else {
-            return create(once).await;
-        };
+    let Some(name) = once.name.clone() else {
+        return create(once).await;
+    };
+    if let Some(id) = once.made(&name).await? {
+        return Ok(id);
+    }
+
+    // Longer than an upload to a slow disk takes, because a repeat creates when it ends.
+    let lock = cache::lock(&format!("{name}:lock"), 2.minutes())?;
+    let answer = lock.block(10.seconds()).get(async || {
         if let Some(id) = once.made(&name).await? {
             return Ok(id);
         }
 
-        // Longer than an upload to a slow disk takes, because a repeat creates when it ends.
-        let lock = cache::lock(&format!("{name}:lock"), 2.minutes())?;
-        let answer = lock.block(10.seconds()).get(async || {
-            if let Some(id) = once.made(&name).await? {
-                return Ok(id);
-            }
-
-            let made = create(once).await;
-            // SQLite gives the id of a row that was rolled back to the next one.
-            if made
-                .as_ref()
-                .is_err_and(|error| !error.is::<AfterCommitError>())
-                && let Err(error) = cache::forget(&name).await
-            {
-                laravel::report(error);
-            }
-
-            made
-        });
-
-        match answer.await {
-            Err(error) if error.is::<LockTimeout>() => {
-                Err(Refusal::new("busy", texts.current().get("agents.busy")).into())
-            }
-            answer => answer,
+        let made = create(once).await;
+        // SQLite gives the id of a row that was rolled back to the next one.
+        if made
+            .as_ref()
+            .is_err_and(|error| !error.is::<AfterCommitError>())
+            && let Err(error) = cache::forget(&name).await
+        {
+            laravel::report(error);
         }
-    })
-    .await?
+
+        made
+    });
+
+    match answer.await {
+        Err(error) if error.is::<LockTimeout>() => {
+            Err(Refusal::new("busy", texts.current().get("agents.busy")).into())
+        }
+        answer => answer,
+    }
 }
 #[cfg(test)]
 mod tests {
@@ -140,7 +138,7 @@ mod tests {
 
     use laravel::Application;
     use laravel::http::HeaderValue;
-    use tokio::time::Instant;
+    use tokio::time::{Instant, sleep, timeout};
 
     use super::*;
     use crate::factories::reporter;
@@ -343,6 +341,26 @@ mod tests {
         })
         .await?;
 
+        assert_eq!(FeedbackItem::query().count().await?, 1);
+        Ok(())
+    }
+
+    #[laravel::test(app = support::create)]
+    async fn a_request_that_is_cut_off_creates_nothing_later() -> laravel::Result<()> {
+        let lena = reporter().await?;
+
+        let headers = headers("a1");
+        let slow = create(&headers, &lena, Purpose::Report, async |once| {
+            sleep(Duration::from_millis(100)).await;
+
+            save(once).await
+        });
+        assert!(timeout(Duration::from_millis(20), slow).await.is_err());
+
+        sleep(Duration::from_millis(300)).await;
+        assert_eq!(FeedbackItem::query().count().await?, 0);
+
+        send("a1", &lena).await?;
         assert_eq!(FeedbackItem::query().count().await?, 1);
         Ok(())
     }
