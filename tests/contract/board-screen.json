@@ -195,8 +195,7 @@
             "max_files_reached": "You can attach up to :count files.",
             "file_too_large": ":name is larger than :size MB.",
             "file_type_not_allowed": ":name is not an allowed file type.",
-            "error_session": "Your session has expired. Reload the page and try again.",
-            "attachments_hint": "Allowed: :types · up to :size MB each"
+            "error_session": "Your session has expired. Reload the page and try again."
         },
         "priority": {
             "low": "Low",
@@ -205,15 +204,6 @@
             "urgent": "Urgent"
         },
         "activity": {
-            "created": "Created",
-            "status_changed": "Status changed",
-            "replied": "Replied",
-            "assigned": "Assigned",
-            "unassigned": "Unassigned",
-            "priority_changed": "Priority changed",
-            "type_changed": "Type changed",
-            "reporter_confirmed": "Fix confirmed",
-            "reporter_reopened": "Not fixed yet",
             "someone": "Someone",
             "sentence": {
                 "created": ":actor created the report",
@@ -271,9 +261,6 @@
             "hint_internal": "Only developers see this; no notification.",
             "internal_tag": "Internal · hidden from the reporter",
             "download": "Download :name",
-            "send_github": "Send to GitHub",
-            "send_github_confirm": "Open a GitHub issue for this report? Its title and description are sent to GitHub.",
-            "github_queued": "Sent to GitHub; the issue is being created.",
             "empty_feed": "No comments yet."
         },
         "agents": {
@@ -322,8 +309,7 @@
             "approver_gone": "The person who approved this reply is no longer a developer. Review it again.",
             "changed": "This reply changed since it was shown. Review it again.",
             "busy": "Another change to this reply is in progress. Try again in a moment.",
-            "image_alt": "Screenshot attached to the reply",
-            "image_type_unknown": "The type of this image could not be recognised."
+            "image_alt": "Screenshot attached to the reply"
         },
         "board": {
             "my_reports": "My reports",
@@ -346,8 +332,7 @@
             "route": "Route",
             "code": "Code",
             "frontend_file": "Frontend file",
-            "app_version": "App version",
-            "context_errors": "Server errors (:count)"
+            "app_version": "App version"
         },
         "item": {
             "description": "Description",

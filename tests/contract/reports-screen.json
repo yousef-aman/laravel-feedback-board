@@ -196,7 +196,6 @@
             "file_too_large": ":name is larger than :size MB.",
             "file_type_not_allowed": ":name is not an allowed file type.",
             "error_session": "Your session has expired. Reload the page and try again.",
-            "attachments_hint": "Allowed: :types · up to :size MB each",
             "cancel": "Cancel"
         },
         "reports": {
@@ -232,8 +231,7 @@
         "board": {
             "my_reports": "My reports",
             "new_report": "New report",
-            "empty_reports": "You haven't sent any reports yet.",
-            "attachments": "Attachments"
+            "empty_reports": "You haven't sent any reports yet."
         }
     },
     "form": {

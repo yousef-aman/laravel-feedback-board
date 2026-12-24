@@ -184,15 +184,19 @@ describe('the texts', function () {
     it('hold what the screens print, nested as in the language file', function () {
         signInForScreens('Dana');
         $english = require __DIR__.'/../../../resources/lang/en/feedback-board.php';
-        $form = ['uploading', 'max_files_reached', 'file_too_large', 'file_type_not_allowed', 'error_session', 'attachments_hint'];
+        $form = ['uploading', 'max_files_reached', 'file_too_large', 'file_type_not_allowed', 'error_session'];
         $whole = ['close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'standalone', 'screens'];
 
         expect(FeedbackBoard::reportsConfig()['strings'])->toEqual([
             ...Arr::only($english, [...$whole, 'reports', 'item']),
             'form' => Arr::only($english['form'], [...$form, 'cancel']),
-            'board' => Arr::only($english['board'], ['my_reports', 'new_report', 'empty_reports', 'attachments']),
+            'board' => Arr::only($english['board'], ['my_reports', 'new_report', 'empty_reports']),
         ])->and(FeedbackBoard::boardConfig()['strings'])->toEqual([
-            ...Arr::only($english, [...$whole, 'priority', 'activity', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board']),
+            ...Arr::only($english, [...$whole, 'priority', 'kanban', 'numbers', 'agents']),
+            'activity' => Arr::only($english['activity'], ['someone', 'sentence']),
+            'detail' => Arr::except($english['detail'], ['send_github', 'send_github_confirm', 'github_queued']),
+            'outcomes' => Arr::except($english['outcomes'], ['image_type_unknown']),
+            'board' => Arr::except($english['board'], ['context_errors']),
             'form' => Arr::only($english['form'], $form),
             'item' => Arr::only($english['item'], ['description', 'no_description']),
             'destinations' => Arr::only($english['destinations'], ['pull_request']),

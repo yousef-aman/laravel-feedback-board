@@ -11,17 +11,22 @@ final class ScreenStrings
 {
     private const SHARED = [
         'close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'standalone', 'screens',
-        'form.uploading', 'form.max_files_reached', 'form.file_too_large', 'form.file_type_not_allowed', 'form.error_session', 'form.attachments_hint',
+        'form.uploading', 'form.max_files_reached', 'form.file_too_large', 'form.file_type_not_allowed', 'form.error_session',
     ];
 
     private const REPORTS = [
         'reports', 'item', 'form.cancel',
-        'board.my_reports', 'board.new_report', 'board.empty_reports', 'board.attachments',
+        'board.my_reports', 'board.new_report', 'board.empty_reports',
     ];
 
     private const BOARD = [
-        'priority', 'activity', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board',
+        'priority', 'activity.someone', 'activity.sentence', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board',
         'item.description', 'item.no_description', 'destinations.pull_request',
+    ];
+
+    /** Of those groups, what only the Livewire board or the server says. */
+    private const ELSEWHERE = [
+        'detail.send_github', 'detail.send_github_confirm', 'detail.github_queued', 'board.context_errors', 'outcomes.image_type_unknown',
     ];
 
     /** @return array<string, mixed> */
@@ -33,7 +38,7 @@ final class ScreenStrings
     /** @return array<string, mixed> */
     public static function board(): array
     {
-        return self::tree(self::BOARD);
+        return Arr::except(self::tree(self::BOARD), self::ELSEWHERE);
     }
 
     /**
