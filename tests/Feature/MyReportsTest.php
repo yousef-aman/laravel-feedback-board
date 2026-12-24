@@ -347,3 +347,16 @@ it('disables the pending image remove button while a removal is in flight', func
         ->set('upload', UploadedFile::fake()->image('a.png'))
         ->assertSeeHtml('wire:click="removeFile(0)" wire:loading.attr="disabled" wire:target="removeFile"');
 });
+
+it('keeps the report form, with its sent screen, when the new report joins the list', function () {
+    $me = fbReporter();
+    FeedbackItem::factory()->for($me, 'reporter')->create();
+    $form = fn (string $html): string => preg_match('/wire:id="([^"]+)"[^>]*class="fb-scope fb-form /', $html, $match) === 1 ? $match[1] : '';
+
+    $board = Livewire::actingAs($me)->test(MyReportsBoard::class);
+    $before = $form($board->html());
+    FeedbackItem::factory()->for($me, 'reporter')->create();
+    $board->dispatch('feedback-submitted');
+
+    expect($before)->not->toBe('')->and($board->html())->toContain('wire:id="'.$before.'"');
+});
