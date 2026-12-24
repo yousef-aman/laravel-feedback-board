@@ -108,9 +108,10 @@ func TestAReportIsFoundByItsID(t *testing.T) {
 func TestAnErrorInAToolIsReportedAndNotShown(t *testing.T) {
 	t.Parallel()
 	a := newAgent(t, models.LevelNotes, withAgents("off"))
-	report := a.report(models.Report{Description: new("secret \xB1\x31 bytes")})
+	report := a.report(models.Report{})
+	a.file(models.Attachment{ReportID: report.ID, MIME: new("image/png"), Path: "../secret.png"})
 
-	res := a.request("tools/call", a.params("get_report", args{"id": report.ID}))
+	res := a.request("tools/call", a.params("get_report_images", args{"id": report.ID}))
 
 	if got := res.JSON[struct {
 		Result sdk.CallToolResult `json:"result"`

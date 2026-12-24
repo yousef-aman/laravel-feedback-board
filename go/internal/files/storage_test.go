@@ -11,7 +11,9 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
@@ -94,6 +96,42 @@ func TestAFileThatMayHaveARowStays(t *testing.T) {
 	}
 	if len(reported) != 1 || !strings.Contains(reported[0], left[0]) {
 		t.Errorf("the app reported %v, want an error about %s", reported, left[0])
+	}
+}
+
+// The answer to a commit got lost: the row is there, and the app only sees an error.
+func TestTheImageOfASavedReplyStays(t *testing.T) {
+	t.Parallel()
+	storage := files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "local", Directory: "feedback"}
+	client := testapp.NewIsolated(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Routes.Web = func(route *routing.Router, _ *config.Config) {
+			route.Post("/image", take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
+				return nil, storage.Save(r, file, 1, func(ctx context.Context, written []models.Attachment) error {
+					image := models.PreparedReply{
+						ReportID:   1,
+						Body:       "Fixed.",
+						Outcome:    models.StatusResolved,
+						State:      models.ReplyDraft,
+						PreparedBy: models.UserRef{Type: "App\\Models\\User", ID: "1"},
+						ImagePath:  &written[0].Path,
+					}
+					if err := model.Create(ctx, &image); err != nil {
+						return err
+					}
+					_, err := db.Exec(ctx, "commit")
+
+					return errors.Join(err, errors.New("the connection is gone"))
+				})
+			}))
+		}
+	}))
+
+	testapp.CreateReport(t, client, testapp.CreateUser(t, client, testapp.User{}), models.Report{ID: 1})
+
+	add(client, "/image").AssertStatus(http.StatusInternalServerError)
+
+	if left := testapp.StoredFiles(t, client); len(left) != 1 {
+		t.Errorf("the disk has %v, want the image of the reply", left)
 	}
 }
 

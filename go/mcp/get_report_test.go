@@ -169,7 +169,7 @@ func TestThePagesOfAThread(t *testing.T) {
 
 		return report
 	}
-	four, long, exact := thread(12000, 12000, 12000, 12000), thread(5, 40000, 5), thread(15000, 15000)
+	four, long, exact := thread(12000, 12000, 12000, 12000), thread(5, 31000, 5), thread(15000, 15000)
 
 	for _, test := range []struct {
 		report   models.Report
