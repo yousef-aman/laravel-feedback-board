@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ "rtl" if locale == "ar" else "ltr" }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{{ app_name }}</title>
+    <link rel="icon" href="data:,">
+    <style>
+        body { max-width: 36rem; margin: 4rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+        form { display: inline; }
+        button { font: inherit; }
+    </style>
+</head>
+<body>
+    <h1>{{ app_name }}</h1>
+    {% block content %}{% endblock %}
+</body>
+</html>

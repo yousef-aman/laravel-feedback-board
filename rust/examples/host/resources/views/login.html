@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+
+{% block content %}
+    <p>Choose an account.</p>
+    {% for user in users %}
+        <form method="post" action="/login/{{ user.id }}">
+            {{ csrf_field() }}
+            <button>{{ user.name }}{% if user.is_admin %} (developer){% endif %}</button>
+        </form>
+    {% endfor %}
+{% endblock %}
