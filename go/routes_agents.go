@@ -51,7 +51,7 @@ func (a agentRoutes) register(route *routing.Router) {
 	board.Middleware(a.authenticate, perKey("mcp", a.requestsPerMinute)).JSON().
 		Handle("/mcp", a.server).Name("mcp")
 	if a.afterImages.Replies.Enabled {
-		board.Post("/mcp/fix-image/{reply}", a.afterImages.Store).Name("mcp.fix-image").Where("reply", routing.Number).
+		board.Post("/mcp/fix-image/{reply}", a.afterImages.Store).Name("mcp.fix-image").
 			Middleware(perMinute("after-images", afterImagesPerMinute)).
 			Limits(web.Limits{Uploads: a.afterImages.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	}

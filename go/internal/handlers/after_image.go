@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/lang"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
@@ -38,7 +39,8 @@ func (h AfterImages) Store(r *web.Request) *web.Response {
 	var form struct {
 		Image *web.Upload `json:"image"`
 	}
-	err = r.ValidateInto(&form, rule.Field(&form.Image, h.Files.Policy.Images().Rules()...))
+	rules := append([]validation.Rule{rule.Required}, h.Files.Policy.Images().Rules()...)
+	err = r.ValidateInto(&form, rule.Field(&form.Image, rules...))
 	if invalid, ok := errors.AsType[*web.InputError](err); ok {
 		return refuseImage(invalid.Fields[0].Messages...)
 	}

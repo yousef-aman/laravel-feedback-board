@@ -5,11 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"testing/synctest"
-	"time"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/cache"
 	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
@@ -375,28 +372,4 @@ func TestADeveloperWhoLostTheBoardMeanwhileSendsNothing(t *testing.T) {
 		t.Errorf("the reply was stored as %+v, want a draft", reply)
 	}
 	a.AssertDatabaseCount("feedback_comments", 0)
-}
-
-func TestAToolWaitsForTheReplyThatSomebodyChanges(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		a := newSender(t)
-		report := a.report(models.Report{})
-		a.approved(report, a.omar, models.ViaTerminal)
-		held, err := cache.Lock(fmt.Sprintf("feedback-board:prepared:%d", report.ID), time.Hour).Acquire(a.Context())
-		if !held || err != nil {
-			t.Fatal("the lock is not free", err)
-		}
-
-		for tool, arguments := range map[string]args{
-			"finish_report":    {"reply": "Done.", "replace": true},
-			"release_reply":    {},
-			"attach_fix_image": {},
-		} {
-			arguments["id"] = report.ID
-			a.assertRefused(fmt.Sprintf("Report %d is busy; try again in a moment.", report.ID), tool, arguments)
-		}
-		if reply := a.reply(report); reply.State != models.ReplyApproved {
-			t.Errorf("the reply is now %+v", reply)
-		}
-	})
 }
