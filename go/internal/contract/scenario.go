@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"go.laravel.com/config"
@@ -31,7 +32,12 @@ func Start(t testing.TB) *Scenario {
 	read(t, filepath.Join(folder, "scenario.json"), &scenario)
 
 	settings := scenario.Settings
-	client := testapp.New(t,
+	open := testapp.New
+	if strings.HasPrefix(os.Getenv("DATABASE_URL"), "mysql") {
+		// A rollback doesn't take the ids back there.
+		open = testapp.NewIsolated
+	}
+	client := open(t,
 		laraveltest.Env(map[string]string{"APP_NAME": scenario.App.Name, "APP_LOCALE": scenario.App.Locale}),
 		testapp.Configure(func(cfg *feedbackboard.Config) {
 			cfg.Attachments.MaxFiles = settings.Attachments.MaxFiles

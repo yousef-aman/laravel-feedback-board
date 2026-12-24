@@ -2,6 +2,7 @@ package handlers_test
 
 import (
 	"net/url"
+	"os"
 	"testing"
 
 	"go.laravel.com/db"
@@ -38,7 +39,10 @@ func TestATextThatIsNotUTF8IsRefused(t *testing.T) {
 
 func TestASavedTextThatIsBrokenIsStillShown(t *testing.T) {
 	t.Parallel()
-	client := testapp.NewIsolated(t)
+	if os.Getenv("DATABASE_URL") != "" {
+		t.Skip("only SQLite stores such a text")
+	}
+	client := testapp.New(t)
 	lena := testapp.CreateUser(t, client, testapp.User{})
 	report := testapp.CreateReport(t, client, lena, models.Report{Title: broken, Description: new(broken)})
 	testapp.CreateComment(t, client, lena, models.Comment{ReportID: report.ID, Body: broken})
