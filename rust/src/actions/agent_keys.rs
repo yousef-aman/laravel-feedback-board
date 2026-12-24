@@ -2,9 +2,10 @@ use laravel::cache::{self, LockTimeout};
 use laravel::errors::Status;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::str;
+use laravel::{db, str};
 use sha2::{Digest, Sha256};
 
+use super::prepared_replies::return_approvals_of_key;
 use crate::current_user::CurrentUser;
 use crate::models::{AgentLevel, FeedbackAgentKey};
 
@@ -66,15 +67,51 @@ pub async fn issue(
 }
 
 pub async fn revoke(owner: &CurrentUser, id: i64) -> laravel::Result<()> {
-    FeedbackAgentKey::query()
-        .filter(FeedbackAgentKey::owned_by(owner))
-        .filter(FeedbackAgentKey::id.eq(id))
-        .delete()
-        .await?;
+    db::transaction(async |_| {
+        let revoked = FeedbackAgentKey::query()
+            .filter(FeedbackAgentKey::owned_by(owner))
+            .filter(FeedbackAgentKey::id.eq(id))
+            .delete()
+            .await?;
+        if revoked > 0 {
+            return_approvals_of_key(id).await?;
+        }
 
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 fn hash(plain: &str) -> String {
     hex::encode(Sha256::digest(plain))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::factories::developer;
+    use crate::models::{FeedbackItem, FeedbackPreparedReply, PreparedReplyState, Via};
+    use crate::support::create;
+
+    #[laravel::test(app = create)]
+    async fn a_person_decides_about_what_a_revoked_key_approved() -> laravel::Result<()> {
+        let [omar, dana] = [developer().await?, developer().await?];
+        let key = issue(&omar, "laptop", AgentLevel::Send).await?.key;
+        let report = FeedbackItem::factory().create().await?;
+        let mut reply = create!(
+            FeedbackPreparedReply::factory().on(&report).approved_by(&omar, Via::Terminal) {
+                agent_key_id: Some(key.id),
+            }
+        )
+        .await?;
+
+        revoke(&dana, key.id).await?;
+        reply.refresh().await?;
+        assert_eq!(reply.state, PreparedReplyState::Approved);
+
+        revoke(&omar, key.id).await?;
+        reply.refresh().await?;
+        assert_eq!(reply.state, PreparedReplyState::Draft);
+        Ok(())
+    }
 }
