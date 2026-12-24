@@ -176,7 +176,8 @@ func (p PreparedReplies) ReturnToDraft(ctx context.Context, keyID int64) (int64,
 			return err
 		})
 		if _, busy := errors.AsType[*cache.LockTimeoutError](err); busy {
-			laravel.Report(ctx, err)
+			// Not wrapped, as the framework reports no timeout of a lock.
+			laravel.Report(ctx, fmt.Errorf("reports: reply %d stays approved: %v", reply.ID, err))
 
 			continue
 		}
@@ -210,14 +211,8 @@ func (p PreparedReplies) send(ctx context.Context, report *models.Report, reply 
 		AuthorRole: models.RoleDeveloper,
 		Body:       reply.Body,
 	}
-	if reply.ImagePath != nil {
-		comment.Attachments = []models.Attachment{{
-			Disk:         *reply.ImageDisk,
-			Path:         *reply.ImagePath,
-			OriginalName: *reply.ImageName,
-			MIME:         reply.ImageMIME,
-			Size:         *reply.ImageSize,
-		}}
+	if image := reply.Image(); image != nil {
+		comment.Attachments = []models.Attachment{*image}
 	}
 	if err := addComment(ctx, report, comment, true); err != nil {
 		return err
