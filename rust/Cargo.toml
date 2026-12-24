@@ -25,7 +25,7 @@ include = [
 
 # The framework does not compile without a database driver. An application chooses its own.
 [package.metadata.docs.rs]
-features = ["laravel-rust/database-sqlite"]
+features = ["laravel-rust/database-sqlite", "mcp"]
 
 [lib]
 name = "feedback_board"

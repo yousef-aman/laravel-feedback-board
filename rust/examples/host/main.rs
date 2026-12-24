@@ -2,7 +2,7 @@
 //!
 //! `cargo run --example host` serves it at <http://127.0.0.1:8000>. `SERVER_PORT` chooses another
 //! port, and `APP_LOCALE=ar` another language. The data stays in `target/example`, and mail is only
-//! written to the terminal.
+//! written to the terminal. With `--features mcp`, a developer can connect a coding agent.
 //!
 //! An application of yours needs four things of it: `FeedbackUser` in `user.rs`, the provider in
 //! `configure`, `{{ feedback_board() }}` in the layout, and a login page that Laravel knows.
@@ -43,6 +43,8 @@ fn configure() -> ApplicationBuilder {
                 &format!("sqlite://{DATA}/database.sqlite?mode=rwc"),
             ),
             ("FEEDBACK_BOARD_DEVELOPER_EMAIL", user::DEVELOPER),
+            ("FEEDBACK_BOARD_MCP", "true"),
+            ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
             ("MAIL_MAILER", "log"),
         ])
         .with_config(|config, _| {
