@@ -42,8 +42,11 @@ type Verdict struct {
 }
 
 // Answer stores what the reporter said. Without a fix the report is in review again.
-func Answer(ctx context.Context, id int64, verdict Verdict) error {
-	return change(ctx, id, func(ctx context.Context, report *models.Report) error {
+func Answer(ctx context.Context, answered models.Report, verdict Verdict) error {
+	return change(ctx, answered.ID, func(ctx context.Context, report *models.Report) error {
+		if err := report.AllowReporter(answered.Reporter); err != nil {
+			return err
+		}
 		asked := AskedAt(ctx, *report)
 		// Pages know the time to the second.
 		if asked == nil || asked.Unix() != verdict.AskedAt.Unix() {

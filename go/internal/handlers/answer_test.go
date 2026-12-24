@@ -343,7 +343,7 @@ func TestAnAnswerThatFailsHalfway(t *testing.T) {
 	stop = cancel
 
 	verdict := reports.Verdict{AskedAt: noon.Add(-3 * time.Hour), Note: "Still broken."}
-	if err := reports.Answer(ctx, report.ID, verdict); !errors.Is(err, context.Canceled) {
+	if err := reports.Answer(ctx, report, verdict); !errors.Is(err, context.Canceled) {
 		t.Fatalf("it gave %v, want the end of the request", err)
 	}
 
@@ -365,7 +365,7 @@ func TestAnAnswerInsideAnotherTransaction(t *testing.T) {
 		report := resolved(t, client, testapp.CreateUser(t, client, testapp.User{}))
 
 		err := db.Transaction(client.Context(), func(ctx context.Context) error {
-			if err := reports.Answer(ctx, report.ID, reports.Verdict{AskedAt: noon.Add(-3 * time.Hour)}); err != nil {
+			if err := reports.Answer(ctx, report, reports.Verdict{AskedAt: noon.Add(-3 * time.Hour)}); err != nil {
 				return err
 			}
 			if len(heard) != 0 {

@@ -103,7 +103,7 @@ func (h MyReports) Answer(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = reports.Answer(r, report.ID, reports.Verdict(form))
+	err = reports.Answer(r, report, reports.Verdict(form))
 	late := errors.Is(err, reports.ErrLate)
 	if err != nil && !late {
 		return web.Fail(err)
@@ -136,5 +136,5 @@ func ownReport(r *web.Request) (models.Report, error) {
 		return report, err
 	}
 
-	return report, auth.Allow(report.Reporter == people.From(r).Ref)
+	return report, report.AllowReporter(people.From(r).Ref)
 }

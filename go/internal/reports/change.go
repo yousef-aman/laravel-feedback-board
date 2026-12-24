@@ -138,6 +138,12 @@ func Assign(ctx context.Context, id int64, assignee, actor models.UserRef) error
 // AddComment stores the comment with its attachments. A public one is news for the reporter.
 func AddComment(ctx context.Context, comment *models.Comment) error {
 	return change(ctx, comment.ReportID, func(ctx context.Context, report *models.Report) error {
+		if comment.AuthorRole == models.RoleReporter {
+			if err := report.AllowReporter(comment.Author); err != nil {
+				return err
+			}
+		}
+
 		return addComment(ctx, report, comment, false)
 	})
 }

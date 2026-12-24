@@ -31,15 +31,18 @@ const (
 	toComment = "/comment"
 )
 
+// lena is the first user of the app.
+var lena = models.UserRef{Type: "user", ID: "1"}
+
 // adding gives the app two routes without the checks of the API: a file for report 1, and one for its comment 1.
 var adding = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
 	storage := files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "local", Directory: "feedback"}
 	options.Routes.Web = func(route *routing.Router, _ *config.Config) {
 		route.Post(toReport, take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
-			return storage.AddToReport(r, file, models.Report{ID: 1})
+			return storage.AddToReport(r, file, models.Report{ID: 1, Reporter: lena})
 		}))
 		route.Post(toComment, take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
-			return storage.AddToComment(r, file, models.Comment{ID: 1, ReportID: 1})
+			return storage.AddToComment(r, file, models.Comment{ID: 1, ReportID: 1, Author: lena, AuthorRole: models.RoleReporter})
 		}))
 	}
 })
@@ -168,9 +171,9 @@ func TestTheImageOfASavedReplyStays(t *testing.T) {
 func TestFilesThatArriveTogether(t *testing.T) {
 	t.Parallel()
 	client := testapp.NewIsolated(t, adding)
-	lena := testapp.CreateUser(t, client, testapp.User{})
-	testapp.CreateReport(t, client, lena, models.Report{ID: 1})
-	testapp.CreateComment(t, client, lena, models.Comment{ID: 1, ReportID: 1})
+	user := testapp.CreateUser(t, client, testapp.User{ID: 1})
+	testapp.CreateReport(t, client, user, models.Report{ID: 1})
+	testapp.CreateComment(t, client, user, models.Comment{ID: 1, ReportID: 1})
 
 	var group sync.WaitGroup
 	var added, full atomic.Int64

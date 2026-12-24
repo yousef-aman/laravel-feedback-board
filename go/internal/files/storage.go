@@ -33,20 +33,32 @@ type Storage struct {
 
 // AddToReport takes an upload that has passed the rules of the policy.
 func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
-	return s.add(ctx, upload, report.ID, nil)
+	return s.add(ctx, upload, report.ID, nil, &report.Reporter)
 }
 
 // AddToComment takes an upload that has passed the rules of the policy for images.
 func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment models.Comment) (*models.Attachment, error) {
-	return s.add(ctx, upload, comment.ReportID, &comment.ID)
+	var reporter *models.UserRef
+	if comment.AuthorRole == models.RoleReporter {
+		reporter = &comment.Author
+	}
+
+	return s.add(ctx, upload, comment.ReportID, &comment.ID, reporter)
 }
 
-func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64) (*models.Attachment, error) {
+// add needs the reporter when it is they who send the file.
+func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64, reporter *models.UserRef) (*models.Attachment, error) {
 	var file *models.Attachment
 	err := s.Save(ctx, upload, reportID, func(ctx context.Context, written []models.Attachment) error {
 		// One upload at a time: two at once would both count the files before the other's.
-		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID); err != nil {
+		report, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID)
+		if err != nil {
 			return err
+		}
+		if reporter != nil {
+			if err := report.AllowReporter(*reporter); err != nil {
+				return err
+			}
 		}
 		count, err := model.Query[models.Attachment]().
 			WhereEq("feedback_item_id", reportID).WhereEq("feedback_comment_id", commentID).Count(ctx)
