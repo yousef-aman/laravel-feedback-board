@@ -19,6 +19,7 @@ package feedbackboard
 
 import (
 	"context"
+	"fmt"
 	"html/template"
 	"slices"
 
@@ -32,6 +33,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/notifications"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
@@ -42,7 +44,8 @@ import (
 
 // Board is the package, for an app whose user model is U.
 type Board[U User] struct {
-	configure []func(cfg *Config)
+	configure  []func(cfg *Config)
+	developers func(ctx context.Context) ([]U, error)
 }
 
 // New returns the package for laravel.Options.Packages. Each function changes
@@ -53,6 +56,18 @@ type Board[U User] struct {
 //	})
 func New[U User](configure ...func(cfg *Config)) *Board[U] {
 	return &Board[U]{configure: configure}
+}
+
+// NotifyDevelopers says which users get the mails about new reports and what
+// their reporters write, in place of the addresses in Config.DeveloperEmails:
+//
+//	feedbackboard.New[models.User]().NotifyDevelopers(func(ctx context.Context) ([]models.User, error) {
+//		return model.Query[models.User]().WhereEq("is_admin", true).Get(ctx)
+//	})
+func (b *Board[U]) NotifyDevelopers(find func(ctx context.Context) ([]U, error)) *Board[U] {
+	b.developers = find
+
+	return b
 }
 
 // Register implements [laravel.Package].
@@ -94,6 +109,10 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(handlers.NoStoreUnder{Path: cfg.RoutePrefix + apiPath}) })
 	app.Assets(links.Name, folder("dist"))
 	app.Views(links.Name, folder("views"))
+	if cfg.Mail {
+		sender := notifications.Sender{Texts: catalog, People: users, UserType: cfg.UserType, Developers: b.readers(users, cfg.DeveloperEmails)}
+		app.Listeners(sender.Listeners()...)
+	}
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
@@ -123,6 +142,31 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	})
 
 	return nil
+}
+
+// readers finds who gets the mails for developers.
+func (b *Board[U]) readers(users *people.Users[U], addresses []string) func(ctx context.Context) ([]people.Person, error) {
+	if b.developers == nil {
+		readers := make([]people.Person, 0, len(addresses))
+		for _, address := range addresses {
+			readers = append(readers, people.Person{Email: address})
+		}
+
+		return func(context.Context) ([]people.Person, error) { return readers, nil }
+	}
+
+	return func(ctx context.Context) ([]people.Person, error) {
+		developers, err := b.developers(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("finding the developers: %w", err)
+		}
+		readers := make([]people.Person, 0, len(developers))
+		for _, developer := range developers {
+			readers = append(readers, users.Person(developer))
+		}
+
+		return readers, nil
+	}
 }
 
 func (a Attachments) storage() files.Storage {

@@ -8,6 +8,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 	"go.laravel.com/webtest"
@@ -42,6 +43,9 @@ func TestSettingsThatCannotWorkStopTheApp(t *testing.T) {
 		"a parameter":      {func(cfg *feedbackboard.Config) { cfg.RoutePrefix = "{team}/support" }, `RoutePrefix is "{team}/support"`},
 		"an unknown theme": {func(cfg *feedbackboard.Config) { cfg.Theme = "auto" }, `Theme is "auto", which isn't one of class, system, light, dark`},
 		"no reports":       {func(cfg *feedbackboard.Config) { cfg.ReportsPerMinute = 0 }, "ReportsPerMinute must be at least 1"},
+		"not an address": {func(cfg *feedbackboard.Config) {
+			cfg.DeveloperEmails = []string{"dev@localhost", "Omar <omar@example.test>"}
+		}, `DeveloperEmails has "Omar <omar@example.test>", which isn't an address`},
 		"an unknown disk":  {func(cfg *feedbackboard.Config) { cfg.Attachments.Disk = "s4" }, `Attachments.Disk is "s4", but the app has no disk with that name`},
 		"no folder":        {func(cfg *feedbackboard.Config) { cfg.Attachments.Directory = "" }, `Attachments.Directory is ""`},
 		"a folder above":   {func(cfg *feedbackboard.Config) { cfg.Attachments.Directory = "../files" }, `Attachments.Directory is "../files"`},
@@ -75,6 +79,8 @@ func TestVariablesThatCannotWorkStopTheApp(t *testing.T) {
 		"FEEDBACK_BOARD_CONTEXT":      "perhaps",
 		"FEEDBACK_BOARD_MCP":          "perhaps",
 		"FEEDBACK_BOARD_MCP_OUTCOMES": "all",
+
+		"FEEDBACK_BOARD_DEVELOPER_EMAIL": "omar",
 	} {
 		err := start(map[string]string{name: value})
 		if err == nil || !strings.Contains(err.Error(), value) {
@@ -104,8 +110,11 @@ func TestTheVariablesOfAServer(t *testing.T) {
 			"FEEDBACK_BOARD_PROJECT": "shop",
 			"FEEDBACK_BOARD_DISK":    "public",
 			"FEEDBACK_BOARD_THEME":   "Dark",
+
+			"FEEDBACK_BOARD_DEVELOPER_EMAIL": "omar@example.test, dana@example.test",
 		}),
 	)
+	sent := mailtest.New(client)
 	lena := client.ActingAs(testapp.CreateUser(t, client, testapp.User{}))
 	lena.Get("/feedback-board/api/v1/config").AssertOK().AssertJSONPath("data.theme", "dark")
 
@@ -117,6 +126,9 @@ func TestTheVariablesOfAServer(t *testing.T) {
 		t.Errorf("the report is of the project %q, with its file on %q", report.Project, file.Disk)
 	}
 	client.Disk("public").AssertExists(file.Path)
+	if emails := sent.Emails(); len(emails) != 2 || !emails[0].HasTo("omar@example.test") || !emails[1].HasTo("dana@example.test") {
+		t.Errorf("%d mails were sent, want one to each developer", len(emails))
+	}
 }
 
 func TestSettingsInCode(t *testing.T) {

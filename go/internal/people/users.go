@@ -41,7 +41,7 @@ func (u *Users[U]) Current(ctx context.Context) *Person {
 	if user == nil {
 		return nil
 	}
-	person := u.person(*user)
+	person := u.Person(*user)
 
 	return &person
 }
@@ -78,14 +78,14 @@ func (u *Users[U]) Find(ctx context.Context, refs []models.UserRef) (map[models.
 		return nil, fmt.Errorf("people: finding %d users: %w", len(keys), err)
 	}
 	for _, user := range users {
-		person := u.person(user)
+		person := u.Person(user)
 		found[person.Ref] = person
 	}
 
 	return found, nil
 }
 
-func (u *Users[U]) person(user U) Person {
+func (u *Users[U]) Person(user U) Person {
 	person := u.describe(user)
 	person.Ref = models.UserRef{Type: u.kind, ID: models.RefText(user.AuthIdentifier())}
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/mail"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,6 +29,13 @@ type Config struct {
 	Texts fs.FS
 	// ReportsPerMinute is how many reports one user may send in a minute.
 	ReportsPerMinute int
+	// DeveloperEmails get the mails about new reports and what their reporters
+	// write, unless [Board.NotifyDevelopers] says who does.
+	// FEEDBACK_BOARD_DEVELOPER_EMAIL sets it, with commas between them.
+	DeveloperEmails []string
+	// Mail turns off the mails to developers and reporters when it is false,
+	// for an app that listens to the package's events instead.
+	Mail bool
 
 	Attachments Attachments
 	Context     ReportContext
@@ -91,6 +99,8 @@ func readConfig(env *config.Env) Config {
 		UserType:         "user",
 		Theme:            env.Value("FEEDBACK_BOARD_THEME", "class", oneOf(themes)),
 		ReportsPerMinute: 10,
+		DeveloperEmails:  env.List("FEEDBACK_BOARD_DEVELOPER_EMAIL"),
+		Mail:             true,
 		Attachments: Attachments{
 			Disk:          env.String("FEEDBACK_BOARD_DISK", "local"),
 			Directory:     "feedback-board",
@@ -142,6 +152,10 @@ func (c *Config) check(app *config.Config) error {
 	require(routePrefix.MatchString(c.RoutePrefix), "RoutePrefix is %q, which isn't a path such as feedback-board", c.RoutePrefix)
 	require(slices.Contains(themes, c.Theme), "Theme is %q, which isn't one of %s", c.Theme, strings.Join(themes, ", "))
 	require(c.ReportsPerMinute > 0, "ReportsPerMinute must be at least 1")
+	for _, address := range c.DeveloperEmails {
+		parsed, err := mail.ParseAddress(address)
+		require(err == nil && parsed.Address == address, "DeveloperEmails has %q, which isn't an address such as omar@example.com", address)
+	}
 	require(diskExists, "Attachments.Disk is %q, but the app has no disk with that name", c.Attachments.Disk)
 	require(fs.ValidPath(c.Attachments.Directory) && c.Attachments.Directory != ".", "Attachments.Directory is %q, which isn't a folder on the disk", c.Attachments.Directory)
 	require(c.Attachments.MaxKB > 0, "Attachments.MaxKB must be at least 1")

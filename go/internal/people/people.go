@@ -9,9 +9,11 @@ import (
 )
 
 type Person struct {
-	Ref       models.UserRef
-	Name      string
-	Email     string
+	Ref   models.UserRef
+	Name  string
+	Email string
+	// Locale is empty when the app doesn't know which language the user reads.
+	Locale    string
 	Developer bool
 	MayReport bool
 }

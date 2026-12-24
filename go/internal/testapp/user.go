@@ -21,11 +21,14 @@ type User struct {
 	Password     string
 	IsDeveloper  bool
 	CannotReport bool
+	Locale       string
 }
 
 func (u User) AuthIdentifier() string  { return strconv.FormatInt(u.ID, 10) }
 func (u User) AuthPassword() string    { return u.Password }
 func (User) AuthRememberToken() string { return "" }
+
+func (u User) PreferredLocale() string { return u.Locale }
 
 func (u User) FeedbackPerson() feedbackboard.Person {
 	return feedbackboard.Person{Name: u.Name, Email: u.Email, Developer: u.IsDeveloper, CannotReport: u.CannotReport}
@@ -46,6 +49,7 @@ var createUsersTable = db.Migration{
 			table.String("password")
 			table.Boolean("is_developer")
 			table.Boolean("cannot_report")
+			table.String("locale")
 		})
 	},
 }
