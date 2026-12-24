@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Copies what the Rust and Go packages take from resources/ into rust/ and go/: the built screens, the words for
-// relative times, and the translations as JSON. Run it after any of them changes: php scripts/share-files.php
-// With --check it writes nothing and fails when a copy is not what resources/ gives.
+// Copies what the Rust and Go packages share into rust/ and go/: the built screens, the words for relative times, the
+// translations as JSON, and the components for Filament. Run it after any of them changes: php scripts/share-files.php
+// With --check it writes nothing and fails when a copy differs.
 
 const PACKAGES = ['rust', 'go'];
 
@@ -12,8 +12,8 @@ $root = dirname(__DIR__);
 $check = in_array('--check', $argv, true);
 $files = [];
 
-foreach (['dist', 'time'] as $folder) {
-    foreach (glob("{$root}/resources/{$folder}/*") as $file) {
+foreach (['dist' => 'resources/dist', 'time' => 'resources/time', 'ui' => 'ui/filament'] as $folder => $source) {
+    foreach (glob("{$root}/{$source}/*") as $file) {
         $files[$folder.'/'.basename($file)] = file_get_contents($file);
     }
 }
@@ -46,8 +46,8 @@ foreach (PACKAGES as $package) {
         }
     }
 
-    foreach (array_diff(glob("{$root}/{$package}/{dist,lang,time}/*", GLOB_BRACE), $kept) as $path) {
-        $stale[] = substr($path, strlen($root) + 1).' (no longer in resources/)';
+    foreach (array_diff(glob("{$root}/{$package}/{dist,lang,time,ui}/*", GLOB_BRACE), $kept) as $path) {
+        $stale[] = substr($path, strlen($root) + 1).' (no longer shared)';
 
         if (! $check) {
             unlink($path);

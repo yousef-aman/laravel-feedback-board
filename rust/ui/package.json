@@ -1,0 +1,13 @@
+{
+    "name": "@yousefaman/feedback-board-filament",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "files": ["components.tsx"],
+    "exports": {
+        "./components": "./components.tsx"
+    },
+    "peerDependencies": {
+        "react": "^19.0.0"
+    }
+}
