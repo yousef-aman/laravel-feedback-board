@@ -43,7 +43,6 @@ final class CommentController
             return $comment->id;
         }));
 
-        return response()->json(['data' => ['comment_id' => $id, 'report' => $this->document($report)]], 201)
-            ->header('Cache-Control', 'no-store');
+        return response()->json(['data' => ['comment_id' => $id, 'report' => $this->document($report)]], 201);
     }
 }

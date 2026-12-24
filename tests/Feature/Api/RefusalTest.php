@@ -12,10 +12,8 @@ it('answers 409 with its code and message, and is not reported', function () {
     Exceptions::assertNothingReported();
 });
 
-it('carries the resource as it stands now, for no cache to keep', function (array $data) {
+it('carries the resource as it stands now', function (array $data) {
     Route::get('/refused', fn () => throw Refusal::because('late', 'Too late.', $data));
 
-    $this->get('/refused')->assertConflict()
-        ->assertHeader('Cache-Control', 'no-store, private')
-        ->assertExactJson(['message' => 'Too late.', 'code' => 'late', 'data' => $data]);
+    $this->get('/refused')->assertConflict()->assertExactJson(['message' => 'Too late.', 'code' => 'late', 'data' => $data]);
 })->with(['a report' => [['id' => 7, 'status' => 'closed']], 'an empty list' => [[]]]);

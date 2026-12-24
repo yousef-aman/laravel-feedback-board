@@ -38,7 +38,7 @@ final class AgentKeyController
             'key' => BoardDocuments::agentKey($key),
             'plain' => $plain,
             ...OwnAgentKeys::connection($plain),
-        ]], 201)->header('Cache-Control', 'no-store');
+        ]], 201);
     }
 
     /** A string: a number too large for an integer names no key. */

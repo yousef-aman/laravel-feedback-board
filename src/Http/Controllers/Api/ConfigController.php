@@ -22,7 +22,7 @@ final class ConfigController
         }
 
         try {
-            return response()->json(['data' => FeedbackBoard::reportConfig()])->header('Cache-Control', 'no-store');
+            return response()->json(['data' => FeedbackBoard::reportConfig()]);
         } finally {
             app()->setLocale($locale);
         }

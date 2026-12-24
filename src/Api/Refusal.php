@@ -29,6 +29,6 @@ final class Refusal extends RuntimeException implements ShouldntReport
             'message' => $this->getMessage(),
             'code' => $this->refusal,
             ...($this->data === null ? [] : ['data' => $this->data]),
-        ], 409)->header('Cache-Control', 'no-store');
+        ], 409);
     }
 }

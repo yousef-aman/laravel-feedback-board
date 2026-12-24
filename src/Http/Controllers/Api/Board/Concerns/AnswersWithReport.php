@@ -25,6 +25,6 @@ trait AnswersWithReport
 
     private function answer(FeedbackItem $report): JsonResponse
     {
-        return response()->json(['data' => $this->document($report)])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $this->document($report)]);
     }
 }

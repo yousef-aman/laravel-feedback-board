@@ -45,6 +45,6 @@ final class AnswerController
             throw Refusal::because('late', __('feedback-board::feedback-board.answer.late'), $document);
         }
 
-        return response()->json(['data' => $document])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => $document]);
     }
 }

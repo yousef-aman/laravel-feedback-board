@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -143,4 +143,20 @@ it('answers 404 for what does not exist', function (string $method, string $path
     ['POST', 'reports/999/replies'],
     ['POST', 'reports/999/answer'],
     ['POST', 'comments/999/attachments'],
+]);
+
+it('answers 404 to an id that is no number, without asking the database', function (string $method, string $path) {
+    $this->actingAs($this->lena, 'client');
+    DB::enableQueryLog();
+
+    $this->call($method, "feedback-board/api/v1/{$path}")->assertNotFound();
+
+    expect(DB::getQueryLog())->toBe([]);
+})->with([
+    ['GET', 'reports/abc'],
+    ['POST', 'reports/abc/attachments'],
+    ['POST', 'reports/abc/replies'],
+    ['POST', 'reports/abc/answer'],
+    ['POST', 'comments/abc/attachments'],
+    ['GET', 'board/reports/abc'],
 ]);

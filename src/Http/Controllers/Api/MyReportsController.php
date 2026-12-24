@@ -29,6 +29,6 @@ final class MyReportsController
         abort_unless($report->isReportedBy($user), 403);
         $this->authorizeFeedback('view', $report);
 
-        return response()->json(['data' => ReporterDocuments::report($report, $user)])->header('Cache-Control', 'no-store');
+        return response()->json(['data' => ReporterDocuments::report($report, $user)]);
     }
 }

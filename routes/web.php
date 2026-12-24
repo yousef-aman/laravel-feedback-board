@@ -15,6 +15,7 @@ use YousefAman\FeedbackBoard\Http\Controllers\IngestController;
 use YousefAman\FeedbackBoard\Http\Middleware\AcceptJson;
 use YousefAman\FeedbackBoard\Http\Middleware\ApplyReportPin;
 use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser;
+use YousefAman\FeedbackBoard\Http\Middleware\NoStore;
 use YousefAman\FeedbackBoard\Http\Middleware\VerifyIngestSignature;
 
 // Never left unauthenticated: feedback-board.auth is appended when a host's list lacks it.
@@ -24,15 +25,14 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
     ->group(function () {
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
         Route::get('prepared-replies/{preparedReply}/image', [FixImageController::class, 'show'])->name('prepared-replies.image');
-        // Livewire already sends this header: a page must not come back with the Back button after a sign-out.
-        Route::view('feedback', 'feedback-board::pages.feedback', headers: ['Cache-Control' => 'no-store, private'])->name('page');
-        Route::view('feedback/board', 'feedback-board::pages.board', headers: ['Cache-Control' => 'no-store, private'])
-            ->middleware('can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem')
+        Route::view('feedback', 'feedback-board::pages.feedback')->middleware(NoStore::class)->name('page');
+        Route::view('feedback/board', 'feedback-board::pages.board')
+            ->middleware([NoStore::class, 'can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem'])
             ->name('board.page');
     });
 
 // AcceptJson is first so a guest gets a JSON 401 whatever Accept says; the pin is applied before authentication.
-Route::middleware([AcceptJson::class, ApplyReportPin::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
+Route::middleware([AcceptJson::class, NoStore::class, ApplyReportPin::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
     ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
     ->name('feedback-board.api.v1.')
     ->group(function () {
@@ -41,7 +41,7 @@ Route::middleware([AcceptJson::class, ApplyReportPin::class, ...AuthenticateFeed
         Route::post('reports', [ReportController::class, 'store'])
             ->middleware('throttle:feedback-board-reports')->name('reports.store');
         Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])
-            ->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
+            ->whereNumber('report')->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
 
         Route::get('reports', [MyReportsController::class, 'index'])->name('reports.index');
         Route::get('reports/{report}', [MyReportsController::class, 'show'])->whereNumber('report')->name('reports.show');
