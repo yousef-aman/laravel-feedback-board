@@ -17,7 +17,7 @@ use crate::texts::Texts;
 pub const PER_MINUTE: u32 = 60;
 
 // A picture opens in the browser, where nothing in it may run.
-const PICTURE_POLICY: &str =
+pub const PICTURE_POLICY: &str =
     "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
 
 #[laravel::input]

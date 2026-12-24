@@ -25,6 +25,19 @@ pub async fn of_every_report() -> laravel::Result<HashMap<i64, FeedbackAttachmen
         .collect())
 }
 
+// The same for the files of one report, by ID.
+pub fn among(files: &[FeedbackAttachment]) -> Option<&FeedbackAttachment> {
+    files
+        .iter()
+        .find(|file| {
+            let mime = file.mime.as_deref();
+
+            file.feedback_comment_id.is_none()
+                && IMAGES.iter().any(|(_, image)| mime == Some(image))
+        })
+        .filter(|file| file.is_image())
+}
+
 #[cfg(test)]
 mod tests {
     use laravel::model::create;

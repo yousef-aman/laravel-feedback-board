@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::item::Status;
+use super::item::{FeedbackItem, Status};
+use crate::names::Someone;
+use crate::settings::McpSettings;
 
 #[model]
 pub struct FeedbackPreparedReply {
@@ -41,10 +43,37 @@ impl FeedbackPreparedReply {
         Self::state.is_in([PreparedReplyState::Draft, PreparedReplyState::Approved])
     }
 
+    // The one that the developers may decide about.
+    pub async fn waiting_on(report: &FeedbackItem) -> laravel::Result<Option<Self>> {
+        let is_on = laravel::config().section::<McpSettings>().outcomes_on();
+        if !is_on || !report.status.is_open() {
+            return Ok(None);
+        }
+
+        Self::query()
+            .filter(Self::feedback_item_id.eq(report.id))
+            .filter(Self::waiting())
+            .latest(Self::id)
+            .first()
+            .await
+    }
+
     pub fn is_waiting(&self) -> bool {
         matches!(
             self.state,
             PreparedReplyState::Draft | PreparedReplyState::Approved
+        )
+    }
+
+    // The owner of the key that the agent used.
+    pub fn writer(&self) -> Someone<'_> {
+        (Some(&self.prepared_by_type), Some(&self.prepared_by_id))
+    }
+
+    pub fn approver(&self) -> Someone<'_> {
+        (
+            self.approved_by_type.as_deref(),
+            self.approved_by_id.as_deref(),
         )
     }
 

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::FeedbackAttachment;
 use crate::current_user::CurrentUser;
+use crate::names::Someone;
 
 #[model]
 pub struct FeedbackComment {
@@ -29,6 +30,10 @@ impl FeedbackComment {
     // Everyone but the developers must only get comments through this.
     pub fn is_public() -> Condition {
         Self::is_internal.eq(false)
+    }
+
+    pub fn author(&self) -> Someone<'_> {
+        (self.author_type.as_deref(), self.author_id.as_deref())
     }
 
     pub fn is_written_by(&self, user: &CurrentUser) -> bool {

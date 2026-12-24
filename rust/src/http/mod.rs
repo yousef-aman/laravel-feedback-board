@@ -2,6 +2,7 @@ pub mod answers;
 pub mod attachments;
 pub mod config;
 pub mod my_reports;
+pub mod prepared_images;
 pub mod replies;
 pub mod reports;
 
@@ -30,6 +31,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
             route.get("/feedback", pages::reports);
             route.get("/feedback/board", pages::board);
             route.get("/attachments/{feedback_attachment}", attachments::show);
+            route.get("/prepared-replies/{id}/image", prepared_images::show);
         });
 
         route
@@ -57,7 +59,7 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                         attachments::store_on_comment,
                     )
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
-                board::routes(route);
+                board::routes(route, settings);
             });
     });
 }

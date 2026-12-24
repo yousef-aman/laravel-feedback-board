@@ -1,4 +1,6 @@
 mod cards;
+mod prepared_replies;
+mod reports;
 
 use laravel::axum::Extension;
 use laravel::cache::LockTimeout;
@@ -7,20 +9,39 @@ use laravel::prelude::*;
 use laravel::routing::Router;
 use laravel::task;
 
-use super::Refusal;
+use super::{Refusal, uploads};
 use crate::actions::reports::ReopenedByReporter;
 use crate::current_user::CurrentUser;
 use crate::models::ReportPolicy;
+use crate::settings::Settings;
 use crate::texts::Words;
 
-pub fn routes(route: &mut Router) {
-    route.middleware(only_developers).group(|route| {
-        route.get("/board", cards::index);
+pub fn routes(route: &mut Router, settings: &Settings) {
+    route
+        .prefix("/board")
+        .middleware(only_developers)
+        .group(|route| {
+            route.get("/", cards::index);
+            route.get("/reports/{feedback_item}", reports::show);
 
-        route.middleware(to_the_end).group(|route| {
-            route.post("/board/moves", cards::place);
+            route.middleware(to_the_end).group(|route| {
+                route.post("/moves", cards::place);
+
+                route.prefix("/reports/{feedback_item}").group(|route| {
+                    route.post("/status", reports::status);
+                    route.post("/priority", reports::priority);
+                    route.post("/assignee", reports::assignee);
+                    route
+                        .post("/comments", reports::comment)
+                        .middleware(uploads(settings));
+
+                    route.post("/prepared/send", prepared_replies::send);
+                    route.post("/prepared/approve", prepared_replies::approve);
+                    route.post("/prepared/edit", prepared_replies::edit);
+                    route.post("/prepared/discard", prepared_replies::discard);
+                });
+            });
         });
-    });
 }
 
 #[middleware]

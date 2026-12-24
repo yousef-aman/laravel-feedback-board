@@ -9,6 +9,8 @@ use serde_json::Value;
 
 use super::{FeedbackAttachment, FeedbackComment};
 use crate::current_user::CurrentUser;
+use crate::names::Someone;
+use crate::person;
 
 const DAYS_TO_ANSWER: i64 = 14;
 
@@ -58,6 +60,17 @@ impl FeedbackItem {
     pub fn is_sent_by(&self, user: &CurrentUser) -> bool {
         self.reporter_type.as_ref() == Some(&user.kind)
             && self.reporter_id.as_ref() == Some(&user.id)
+    }
+
+    pub fn reporter_label(&self) -> Option<&str> {
+        person::label(
+            self.reporter_name.as_deref(),
+            self.reporter_email.as_deref(),
+        )
+    }
+
+    pub fn assignee(&self) -> Someone<'_> {
+        (self.assignee_type.as_deref(), self.assignee_id.as_deref())
     }
 
     // Reading is no change of the report, so its `updated_at` stays.
