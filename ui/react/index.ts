@@ -1,3 +1,5 @@
+export { Board } from './board/Board'
+export type { BoardProps } from './board/Board'
 export { MyReports } from './reports/MyReports'
 export type { MyReportsProps } from './reports/MyReports'
 export { ReportButton } from './ReportButton'
