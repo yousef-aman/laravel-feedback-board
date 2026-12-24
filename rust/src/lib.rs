@@ -6,6 +6,7 @@
 
 #[cfg_attr(not(test), expect(dead_code, reason = "no route calls them yet"))]
 mod actions;
+mod commands;
 mod connection;
 mod context;
 mod current_user;

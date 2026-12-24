@@ -17,11 +17,23 @@ type Answer<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 'a
 pub trait Directory: Send + Sync {
     fn current<'a>(&'a self, request: &'a Request) -> Answer<'a, Option<CurrentUser>>;
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the conversation of a report names its authors")
-    )]
     fn people(&self, ids: Vec<String>) -> Answer<'_, HashMap<String, Person>>;
+}
+
+// Someone whom a row names, as the application knows them now.
+pub async fn find(kind: &str, id: &str) -> laravel::Result<Option<CurrentUser>> {
+    if kind != laravel::config().section::<Settings>().user_type {
+        return Ok(None);
+    }
+
+    let directory = laravel::resolve::<dyn Directory>().await?;
+    let mut people = directory.people(vec![id.to_owned()]).await?;
+
+    Ok(people.remove(id).map(|person| CurrentUser {
+        kind: kind.to_owned(),
+        id: id.to_owned(),
+        person,
+    }))
 }
 
 pub struct Users<U>(PhantomData<fn() -> U>);

@@ -81,6 +81,7 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
         let context = Context::new(&app.config().app, settings.app_version.as_deref());
         let fallback = app.config().app.fallback_locale.clone();
 
+        app.discover(env!("CARGO_CRATE_NAME"));
         app.instance_as(Arc::new(self.users) as Arc<dyn Directory>);
         app.instance(context);
         app.instance(Texts::new(self.texts, fallback));

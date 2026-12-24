@@ -1,6 +1,8 @@
 mod support;
 
 #[cfg(feature = "mcp")]
+mod agent_key_command;
+#[cfg(feature = "mcp")]
 mod agent_keys;
 mod attachments;
 mod config;

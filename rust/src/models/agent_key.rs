@@ -35,3 +35,20 @@ pub enum AgentLevel {
     Drafts,
     Send,
 }
+
+impl AgentLevel {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Notes => "notes",
+            Self::Drafts => "drafts",
+            Self::Send => "send",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::VARIANTS
+            .iter()
+            .copied()
+            .find(|level| level.name() == name)
+    }
+}

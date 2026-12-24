@@ -48,3 +48,19 @@ async fn a_developer_has_no_keys(app: Application) -> laravel::Result<()> {
     app.assert_database_count("feedback_agent_keys", 1).await;
     Ok(())
 }
+
+#[laravel::test(app = without_agents)]
+async fn the_command_says_what_is_missing(app: Application) -> laravel::Result<()> {
+    let omar = User::factory().developer().create().await?;
+
+    app.command_args(["feedback-board:agent-key", &omar.id.to_string()])
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains(
+            "The MCP server needs the feature `mcp` of laravel-feedback-board and \
+             FEEDBACK_BOARD_MCP=true.",
+        );
+
+    app.assert_database_count("feedback_agent_keys", 0).await;
+    Ok(())
+}
