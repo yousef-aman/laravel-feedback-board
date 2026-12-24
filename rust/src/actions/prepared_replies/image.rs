@@ -1,7 +1,7 @@
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::str;
 use laravel::time::Timestamp;
-use laravel::{str, task};
 
 use super::edit::delete_file;
 use super::{Problem, alone, back_to_draft, change};
@@ -42,7 +42,7 @@ pub async fn add_image(
     upload: Upload,
 ) -> laravel::Result<()> {
     let (id, report_id) = (reply.id, reply.feedback_item_id);
-    let store = async move || {
+    alone(report_id, async || {
         files::store_with(report_id, upload, async |file| {
             FeedbackItem::locked(report_id).await?;
             let mut reply = FeedbackPreparedReply::query()
@@ -72,8 +72,6 @@ pub async fn add_image(
             delete_file(old).await
         })
         .await
-    };
-
-    // A client that goes away in the middle would leave a file without a reply.
-    task::spawn(async move { alone(report_id, store).await }).await?
+    })
+    .await
 }

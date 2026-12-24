@@ -254,6 +254,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_report_that_a_prepared_reply_resolved_is_by_an_agent(
         app: Application,
@@ -276,6 +277,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_report_that_agents_resolved_twice_counts_once(
         app: Application,
@@ -291,6 +293,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg_attr(not(feature = "mcp"), ignore = "only an agent prepares a reply")]
     #[laravel::test(app = create_with_agents)]
     async fn a_reply_that_declined_a_report_resolved_nothing(
         app: Application,

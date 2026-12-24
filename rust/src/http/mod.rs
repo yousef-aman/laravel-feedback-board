@@ -19,7 +19,7 @@ use laravel::routing::Router;
 
 use crate::settings::Settings;
 use crate::{NAMESPACE, pages};
-pub use middleware::{answer_as_api, never_stored};
+pub use middleware::{answer_as_api, never_stored, to_the_end};
 use middleware::{identify, read_signed_query};
 pub use refusal::Refusal;
 
@@ -43,28 +43,32 @@ pub fn routes(route: &mut Router, settings: &Settings) {
             .group(|route| {
                 route.get("/config", config::show);
                 route.get("/reports", my_reports::index);
-                route
-                    .post("/reports", reports::store)
-                    .middleware(limit("reports", settings.reports_per_minute));
                 route.get("/reports/{feedback_item}", my_reports::show);
-                route
-                    .post("/reports/{feedback_item}/attachments", attachments::store)
-                    .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
                 route.get("/agent-keys", agent_keys::index);
-                route.post("/agent-keys", agent_keys::store);
-                route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
-                route
-                    .post("/reports/{feedback_item}/replies", replies::store)
-                    .middleware((limit("replies", replies::PER_MINUTE), uploads(settings)));
-                route
-                    .post("/reports/{feedback_item}/answer", answers::store)
-                    .middleware(limit("replies", replies::PER_MINUTE));
-                route
-                    .post(
-                        "/comments/{feedback_comment}/attachments",
-                        attachments::store_on_comment,
-                    )
-                    .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+
+                route.middleware(to_the_end).group(|route| {
+                    route
+                        .post("/reports", reports::store)
+                        .middleware(limit("reports", settings.reports_per_minute));
+                    route
+                        .post("/reports/{feedback_item}/attachments", attachments::store)
+                        .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                    route
+                        .post("/reports/{feedback_item}/replies", replies::store)
+                        .middleware((limit("replies", replies::PER_MINUTE), uploads(settings)));
+                    route
+                        .post("/reports/{feedback_item}/answer", answers::store)
+                        .middleware(limit("replies", replies::PER_MINUTE));
+                    route
+                        .post(
+                            "/comments/{feedback_comment}/attachments",
+                            attachments::store_on_comment,
+                        )
+                        .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                    route.post("/agent-keys", agent_keys::store);
+                    route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
+                });
+
                 board::routes(route, settings);
             });
     });

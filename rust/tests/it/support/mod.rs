@@ -51,6 +51,19 @@ pub fn with_agents(outcomes: &str) -> ApplicationBuilder {
     ])
 }
 
+// A build without the server ignores the setting.
+pub fn without_agents() -> Application {
+    let enabled = if cfg!(feature = "mcp") {
+        "false"
+    } else {
+        "true"
+    };
+
+    with_agents("send")
+        .with_envs([("FEEDBACK_BOARD_MCP", enabled)])
+        .create()
+}
+
 // The settings are those of the recordings.
 pub fn create_recorded() -> Application {
     configure()

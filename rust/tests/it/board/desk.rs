@@ -1,5 +1,5 @@
 use laravel::Application;
-use laravel::db::{self, col, values};
+use laravel::db::{self, values};
 use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -57,9 +57,10 @@ impl<'a> Desk<'a> {
             .await
     }
 
+    #[cfg(feature = "mcp")]
     pub async fn finish(&self) -> laravel::Result<()> {
         db::table("feedback_items")
-            .filter(col("id").eq(self.report))
+            .filter(db::col("id").eq(self.report))
             .update(values! { status: "closed" })
             .await?;
 

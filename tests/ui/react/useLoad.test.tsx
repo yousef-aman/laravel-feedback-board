@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReportApiError } from '../../../ui/core/client'
 import { useLoad } from '../../../ui/react/useLoad'
+import { showPage } from '../core/fakes'
 
 interface Doc {
     title: string
@@ -133,6 +134,15 @@ describe('loading', () => {
         expect(now().error).toBeInstanceOf(Error)
     })
 
+    it('drops the old data when it is not for whoever is signed in by now', async () => {
+        const { now } = await open('a')
+        await settle(0, { title: 'Theirs' })
+        await act(async () => now().reload())
+        const refused = new ReportApiError('Unauthenticated.', 401)
+        await settle(1, refused)
+        expect(now()).toMatchObject({ data: null, error: refused, loading: false })
+    })
+
     it('loads with the function of the last render', async () => {
         const { result, rerender } = renderHook(({ filter }) => useLoad('list', send(filter)), { initialProps: { filter: 'first' } })
         await act(async () => undefined)
@@ -149,6 +159,33 @@ describe('loading', () => {
         await settle(0, new Error('lost'))
         expect(errors).not.toHaveBeenCalled()
         errors.mockRestore()
+    })
+})
+
+describe('a page that the browser brings back', () => {
+    it('loads again, and keeps the old data until the answer', async () => {
+        const { now } = await open('a')
+        await settle(0, { title: 'Old' })
+
+        await act(async () => showPage(true))
+        expect(names()).toEqual(['load a', 'load a'])
+        expect(now()).toMatchObject({ data: { title: 'Old' }, loading: true })
+        await settle(1, { title: 'New' })
+        expect(now()).toMatchObject({ data: { title: 'New' }, loading: false })
+    })
+
+    it('asks for nothing when the page is a new one, without a key, or after it has left', async () => {
+        const { go, unmount } = await open('a')
+        await settle(0, { title: 'A' })
+
+        await act(async () => showPage(false))
+        await go(null)
+        await act(async () => showPage(true))
+        await go('b')
+        await settle(1, { title: 'B' })
+        unmount()
+        await act(async () => showPage(true))
+        expect(names()).toEqual(['load a', 'load b'])
     })
 })
 

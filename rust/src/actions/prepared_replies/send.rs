@@ -28,6 +28,7 @@ pub async fn send(
     Ok(sent?)
 }
 
+#[cfg(feature = "mcp")]
 // Sends what a developer approved before, as their reply.
 pub async fn release(reply: &FeedbackPreparedReply, via: Via) -> laravel::Result<()> {
     let sent = change(reply, None, async |report, reply| {
@@ -120,7 +121,7 @@ async fn attach(image: &ReplyImage, comment: &FeedbackComment) -> laravel::Resul
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mcp"))]
 mod tests {
     use laravel::model::{create, update};
     use laravel::{Application, event, storage};

@@ -61,12 +61,16 @@ async fn status_now(report: &FeedbackItem) -> laravel::Result<Status> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use laravel::Application;
     use laravel::cache;
     use laravel::testing::prelude::*;
 
+    use tokio::time::{sleep, timeout};
+
     use crate::mcp::testing::{Client, with_send};
-    use crate::models::{AgentLevel, FeedbackItem, FeedbackPreparedReply, Via};
+    use crate::models::{AgentLevel, FeedbackItem, FeedbackPreparedReply, Status, Via};
 
     #[laravel::test(app = with_send)]
     async fn an_agent_waits_while_somebody_acts_on_the_reply(
@@ -99,5 +103,27 @@ mod tests {
             reply.fingerprint()
         );
         Ok(())
+    }
+
+    #[laravel::test(app = with_send)]
+    async fn a_reply_is_sent_after_the_agent_went_away(app: Application) -> laravel::Result<()> {
+        let client = Client::new(&app, AgentLevel::Send).await?;
+        let report = FeedbackItem::factory().create().await?;
+        let name = format!("feedback-board:prepared:{}", report.id);
+        let somebody = cache::lock(&name, 1.minute())?;
+        assert!(somebody.acquire().await?);
+        let ending = json!({ "id": report.id, "reply": "Fixed.", "live": true });
+
+        let asked = client.trusted("finish_report", ending);
+        assert!(timeout(Duration::from_millis(300), asked).await.is_err());
+        somebody.release().await?;
+
+        let is_finished = async {
+            while report.fresh().await?.unwrap().status != Status::Resolved {
+                sleep(Duration::from_millis(50)).await;
+            }
+            laravel::Result::Ok(())
+        };
+        timeout(Duration::from_secs(5), is_finished).await?
     }
 }

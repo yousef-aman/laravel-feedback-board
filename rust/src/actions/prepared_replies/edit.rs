@@ -63,7 +63,7 @@ pub(super) async fn delete_file(image: ReplyImage) -> laravel::Result<()> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mcp"))]
 mod tests {
     use laravel::model::{create, update};
     use laravel::testing::prelude::*;

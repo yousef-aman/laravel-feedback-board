@@ -142,7 +142,7 @@ impl McpSettings {
     }
 
     pub(crate) fn outcomes_on(&self) -> bool {
-        self.enabled && self.outcomes != McpOutcomes::Off
+        self.is_available() && self.outcomes != McpOutcomes::Off
     }
 
     pub(crate) const fn highest_level(&self) -> AgentLevel {
