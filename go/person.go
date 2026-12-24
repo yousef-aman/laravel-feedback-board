@@ -13,11 +13,13 @@ import (
 //	}
 type User interface {
 	auth.Authenticatable
+	// FeedbackPerson is called for each request, so new rights count at once.
 	FeedbackPerson() Person
 }
 
 // Person is a user as the board shows them.
 type Person struct {
+	// Name is what developers see. Reporters see no names.
 	Name string
 	// Email is optional. It stands in for an empty Name.
 	Email string
