@@ -13,7 +13,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 )
@@ -275,18 +274,14 @@ func discardWaiting(ctx context.Context, reportID int64) error {
 }
 
 func discard(ctx context.Context, reply *models.PreparedReply) error {
-	disk, path := reply.ImageDisk, reply.ImagePath
+	image := reply.Image()
 	values := noImage()
 	values["state"] = models.ReplyDiscarded
-	if err := model.Update(ctx, reply, values); err != nil || path == nil {
+	if err := model.Update(ctx, reply, values); err != nil || image == nil {
 		return err
 	}
 
-	return db.AfterCommit(ctx, func(ctx context.Context) error {
-		files.Remove(ctx, *disk, *path)
-
-		return nil
-	})
+	return removeAfterCommit(ctx, *image)
 }
 
 // waitingReplies has the newest first. There is one at most, unless something else wrote the rows.

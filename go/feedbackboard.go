@@ -104,7 +104,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	pages := pagecontext.NewRoutes(func() []web.Route { return router.Routes() })
 	button := &launcher.Launcher{People: users, Documents: documents, Inertia: pages.HasInertia}
 
-	app.Services(&installed{people: users, documents: documents})
+	app.Services(&installed{userType: cfg.UserType, people: users, documents: documents})
 	app.Migrations(migrations.All...)
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(handlers.NoStoreUnder{Path: cfg.RoutePrefix + apiPath}) })
 	app.Assets(links.Name, folder("dist"))

@@ -56,8 +56,9 @@ func Button(ctx context.Context) (any, error) {
 	return form, nil
 }
 
-// installed is the board of an app, as the functions above find it.
+// installed is the board of an app, as the functions of the package find it.
 type installed struct {
+	userType  string
 	people    people.Directory
 	documents *screens.Documents
 }
