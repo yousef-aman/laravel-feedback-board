@@ -1,4 +1,4 @@
-use std::{fs, io};
+use std::{env, fs, io};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -118,7 +118,12 @@ async fn replay_scene(
         let answer = told(&send(app, &exchange["request"], &upload).await, &mut upload);
         let place = format!("{} #{index}", scene["scene"].as_str().unwrap());
         let before = found.len();
-        differences("", &answer, &exchange["answer"], found);
+        differences(
+            "",
+            &readable(&answer),
+            &readable(&exchange["answer"]),
+            found,
+        );
         for (tool, recorded) in schemas(&answer).zip(schemas(&exchange["answer"])) {
             if tool != recorded {
                 found.push(format!("the order in {tool}, recorded as {recorded}"));
@@ -130,6 +135,27 @@ async fn replay_scene(
     }
 
     Ok(())
+}
+
+// MySQL keeps the keys of a stored document in an order of its own, so there the documents in a text
+// are compared as values.
+fn readable(answer: &Value) -> Value {
+    let mut answer = answer.clone();
+    let is_mysql = env::var("TEST_DATABASE_URL").is_ok_and(|url| url.starts_with("mysql:"));
+    if is_mysql && let Some(text) = answer.pointer_mut("/json/result/content/0/text") {
+        let document = text
+            .as_str()
+            .and_then(|text| text.split_once("\n\n{"))
+            .and_then(|(before, rest)| {
+                let document: Value = serde_json::from_str(&format!("{{{rest}")).ok()?;
+                Some(json!([before, document]))
+            });
+        if let Some(document) = document {
+            *text = document;
+        }
+    }
+
+    answer
 }
 
 // As text, because an agent reads them in the order that they are sent.
