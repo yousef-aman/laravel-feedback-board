@@ -118,59 +118,30 @@ The reporter's address is the `Email` of their `Person`. Name the developers in 
 FEEDBACK_BOARD_DEVELOPER_EMAIL=dev@example.com,lead@example.com
 ```
 
-Without an address the developers get no e-mail. To choose them among your users instead, give the package a function with `NotifyDevelopers`. `cfg.Mail = false` turns all e-mails off.
-
-The e-mails go out with your app's mailer, after the change is saved. One that fails is logged, and the user's change stays.
-
-## Your coding agent
-
-Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. It is off until you turn it on:
+To choose them among your users instead, give the package a function. The variable then has no effect:
 
 ```go
 // bootstrap/app.go
 import (
-	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
-	"github.com/yousef-aman/laravel-feedback-board/go/mcp"
+	"context"
+
+	"go.laravel.com/model"
 )
 
-feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
-	cfg.MCP.Server = mcp.Server
+feedbackboard.New[models.User]().NotifyDevelopers(func(ctx context.Context) ([]models.User, error) {
+	return model.Query[models.User]().WhereEq("is_admin", true).Get(ctx)
 }),
 ```
 
-```ini
-FEEDBACK_BOARD_MCP=true
-```
+Without either, the developers get no e-mail. `cfg.Mail = false` turns all e-mails off, the reporters' too.
 
-The server is a package of its own, so an app without agents does not compile it.
+The e-mails go out with your app's mailer, in the background, after the change is saved. One that fails is logged, and the change stays. The link in an e-mail starts with your `APP_URL`.
 
-Then open the board as a developer and choose "Connect your agent". You get a key and a line for your terminal, and see them only once:
+An e-mail is in the language of the request that caused it. To write to people in their own language, add the method `PreferredLocale() string` to your user model, as for [your app's other e-mails](https://pkg.go.dev/go.laravel.com/lang#Localized). To change how the e-mails look, edit a copy of their view, which the command puts in `resources/views/vendor/feedback-board/mail.html`:
 
 ```bash
-claude mcp add --transport http feedback-acme https://acme.test/feedback-board/mcp --header "Authorization: Bearer fbk_…"
+laravel vendor:publish feedback-board mail
 ```
-
-The console makes a key too, for the user with this ID: `laravel feedback-board:agent-key 1 --name=Laptop --level=notes`. Treat a key like a password: it reads every report. A developer has at most 10, and revokes them on the board.
-
-**What a key allows** is its level, and never more than `FEEDBACK_BOARD_MCP_OUTCOMES`:
-
-| Level | Needs | The agent may |
-|---|---|---|
-| `notes` | `off`, the default | Read reports, write internal notes, and link pull requests. |
-| `drafts` | `drafts` | Also set a priority, and prepare the reply that ends a report. A developer reads it on the board and sends it. |
-| `send` | `send` | Also send that reply, once you approve its words in Claude Code's own prompt. |
-
-Use `drafts` unless you approve the commands that your agent runs.
-
-An approved reply can wait until its fix is live. Send those replies at the end of each deployment, or from the board:
-
-```bash
-laravel feedback-board:release-replies
-```
-
-It sends a reply when its commit is in the code that runs. `--dry-run` only shows what it would send.
-
-An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
 
 ## Inertia
 
@@ -266,6 +237,56 @@ An app does not start with a value that a setting cannot have, and the message n
 ```text
 config: FEEDBACK_BOARD_THEME is set to "blue", which isn't one of class, system, light, dark
 ```
+
+## Your coding agent
+
+Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. It is off until you turn it on:
+
+```go
+// bootstrap/app.go
+import (
+	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"github.com/yousef-aman/laravel-feedback-board/go/mcp"
+)
+
+feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
+	cfg.MCP.Server = mcp.Server
+}),
+```
+
+```ini
+FEEDBACK_BOARD_MCP=true
+```
+
+The server is a package of its own, so an app without agents does not compile it. An app with the variable and without that line does not start, and says why.
+
+Then open the board as a developer and choose "Connect your agent". You get a key and a line for your terminal, and see them only once:
+
+```bash
+claude mcp add --transport http feedback-acme https://acme.test/feedback-board/mcp --header "Authorization: Bearer fbk_…"
+```
+
+The console makes a key too, for the user with this ID: `laravel feedback-board:agent-key 1 --name=Laptop --level=notes`. Treat a key like a password: it reads every report. A developer has at most 10, and revokes them on the board.
+
+**What a key allows** is its level, and never more than `FEEDBACK_BOARD_MCP_OUTCOMES`:
+
+| Level | Needs | The agent may |
+|---|---|---|
+| `notes` | `off`, the default | Read reports, write internal notes, and link pull requests. |
+| `drafts` | `drafts` | Also set a priority, and prepare the reply that ends a report. A developer reads it on the board and sends it. |
+| `send` | `send` | Also send that reply, once you approve its words in Claude Code's own prompt. This needs Claude Code 2.1.353 or later. |
+
+Use `drafts` unless you approve the commands that your agent runs.
+
+An approved reply can wait until its fix is live. Send those replies at the end of each deployment, or from the board:
+
+```bash
+./app feedback-board:release-replies
+```
+
+It asks `git` whether the commit of a reply is in the code of the folder it runs in. A server that has only the program can't tell, so name the reports there: `./app feedback-board:release-replies 15`. `--dry-run` only shows what it would send.
+
+The server also gives the agent a prompt, `work-reports`, and a short skill that says how to work a report. An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
 
 ## Limits
 
@@ -409,7 +430,7 @@ Deleting an account does not touch its reports. Call `feedbackboard.ForgetReport
 laravel feedback-board:forget-reporter 42
 ```
 
-It removes the person's name, address and link to their account, the files they sent, and the page address and the browser of their reports. What they wrote stays, and so do the answers of your team. If a text has to go too, delete the report with `feedbackboard.DeleteReport(ctx, reportID)`, which also deletes its files.
+It removes the person's name, address and link to their account, the files they sent, and the page address and the browser of their reports. What they wrote stays, and so do the answers of your team. E-mails that were already sent stay where they are. If a text has to go too, delete the report with `feedbackboard.DeleteReport(ctx, reportID)`, which also deletes its files.
 
 ## The JSON API
 
@@ -433,7 +454,7 @@ cd laravel-feedback-board/go
 go run ./example
 ```
 
-Then open <http://127.0.0.1:8000>. The code is in [`example`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/example).
+Then open <http://127.0.0.1:8000>. The e-mails that it sends are in its output. The code is in [`example`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/example).
 
 ## Security
 
