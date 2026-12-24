@@ -98,6 +98,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
 	guard := once.Guard{Texts: catalog}
+	comments := handlers.NewComment{Files: storage, Texts: catalog, Once: guard}
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		router = route
 		routes{
@@ -115,11 +116,9 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				},
 				Once: guard,
 			},
-			myReports: handlers.MyReports{
-				Comments: handlers.NewComment{Files: storage, Texts: catalog, Once: guard},
-				Texts:    catalog,
-			},
+			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
+			board:       newBoard(cfg, users, catalog, comments),
 		}.register(route)
 	})
 
@@ -142,4 +141,9 @@ func (m MCP) levels() []models.Level {
 	}
 
 	return models.Levels[:slices.Index(outcomes, m.Outcomes)+1]
+}
+
+// outcomesOn is whether agents may prepare replies.
+func (m MCP) outcomesOn() bool {
+	return len(m.levels()) > 1
 }

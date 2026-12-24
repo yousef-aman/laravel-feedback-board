@@ -1,6 +1,9 @@
 package models
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"time"
 
 	"go.laravel.com/model"
@@ -20,9 +23,9 @@ type PreparedReply struct {
 	AgentKeyName    string
 	PreparedBy      UserRef `db:",embed"`
 	ApprovedBy      UserRef `db:",embed"`
-	ApprovedVia     *string
+	ApprovedVia     *Via
 	ApprovedAt      *time.Time
-	SentVia         *string
+	SentVia         *Via
 	SentAt          *time.Time
 	CommentID       *int64 `db:"feedback_comment_id"`
 	ImageDisk       *string
@@ -37,3 +40,25 @@ type PreparedReply struct {
 }
 
 func (PreparedReply) TableName() string { return "feedback_prepared_replies" }
+
+// Image is the file that goes to the reporter with the reply, or nil.
+func (r PreparedReply) Image() *Attachment {
+	if r.ImagePath == nil {
+		return nil
+	}
+
+	return &Attachment{Disk: *r.ImageDisk, Path: *r.ImagePath, OriginalName: *r.ImageName, MIME: r.ImageMIME, Size: *r.ImageSize}
+}
+
+// Fingerprint changes with everything that a developer sees before sending the reply. The time of the last
+// change is no part of it, as two changes in the same second would share it.
+func (r PreparedReply) Fingerprint() string {
+	var image string
+	if r.ImagePath != nil {
+		image = *r.ImagePath
+	}
+	seen := fmt.Sprintf("%d %q %q %q %q %q %q", r.ID, r.State, r.Outcome, r.Body, image, r.ApprovedBy.Type, r.ApprovedBy.ID)
+	sum := sha256.Sum256([]byte(seen))
+
+	return hex.EncodeToString(sum[:])
+}

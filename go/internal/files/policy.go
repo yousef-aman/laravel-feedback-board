@@ -73,6 +73,18 @@ var images = []struct{ extension, mime string }{
 	{"jpe", "image/jpeg"},
 }
 
+// ImageTypes are the contents of the images.
+func ImageTypes() []string {
+	var types []string
+	for _, image := range images {
+		if !slices.Contains(types, image.mime) {
+			types = append(types, image.mime)
+		}
+	}
+
+	return types
+}
+
 // IsImage wants the content and the name to agree, as a browser may go by either.
 func IsImage(file models.Attachment) bool {
 	if file.MIME == nil {

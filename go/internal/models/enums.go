@@ -92,3 +92,18 @@ const (
 	ReplySent      ReplyState = "sent"
 	ReplyDiscarded ReplyState = "discarded"
 )
+
+var WaitingReplies = []ReplyState{ReplyDraft, ReplyApproved}
+
+func (s ReplyState) Waiting() bool {
+	return slices.Contains(WaitingReplies, s)
+}
+
+// Via is where a prepared reply was approved or sent.
+type Via string
+
+const (
+	ViaBoard    Via = "board"
+	ViaTerminal Via = "terminal"
+	ViaCommand  Via = "command"
+)

@@ -33,6 +33,7 @@ type routes struct {
 	reports     handlers.Reports
 	myReports   handlers.MyReports
 	attachments handlers.Attachments
+	board       handlers.Board
 }
 
 func (b routes) register(route *routing.Router) {
@@ -64,6 +65,10 @@ func (b routes) register(route *routing.Router) {
 		Middleware(perMinute("replies", repliesPerMinute))
 	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
+
+	b.registerBoard(api, withFile)
+	board.Get("/prepared-replies/{prepared_reply}/image", b.board.PreparedImage).Name("prepared-replies.image").
+		Middleware(signedIn, web.MiddlewareFunc(handlers.DevelopersOnly))
 }
 
 // perMinute gives a user one count for all the routes of a bucket.

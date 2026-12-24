@@ -49,6 +49,7 @@ func TestSettingsThatCannotWorkStopTheApp(t *testing.T) {
 		"no files":         {func(cfg *feedbackboard.Config) { cfg.Attachments.MaxFiles = 0 }, "Attachments.MaxFiles must be at least 1"},
 		"no types":         {func(cfg *feedbackboard.Config) { cfg.Attachments.Extensions = []string{" ", "."} }, "Attachments.Extensions is empty"},
 		"unknown outcomes": {func(cfg *feedbackboard.Config) { cfg.MCP.Outcomes = "all" }, `MCP.Outcomes is "all", which isn't one of off, drafts, send`},
+		"no words":         {func(cfg *feedbackboard.Config) { cfg.MCP.ReplyMaxChars = 0 }, "MCP.ReplyMaxChars must be at least 1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := start(nil, test.change)
