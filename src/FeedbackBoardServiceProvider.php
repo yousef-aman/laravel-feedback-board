@@ -8,6 +8,7 @@ use Spatie\LaravelPackageTools\Commands\InstallCommand;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 use YousefAman\FeedbackBoard\Console\Commands\AgentKeyCommand;
+use YousefAman\FeedbackBoard\Console\Commands\ForgetReporterCommand;
 use YousefAman\FeedbackBoard\Console\Commands\ReleaseRepliesCommand;
 
 class FeedbackBoardServiceProvider extends PackageServiceProvider
@@ -17,7 +18,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $package
             ->name('feedback-board')
             ->hasConfigFile()
-            ->hasCommands([AgentKeyCommand::class, ReleaseRepliesCommand::class])
+            ->hasCommands([AgentKeyCommand::class, ForgetReporterCommand::class, ReleaseRepliesCommand::class])
             ->hasMigrations([
                 'create_feedback_items_table',
                 'create_feedback_comments_table',
