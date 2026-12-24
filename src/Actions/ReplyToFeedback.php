@@ -15,6 +15,12 @@ class ReplyToFeedback
     public function handle(FeedbackItem $item, string $body, ?Model $author, AuthorRole $role, bool $isInternal = false, bool $notifyReporter = true, bool $notifyDevelopers = true): FeedbackComment
     {
         return DB::transaction(function () use ($item, $body, $author, $role, $isInternal, $notifyReporter, $notifyDevelopers) {
+            // The reporter sees public replies (including ingest and AI comments) as activity. Written first: on MySQL
+            // a new comment holds a shared lock on its report, and two replies that both upgrade it are a deadlock.
+            if (! $isInternal) {
+                $item->forceFill(['reporter_activity_at' => $item->freshTimestamp()])->save();
+            }
+
             $comment = $item->comments()->create([
                 'author_type' => $author?->getMorphClass(),
                 'author_id' => $author?->getKey(),
@@ -22,11 +28,6 @@ class ReplyToFeedback
                 'body' => $body,
                 'is_internal' => $isInternal,
             ]);
-
-            // The reporter sees public replies (including ingest and AI comments) as activity.
-            if (! $isInternal) {
-                $item->forceFill(['reporter_activity_at' => $item->freshTimestamp()])->save();
-            }
 
             $item->activities()->create([
                 'actor_type' => $author?->getMorphClass(),

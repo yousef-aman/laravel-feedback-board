@@ -1,5 +1,5 @@
 <?php // tests/Feature/ReplyAndAssignTest.php
-use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\{DB, Event};
 use YousefAman\FeedbackBoard\Actions\{AssignFeedback, ReplyToFeedback};
 use YousefAman\FeedbackBoard\Events\FeedbackReplied;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, ActivityAction};
@@ -18,6 +18,17 @@ it('adds a reply comment and fires event', function () {
         ->and($comment->is_internal)->toBeFalse()
         ->and($item->activities()->where('action', ActivityAction::Replied)->exists())->toBeTrue();
     Event::assertDispatched(FeedbackReplied::class);
+});
+
+it('writes the report before the comment, as two replies at once are a deadlock on MySQL otherwise', function () {
+    $item = FeedbackItem::factory()->create();
+    $this->travel(1)->minutes();
+    DB::enableQueryLog();
+
+    app(ReplyToFeedback::class)->handle($item, 'Fixed in build 12', null, AuthorRole::Developer);
+
+    $written = array_map(fn (array $query) => implode(' ', array_slice(explode(' ', $query['query']), 0, 3)), DB::getQueryLog());
+    expect(array_slice($written, 0, 3))->toBe(['update "feedback_items" set', 'insert into "feedback_comments"', 'insert into "feedback_activities"']);
 });
 
 it('assigns and unassigns an item', function () {
