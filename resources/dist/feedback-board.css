@@ -6,6 +6,8 @@
  *   --fb-accent, --fb-accent-hover, --fb-accent-contrast, --fb-radius, --fb-font, --fb-z
  * The package never declares them itself; it only reads them, with fallbacks, through the
  * private --_fb-* aliases below, so a host value always wins regardless of stylesheet order.
+ * The shared elements link this file inside their shadow roots, where the public tokens still
+ * arrive; feedback-board-button::part(launcher) reaches the button itself.
  * --_fb-* tokens are internal and may change between releases.
  */
 
@@ -149,6 +151,29 @@
         --_fb-link: var(--fb-accent, var(--fb-panel-accent-hover, #a5b4fc));
         --_fb-ring: var(--fb-accent, var(--fb-panel-accent-hover, #818cf8));
     }
+}
+
+/* ---------- Shadow roots: the shared elements draw in .fb-root > .fb-scope ---------- */
+
+:host(:not([hidden])) {
+    display: block;
+}
+
+/* Undoes what the page hands down, except its font and a hidden ancestor. `all` leaves the direction
+   and custom properties alone, so the public tokens still arrive. */
+.fb-root {
+    all: initial;
+    display: block;
+    font: inherit;
+    -webkit-font-smoothing: inherit;
+    -moz-osx-font-smoothing: inherit;
+    -webkit-text-size-adjust: inherit;
+    text-size-adjust: inherit;
+    visibility: inherit;
+}
+
+.fb-root[hidden] {
+    display: none;
 }
 
 /* ---------- Scoped normalisation (zero-specificity element part via :where) ---------- */

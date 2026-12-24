@@ -201,6 +201,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             $command->line('       ->plugin(\\YousefAman\\FeedbackBoard\\Filament\\FeedbackBoardPlugin::make())');
         }
 
+        $command->line('  Pages without Livewire (Inertia, for example)? Set FEEDBACK_BOARD_SCREENS=shared; views published earlier keep theirs.');
         $command->line('  See the README for destinations, AI triage and the runner.');
         $command->newLine();
     }

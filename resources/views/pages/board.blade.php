@@ -1,4 +1,11 @@
 {{-- resources/views/pages/board.blade.php --}}
+@if (\YousefAman\FeedbackBoard\Support\Ui::sharedScreens())
+@include('feedback-board::pages.shared', [
+    'element' => 'feedback-board-kanban',
+    'title' => __('feedback-board::feedback-board.board.title'),
+    'config' => app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->boardConfig(),
+])
+@else
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ __('feedback-board::feedback-board.dir') }}">
 <head>
@@ -23,3 +30,4 @@
     @livewireScripts
 </body>
 </html>
+@endif

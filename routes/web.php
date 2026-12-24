@@ -24,8 +24,9 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
     ->group(function () {
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
         Route::get('prepared-replies/{preparedReply}/image', [FixImageController::class, 'show'])->name('prepared-replies.image');
-        Route::view('feedback', 'feedback-board::pages.feedback')->name('page');
-        Route::view('feedback/board', 'feedback-board::pages.board')
+        // Livewire already sends this header: a page must not come back with the Back button after a sign-out.
+        Route::view('feedback', 'feedback-board::pages.feedback', headers: ['Cache-Control' => 'no-store, private'])->name('page');
+        Route::view('feedback/board', 'feedback-board::pages.board', headers: ['Cache-Control' => 'no-store, private'])
             ->middleware('can:viewAny,YousefAman\\FeedbackBoard\\Models\\FeedbackItem')
             ->name('board.page');
     });
@@ -60,7 +61,11 @@ Route::middleware([AcceptJson::class, 'throttle:60,1', VerifyIngestSignature::cl
     ->post('ingest', IngestController::class)->name('ingest');
 
 // Public, static and cookie-less: deliberately outside route_middleware (no session, no auth).
-// No ".css" extension: common nginx configs serve *.css from disk and 404 before PHP runs.
+// No ".css" or ".js" extension: common nginx configs serve them from disk and 404 before PHP runs.
 Route::prefix(config('feedback-board.route_prefix', 'feedback-board'))
     ->name('feedback-board.')
-    ->get('assets/stylesheet', [AssetController::class, 'css'])->name('assets.css');
+    ->group(function () {
+        Route::get('assets/stylesheet', [AssetController::class, 'css'])->name('assets.css');
+        Route::get('assets/{script}', [AssetController::class, 'script'])
+            ->whereIn('script', ['button', 'form', 'screens'])->name('assets.script');
+    });

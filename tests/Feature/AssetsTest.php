@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use YousefAman\FeedbackBoard\Support\Ui;
@@ -82,6 +83,76 @@ describe('without the built stylesheet', function () {
 
     it('answers the stylesheet route with an uncached 404', function () {
         $response = $this->get(Ui::stylesheetUrl());
+
+        $response->assertNotFound();
+
+        expect($response->headers->get('Cache-Control'))->toContain('no-cache')
+            ->and($response->headers->get('Cache-Control'))->not->toContain('immutable');
+    });
+});
+
+describe('the built scripts', function () {
+    beforeEach(function () {
+        $this->dist = sys_get_temp_dir().'/feedback-board-dist-'.getmypid();
+        File::ensureDirectoryExists($this->dist);
+
+        foreach (['button', 'form', 'screens'] as $name) {
+            File::put($this->dist."/{$name}.js", "export const name = '{$name}'\n");
+        }
+
+        Ui::useScriptDirectory($this->dist);
+    });
+
+    afterEach(function () {
+        Ui::useScriptDirectory(null);
+        File::deleteDirectory($this->dist);
+    });
+
+    it('serves a script to guests with long-lived caching for the current version', function (string $name) {
+        $response = $this->get(Ui::scriptUrl($name));
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'text/javascript; charset=UTF-8')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        expect($response->getContent())->toBe("export const name = '{$name}'\n")
+            ->and($response->headers->get('Cache-Control'))->toContain('public')
+            ->and($response->headers->get('Cache-Control'))->toContain('max-age=31536000')
+            ->and($response->headers->get('Cache-Control'))->toContain('immutable');
+    })->with(['button', 'form', 'screens']);
+
+    it('versions a script by its content and links it absolutely', function () {
+        expect(Ui::scriptUrl('form'))->toBe('http://localhost/feedback-board/assets/form?id='.substr(md5("export const name = 'form'\n"), 0, 12));
+
+        url()->forceRootUrl('http://host.test/sub');
+
+        expect(Ui::scriptUrl('form'))->toStartWith('http://host.test/sub/feedback-board/assets/form?id=');
+    });
+
+    it('does not pin a stale, missing or malformed version of a script', function (string $query) {
+        $response = $this->get('/feedback-board/assets/button'.$query);
+
+        $response->assertOk();
+
+        expect($response->headers->get('Cache-Control'))->toContain('no-cache')
+            ->and($response->headers->get('Cache-Control'))->not->toContain('immutable');
+    })->with(['', '?id=000000000000', '?id[]=x', '?id=missing']);
+
+    it('serves nothing but the three scripts', function (string $path) {
+        $this->get('/feedback-board/assets/'.$path)->assertNotFound();
+    })->with(['other', 'button.js', 'feedback-board', '..%2Fbutton']);
+
+    it('registers the script route without session or auth middleware', function () {
+        $route = app('router')->getRoutes()->getByName('feedback-board.assets.script');
+
+        expect($route)->not->toBeNull()
+            ->and($route->gatherMiddleware())->toBe([]);
+    });
+
+    it('answers a script that was not built with an uncached 404', function () {
+        File::delete($this->dist.'/form.js');
+
+        $response = $this->get(Ui::scriptUrl('form'));
 
         $response->assertNotFound();
 

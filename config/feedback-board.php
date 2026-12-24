@@ -42,6 +42,12 @@ return [
     // the signed-in user (e.g. 'verified') goes after it; the package appends it when it is missing.
     'route_middleware' => ['web', 'feedback-board.auth'],
 
+    // What <x-feedback-board::launcher /> and the package's two pages show: 'livewire', or 'shared' for
+    // ready-made screens that need no Livewire on the page (Filament panels keep the Livewire ones).
+    // The shared board has no GitHub, webhook or Slack controls, no AI triage, no runner and no
+    // captured errors. Views you published earlier stay as they are.
+    'screens' => env('FEEDBACK_BOARD_SCREENS', 'livewire'),
+
     'ui' => [
         // Dark-mode strategy for the package's own screens:
         //   'class'  — dark when an ancestor element has the class "dark" (Filament panels, Laravel's

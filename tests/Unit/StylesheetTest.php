@@ -82,14 +82,14 @@ function fbStylesheet(): string
     return (string) file_get_contents(Ui::stylesheetPath());
 }
 
-it('scopes every selector to a package class', function () {
+it('scopes every selector to a package class, or to an element of the package around its shadow root', function () {
     $unscoped = [];
 
     foreach (fbCssRules(fbStylesheet()) as $rule) {
         foreach (fbSplitSelectors($rule['selector']) as $selector) {
             $selector = (string) preg_replace('/\s+/', ' ', $selector);
 
-            if (! preg_match('/^(\.dark |\.fi |\.fi\.dark )?\.fb-/', $selector)) {
+            if (! preg_match('/^((\.dark |\.fi |\.fi\.dark )?\.fb-|:host\()/', $selector)) {
                 $unscoped[] = $selector;
             }
         }

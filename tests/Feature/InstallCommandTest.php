@@ -67,6 +67,13 @@ it('is safe to re-run: keeps an edited config and does not duplicate migrations'
         ->and(File::get(config_path('feedback-board.php')))->toContain('// edited by the host app');
 });
 
+it('points pages without Livewire at the shared screens', function () {
+    $this->artisan('feedback-board:install')
+        ->expectsConfirmation('Would you like to run the migrations now?', 'no')
+        ->expectsOutputToContain('FEEDBACK_BOARD_SCREENS=shared')
+        ->assertSuccessful();
+});
+
 it('points apps whose reporters use another guard at auth.guards', function () {
     $this->artisan('feedback-board:install')
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
