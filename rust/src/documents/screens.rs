@@ -7,6 +7,7 @@ use crate::current_user::Access;
 use crate::http::reports;
 use crate::locale;
 use crate::settings::McpSettings;
+use crate::theme::theme;
 
 // The name of a group stands for all of its texts.
 const SHARED_TEXTS: [&str; 15] = [
@@ -62,7 +63,7 @@ const NOT_ON_THE_BOARD: [&str; 5] = [
 impl Documents<'_> {
     pub fn reports_screen(&self, access: Access) -> laravel::Result<Value> {
         let form = match access {
-            Access::Form => Some(self.button(access)?),
+            Access::Form => Some(self.button(access, None)?),
             Access::Reports => None,
         };
         let mut document = self.screen(&REPORTS_TEXTS, &[])?;
@@ -87,7 +88,7 @@ impl Documents<'_> {
 
         Ok([
             ("v", json!(1)),
-            ("theme", json!(self.settings().theme)),
+            ("theme", json!(theme())),
             ("dir", json!(self.words.get("dir"))),
             ("locale", json!(locale::tag(&locale))),
             (

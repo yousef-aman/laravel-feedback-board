@@ -22,10 +22,6 @@ impl Refusal {
         }
     }
 
-    #[allow(
-        dead_code,
-        reason = "the refusals that carry a document come with their routes"
-    )]
     pub fn with(mut self, document: Value) -> Self {
         self.data = Some(document);
         self

@@ -1,13 +1,20 @@
 pub mod agent_keys;
+pub mod answers;
 pub mod attachments;
 pub mod config;
+pub mod my_reports;
+pub mod prepared_images;
+pub mod replies;
 pub mod reports;
 
+mod board;
 mod middleware;
+mod new_comment;
+mod once;
 mod refusal;
 
 use laravel::auth::Authenticate;
-use laravel::http::middleware::{LimitUploads, Throttle};
+use laravel::http::middleware::{ConvertEmptyStringsToNull, LimitUploads, Throttle, TrimStrings};
 use laravel::routing::Router;
 
 use crate::settings::Settings;
@@ -25,22 +32,40 @@ pub fn routes(route: &mut Router, settings: &Settings) {
             route.get("/feedback", pages::reports);
             route.get("/feedback/board", pages::board);
             route.get("/attachments/{feedback_attachment}", attachments::show);
+            route.get("/prepared-replies/{id}/image", prepared_images::show);
         });
 
         route
             .prefix("/api/v1")
+            // An application that only has panels of Filament takes these two out.
+            .middleware((TrimStrings::default(), ConvertEmptyStringsToNull::default()))
             .middleware((read_signed_query, Authenticate, identify))
             .group(|route| {
                 route.get("/config", config::show);
+                route.get("/reports", my_reports::index);
                 route
                     .post("/reports", reports::store)
                     .middleware(limit("reports", settings.reports_per_minute));
+                route.get("/reports/{feedback_item}", my_reports::show);
                 route
                     .post("/reports/{feedback_item}/attachments", attachments::store)
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
                 route.get("/agent-keys", agent_keys::index);
                 route.post("/agent-keys", agent_keys::store);
                 route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
+                route
+                    .post("/reports/{feedback_item}/replies", replies::store)
+                    .middleware((limit("replies", replies::PER_MINUTE), uploads(settings)));
+                route
+                    .post("/reports/{feedback_item}/answer", answers::store)
+                    .middleware(limit("replies", replies::PER_MINUTE));
+                route
+                    .post(
+                        "/comments/{feedback_comment}/attachments",
+                        attachments::store_on_comment,
+                    )
+                    .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                board::routes(route, settings);
             });
     });
 }

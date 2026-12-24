@@ -3,12 +3,14 @@ use laravel::config::Section;
 use laravel::http::{StatusCode, header};
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::{db, lang};
+use laravel::{crypt, db, lang};
 use serde_json::{Value, json};
 
 use super::attachments;
-use crate::context::Context;
+use super::once::{self, Once, Purpose};
+use crate::context::{Context, PageRoute};
 use crate::current_user::CurrentUser;
+use crate::events::FeedbackCreated;
 use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
 use crate::pages;
 use crate::settings::Settings;
@@ -32,17 +34,29 @@ pub struct NewReport {
     page: Option<Value>,
 }
 
+#[laravel::query]
+pub struct Address {
+    route: Option<String>,
+}
+
 pub async fn store(
     Extension(user): Extension<CurrentUser>,
     settings: Section<Settings>,
     context: Inject<Context>,
+    Query(address): Query<Address>,
     request: Request,
 ) -> laravel::Result<(StatusCode, Json<Value>)> {
     user.authorize(ReportPolicy::create, ()).await?;
     let input: NewReport = request.validate().await?;
 
-    let origin = origin(&request, input.page.as_ref(), &settings, &context).await;
-    let report = create(&user, input, origin, &settings.project).await?;
+    let route = address.route.and_then(|route| crypt::decrypt(&route).ok());
+    let origin = origin(&request, input.page.as_ref(), route, &settings, &context).await;
+    let project = settings.project.clone();
+    let id = once::create(request.headers(), &user, Purpose::Report, {
+        let user = user.clone();
+        async move |once| save(&user, input, origin, &project, &once).await
+    });
+    let report = FeedbackItem::find_or_fail(id.await?).await?;
 
     let id = report.id.to_string();
     let keys = request.encrypter()?;
@@ -62,20 +76,22 @@ pub async fn store(
                 "attachments": {
                     "url": route!(attachments::store, parameters)?,
                     "max_files": settings.max_files(),
-                    "open_until": iso(attachments::open_until(&report)),
+                    "open_until": iso(attachments::open_until(report.created_at)),
                 },
             },
         })),
     ))
 }
 
-async fn create(
+async fn save(
     user: &CurrentUser,
     input: NewReport,
     origin: Value,
     project: &str,
-) -> laravel::Result<FeedbackItem> {
+    once: &Once,
+) -> laravel::Result<i64> {
     let cut = |text: &str| text.chars().take(MAX_REPORTER).collect::<String>();
+    let now = laravel::now().timestamp();
 
     db::transaction(async |_| {
         let report = create!(FeedbackItem {
@@ -88,6 +104,8 @@ async fn create(
             description: input.description.as_ref(),
             r#type: input.r#type,
             meta: Some(origin),
+            created_at: now,
+            reporter_activity_at: Some(now),
         })
         .await?;
         create!(FeedbackActivity {
@@ -98,8 +116,13 @@ async fn create(
             to_status: Some(report.status),
         })
         .await?;
+        FeedbackCreated {
+            report_id: report.id,
+        }
+        .dispatch()
+        .await?;
 
-        Ok(report)
+        once.remember(report.id).await
     })
     .await
 }
@@ -107,6 +130,7 @@ async fn create(
 async fn origin(
     request: &Request,
     page: Option<&Value>,
+    route: Option<PageRoute>,
     settings: &Settings,
     context: &Context,
 ) -> Value {
@@ -120,7 +144,9 @@ async fn origin(
 
     let mut origin = json!({ "locale": lang::locale() });
     if settings.context {
-        origin["context"] = context.of_page(address.as_deref(), component).await;
+        origin["context"] = context
+            .of_page(address.as_deref(), component, route.as_ref())
+            .await;
     }
     if let Some(address) = address {
         origin["url"] = address.into();

@@ -4,6 +4,7 @@ use laravel::lang;
 use laravel::prelude::*;
 use laravel::view::minijinja::{Error, ErrorKind, State, Value, context};
 
+use crate::context::PageRoute;
 use crate::current_user::{Access, CurrentUser};
 use crate::directory::Directory;
 use crate::documents::Documents;
@@ -21,6 +22,7 @@ struct Reader {
     access: Access,
     texts: Inject<Texts>,
     keys: Encrypter,
+    page: Option<PageRoute>,
 }
 
 #[middleware]
@@ -63,6 +65,7 @@ async fn reader(
         access,
         texts: texts.clone(),
         keys: request.encrypter()?.clone(),
+        page: PageRoute::of(request),
     }))
 }
 
@@ -77,7 +80,8 @@ pub fn feedback_board(state: &State<'_, '_>) -> Result<Value, Error> {
         |error: laravel::Error| Error::new(ErrorKind::InvalidOperation, format!("{error:#}"));
     let document = reader
         .map(|reader| {
-            Documents::new(&reader.user, &reader.texts, &reader.keys).button(reader.access)
+            Documents::new(&reader.user, &reader.texts, &reader.keys)
+                .button(reader.access, reader.page.as_ref())
         })
         .transpose()
         .map_err(failed)?;

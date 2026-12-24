@@ -14,6 +14,7 @@ include = [
     "/resources/**",
     "/src/**",
     "/time/**",
+    "/ui/**",
 ]
 
 [lib]
@@ -35,6 +36,7 @@ laravel-rust = { version = "0.5", default-features = false, features = ["databas
 rmcp = { version = "3.17", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha1 = "0.11"
 sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "rt"] }
@@ -47,7 +49,7 @@ laravel-rust = { version = "0.5", default-features = false, features = [
     "inertia",
 ] }
 tempfile = "3"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["full", "test-util"] }
 
 [profile.dev]
 debug = "line-tables-only"

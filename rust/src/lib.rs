@@ -24,6 +24,7 @@ mod locale;
 mod mcp;
 #[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
+mod names;
 pub mod pages;
 mod person;
 mod provider;
@@ -31,6 +32,7 @@ mod screens;
 mod settings;
 mod signed_query;
 mod texts;
+mod theme;
 mod time;
 
 #[cfg(test)]
@@ -44,12 +46,13 @@ extern crate self as feedback_board;
 )]
 mod support;
 
-pub use events::{FeedbackReplied, FeedbackStatusChanged};
+pub use events::{FeedbackCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
 pub use models::Status;
-pub use person::{FeedbackUser, Person};
+pub use person::{FeedbackUser, IntoEmail, Person};
 pub use provider::FeedbackBoard;
 pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
+pub use theme::set_theme;
 
 const NAMESPACE: &str = "feedback-board";
 

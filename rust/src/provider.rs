@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use laravel::config::{Config, Env};
-use laravel::container::Registrar;
+use laravel::container::{Container, Registrar};
 use laravel::embed::Embedded;
 use laravel::foundation::ServiceProvider;
 
@@ -78,6 +78,17 @@ impl<U> Default for FeedbackBoard<U> {
 impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+    }
+
+    async fn boot(&self, app: &Container) -> laravel::Result<()> {
+        let prefix = &app.config().section::<Settings>().route_prefix;
+        if prefix.trim_matches('/').is_empty() {
+            return Err(laravel::Error::msg(
+                "the `route_prefix` of the feedback board is empty: it needs a part of the address of its own",
+            ));
+        }
+
+        Ok(())
     }
 
     fn register(&self, app: &mut Registrar) {

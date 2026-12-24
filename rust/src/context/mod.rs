@@ -1,9 +1,11 @@
 mod commit;
 mod inertia;
+mod route;
 
 use std::path::PathBuf;
 
 use laravel::config::app::App;
+pub use route::PageRoute;
 use serde_json::{Map, Value, json};
 
 const MAX_VERSION: usize = 64;
@@ -40,9 +42,22 @@ impl Context {
     }
 
     // Both come from the browser, so what can't be worked out from them is left out.
-    pub async fn of_page(&self, address: Option<&str>, component: Option<&str>) -> Value {
+    pub async fn of_page(
+        &self,
+        address: Option<&str>,
+        component: Option<&str>,
+        route: Option<&PageRoute>,
+    ) -> Value {
         let mut page = Map::new();
         if let Some(path) = address.and_then(path) {
+            if let Some(route) = route.filter(|route| route.is_of(&path)) {
+                page.insert("route".to_owned(), json!({ "uri": route.uri() }));
+                page.extend(
+                    route
+                        .handler()
+                        .map(|handler| ("handler".to_owned(), handler)),
+                );
+            }
             page.insert("path".to_owned(), path.into());
         }
         if let Some(component) = component
@@ -112,7 +127,7 @@ mod tests {
             (Some(" "), None),
             (None, None),
         ] {
-            let context = Context::new(&app, version).of_page(None, None).await;
+            let context = Context::new(&app, version).of_page(None, None, None).await;
 
             assert_eq!(
                 context["app"].get("version").and_then(Value::as_str),

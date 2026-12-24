@@ -10,6 +10,7 @@ use laravel::{storage, str, task};
 use crate::models::{FeedbackAttachment, FeedbackItem};
 use crate::settings::Settings;
 use crate::texts::Words;
+use kind::Kind;
 pub use kind::{IMAGES, is_image};
 
 const MAX_NAME: usize = 255;
@@ -17,7 +18,7 @@ const MAX_EXTENSION: usize = 20;
 
 pub struct Upload {
     file: UploadedFile,
-    mime: String,
+    kind: Kind,
 }
 
 impl Upload {
@@ -30,7 +31,7 @@ impl Upload {
         let settings = config.section::<Settings>();
         let name = file.client_name();
 
-        let Some(mime) = kind::allowed_type(&file, allowed).await? else {
+        let Some(kind) = kind::allowed_kind(&file, allowed).await? else {
             invalid!(file => words.fill("form.file_type_not_allowed", &[("name", name)]));
         };
         if file.size() > settings.max_bytes() {
@@ -38,7 +39,7 @@ impl Upload {
             invalid!(file => words.fill("form.file_too_large", &[("name", name), ("size", &size)]));
         }
 
-        Ok(Self { file, mime })
+        Ok(Self { file, kind })
     }
 
     async fn write(&self, report_id: i64) -> laravel::Result<StoredFile> {
@@ -48,21 +49,21 @@ impl Upload {
         let directory = format!("{}/{report_id}", settings.directory);
         let directory = directory.trim_start_matches('/');
 
-        let clean = if settings.strip_metadata && metadata::is_removable(&self.mime) {
+        let clean = if settings.strip_metadata && metadata::is_removable(&self.kind.mime) {
             metadata::remove(&self.file.bytes().await?)
         } else {
             None
         };
+        let name = format!("{}.{}", str::random(40), self.kind.extension);
         let (path, size) = match clean {
             Some(picture) => {
                 let size = u64::try_from(picture.len())?;
-                let extension = self.file.extension().unwrap_or_default();
-                let path = format!("{directory}/{}.{extension}", str::random(40));
+                let path = format!("{directory}/{name}");
                 disk.put(&path, picture).await?;
                 (path, size)
             }
             None => (
-                disk.put_file(directory, &self.file).await?,
+                disk.put_file_as(directory, &self.file, &name).await?,
                 self.file.size(),
             ),
         };
@@ -72,7 +73,7 @@ impl Upload {
             disk: settings.disk.clone(),
             path,
             name: shortened(self.file.client_name()),
-            mime: self.mime.clone(),
+            mime: self.kind.mime.clone(),
             size: size.try_into()?,
         })
     }

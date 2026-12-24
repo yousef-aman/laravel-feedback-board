@@ -39,6 +39,10 @@ fn as_this_edition(text: &str) -> String {
 
 // The recordings have a word for what is different every time.
 fn with_words(text: &str) -> String {
+    if text.len() == 64 && text.bytes().all(|letter| letter.is_ascii_hexdigit()) {
+        return "HASH".to_owned();
+    }
+
     let words = [
         ("user=", "USER"),
         ("signature=", "SIGNATURE"),

@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use laravel::Enum;
 use laravel::config::Section;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::files::IMAGES;
 use crate::models::AgentLevel;
@@ -26,7 +26,7 @@ pub struct Settings {
     #[section(default = "feedback-board")]
     pub route_prefix: String,
 
-    /// When the screens are dark.
+    /// When the screens are dark. [`set_theme`](crate::set_theme) decides for one request.
     #[env("FEEDBACK_BOARD_THEME", default = Theme::Class)]
     pub theme: Theme,
 
@@ -163,7 +163,7 @@ impl McpSettings {
 }
 
 /// When the screens are dark.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {
     /// When an element around the screen has the class `dark`.

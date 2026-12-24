@@ -1,12 +1,18 @@
 use laravel::Enum;
 use laravel::auth::policy;
-use laravel::db::Condition;
-use laravel::model::model;
+use laravel::db::{self, Condition, col, values};
+use laravel::model::{HasMany, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::{FeedbackAttachment, FeedbackComment};
 use crate::current_user::CurrentUser;
+use crate::names::Someone;
+use crate::person;
+
+const DAYS_TO_ANSWER: i64 = 14;
 
 #[model]
 pub struct FeedbackItem {
@@ -34,6 +40,12 @@ pub struct FeedbackItem {
     pub reporter_activity_at: Option<Timestamp>,
     pub reporter_answer: Option<ReporterAnswer>,
     pub reporter_answered_at: Option<Timestamp>,
+
+    // The files of a comment are on the comment.
+    #[has_many(filter = FeedbackAttachment::feedback_comment_id.is_null())]
+    pub attachments: HasMany<FeedbackAttachment>,
+    #[has_many(filter = FeedbackComment::is_public())]
+    pub conversation: HasMany<FeedbackComment>,
 }
 
 impl FeedbackItem {
@@ -49,6 +61,35 @@ impl FeedbackItem {
         self.reporter_type.as_ref() == Some(&user.kind)
             && self.reporter_id.as_ref() == Some(&user.id)
     }
+
+    pub fn reporter_label(&self) -> Option<&str> {
+        person::label(
+            self.reporter_name.as_deref(),
+            self.reporter_email.as_deref(),
+        )
+    }
+
+    pub fn assignee(&self) -> Someone<'_> {
+        (self.assignee_type.as_deref(), self.assignee_id.as_deref())
+    }
+
+    // Reading is no change of the report, so its `updated_at` stays.
+    pub async fn mark_as_read(&self) -> laravel::Result<()> {
+        db::table("feedback_items")
+            .filter(col("id").eq(self.id))
+            .update(values! { reporter_read_at: laravel::now() })
+            .await?;
+
+        Ok(())
+    }
+
+    // The resolution that the reporter is asked about: "Did this fix the problem?"
+    pub fn asked_at(&self) -> Option<Timestamp> {
+        let is_asked = self.status == Status::Resolved && self.reporter_answer.is_none();
+        let first = (laravel::now() - DAYS_TO_ANSWER.days()).timestamp();
+
+        self.resolved_at.filter(|time| is_asked && *time > first)
+    }
 }
 
 pub struct ReportPolicy;
@@ -63,7 +104,8 @@ impl ReportPolicy {
         user.person.is_developer || report.is_sent_by(user)
     }
 
-    pub fn add_file(user: &CurrentUser, report: &FeedbackItem) -> bool {
+    // What only the reporter does with a report: reading it as theirs, writing more about it.
+    pub fn follow(user: &CurrentUser, report: &FeedbackItem) -> bool {
         report.is_sent_by(user)
     }
 

@@ -175,15 +175,10 @@ mod tests {
     use crate::models::{
         ActivityAction, FeedbackActivity, FeedbackPreparedReply, PreparedReplyState, ReporterAnswer,
     };
-    use crate::support::{configure, create};
+    use crate::support::{create, with_agents};
 
     fn create_with_agents() -> Application {
-        configure()
-            .with_envs([
-                ("FEEDBACK_BOARD_MCP", "true"),
-                ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
-            ])
-            .create()
+        with_agents("drafts").create()
     }
 
     async fn history(report: &FeedbackItem) -> laravel::Result<Vec<FeedbackActivity>> {

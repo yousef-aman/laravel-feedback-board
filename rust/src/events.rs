@@ -3,6 +3,12 @@ use laravel::queue::Queueable;
 
 use crate::models::Status;
 
+/// A user sent a report.
+#[derive(Clone, Debug, Event, Queueable)]
+pub struct FeedbackCreated {
+    pub report_id: i64,
+}
+
 /// A report got a comment: a reply, or a note between developers.
 #[derive(Clone, Debug, Event, Queueable)]
 pub struct FeedbackReplied {
@@ -24,5 +30,13 @@ pub struct FeedbackStatusChanged {
     /// The ID of the user who changed it, a developer or the reporter.
     pub actor_id: String,
     /// The ID of the comment that explains the change, if there is one.
+    pub reply_id: Option<i64>,
+}
+
+/// The reporter of a resolved report said that the problem is still there.
+#[derive(Clone, Debug, Event, Queueable)]
+pub struct FeedbackReopened {
+    pub report_id: i64,
+    /// The ID of the comment that says what is still wrong, if the reporter wrote one.
     pub reply_id: Option<i64>,
 }

@@ -1,10 +1,20 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use feedback_board::FeedbackCreated;
 use laravel::Application;
-use laravel::db;
+use laravel::event::Event;
+use laravel::http::middleware::{ConvertEmptyStringsToNull, TrimStrings};
 use laravel::http::{HeaderValue, Next, Response};
+use laravel::model::update;
+use laravel::prelude::*;
 use laravel::testing::prelude::*;
+use laravel::time::Timestamp;
+use laravel::{db, event};
 use serde_json::Value;
 
-use crate::support::{REPORTS, User, configure, create, create_with, report};
+use crate::support::{
+    REPORTS, User, configure, create, create_with, document, report, send_report,
+};
 
 fn with_two_reports_a_minute() -> Application {
     create_with(|settings| settings.reports_per_minute = 2)
@@ -34,6 +44,47 @@ fn with_an_old_browser() -> Application {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.prepend(send_bytes_that_are_not_text);
+            });
+        })
+        .create()
+}
+
+// An application that only has panels of Filament needs the spaces that people type there.
+fn without_trimming() -> Application {
+    configure()
+        .with_middleware(|middleware, _| {
+            middleware.remove::<TrimStrings>();
+            middleware.remove::<ConvertEmptyStringsToNull>();
+        })
+        .create()
+}
+
+fn with_an_order() -> Application {
+    configure()
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/orders/{order}", order);
+            });
+        })
+        .create()
+}
+
+async fn order() -> impl IntoResponse {
+    view("page", data! {})
+}
+
+fn with_a_listener_that_fails_once() -> Application {
+    let has_failed = AtomicBool::new(false);
+
+    configure()
+        .with_events(|events, _| {
+            events.listen(move |_: Event<FeedbackCreated>| {
+                let result = match has_failed.swap(true, Ordering::Relaxed) {
+                    true => Ok(()),
+                    false => Err(laravel::Error::msg("The mail server is down.")),
+                };
+
+                async move { result }
             });
         })
         .create()
@@ -125,6 +176,102 @@ async fn a_report_is_saved_with_its_page(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test(app = create)]
+async fn a_new_report_is_as_active_as_it_is_old(app: Application) -> laravel::Result<()> {
+    send_report(&app, &User::factory().create().await?).await;
+
+    let time = async |column| -> laravel::Result<Option<Timestamp>> {
+        db::table("feedback_items").value(column).await
+    };
+    assert!(time("created_at").await?.is_some());
+    assert_eq!(
+        time("reporter_activity_at").await?,
+        time("created_at").await?
+    );
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn the_application_hears_of_a_new_report(app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+
+    let sent = send_report(&app, &User::factory().create().await?).await;
+
+    events.assert_dispatched_times::<FeedbackCreated>(1);
+    events.assert_dispatched_where::<FeedbackCreated>(|event| sent["id"] == event.report_id);
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_that_is_sent_again_is_saved_once(app: Application) -> laravel::Result<()> {
+    let [lena, yara] = [
+        User::factory().create().await?,
+        User::factory().create().await?,
+    ];
+    let events = event::fake();
+    let send = async |user: &User, key: &str| {
+        let answer = app
+            .post(REPORTS)
+            .acting_as(user)
+            .header("idempotency-key", key)
+            .json(report())
+            .await;
+
+        answer.assert_status(201).json()
+    };
+
+    let first = send(&lena, "a1b2").await;
+    app.travel(1.minutes());
+
+    assert_eq!(send(&lena, "a1b2").await, first);
+    app.assert_database_count("feedback_items", 1).await;
+    app.assert_database_count("feedback_activities", 1).await;
+    events.assert_dispatched_times::<FeedbackCreated>(1);
+
+    send(&lena, "c3d4").await;
+    send(&yara, "a1b2").await;
+    app.assert_database_count("feedback_items", 3).await;
+    Ok(())
+}
+
+#[laravel::test(app = with_a_listener_that_fails_once)]
+async fn a_report_is_saved_once_when_the_application_fails_after_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let send = || {
+        app.post(REPORTS)
+            .acting_as(&user)
+            .header("idempotency-key", "a1b2")
+            .json(report())
+    };
+
+    send().await.assert_status(500);
+    send().await.assert_status(201);
+
+    app.assert_database_count("feedback_items", 1).await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_that_is_sent_again_is_checked_again(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    let send = |user: &User, body: Value| {
+        app.post(REPORTS)
+            .acting_as(user)
+            .header("idempotency-key", "a1b2")
+            .json(body)
+    };
+    send(&user, report()).await.assert_status(201);
+
+    send(&user, json!({ "type": "bug" }))
+        .await
+        .assert_invalid(&["title"]);
+    update!(user { can_report: false }).await?;
+    send(&user, report()).await.assert_forbidden();
+    Ok(())
+}
+
+#[laravel::test(app = create)]
 async fn a_guest_is_refused(app: Application) {
     app.post(REPORTS)
         .await
@@ -179,6 +326,31 @@ async fn a_report_needs_its_fields(app: Application) -> laravel::Result<()> {
     }
 
     app.assert_database_empty("feedback_items").await;
+    Ok(())
+}
+
+#[laravel::test(app = without_trimming)]
+async fn the_fields_are_trimmed_in_every_application(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let answer = app
+        .post(REPORTS)
+        .acting_as(&user)
+        .json(json!({ "type": "bug", "title": " Spaces around ", "description": " " }))
+        .await;
+
+    answer.assert_status(201);
+    app.assert_database_has(
+        "feedback_items",
+        json!({ "title": "Spaces around", "description": null }),
+    )
+    .await;
+    let id = &answer.json()["data"]["id"];
+    app.post(format!("{REPORTS}/{id}/replies"))
+        .acting_as(&user)
+        .json(json!({ "body": " " }))
+        .await
+        .assert_status(422);
     Ok(())
 }
 
@@ -293,6 +465,43 @@ async fn a_page_that_the_application_does_not_have_is_left_out(
         .assert_status(201);
 
     assert_eq!(origin().await?["context"]["page"], json!({ "path": "/a" }));
+    Ok(())
+}
+
+#[laravel::test(app = with_an_order)]
+async fn a_report_names_the_route_of_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let page = app.get("/orders/15").acting_as(&user).await.text();
+    let button = document(&page).unwrap();
+    let address = button["urls"]["reports"].as_str().unwrap();
+    assert!(!page.contains("reports::order"), "{page}");
+
+    for (url, expected) in [
+        (
+            "https://app.test/orders/15?tab=2",
+            json!({
+                "path": "/orders/15",
+                "route": { "uri": "orders/{order}" },
+                "handler": { "kind": "function", "class": "it::reports::order" },
+            }),
+        ),
+        // Here the page changed its address without asking the server.
+        (
+            "https://app.test/orders/16",
+            json!({ "path": "/orders/16" }),
+        ),
+    ] {
+        let mut body = report();
+        body["page"] = json!({ "url": url });
+        app.post(address)
+            .acting_as(&user)
+            .json(body)
+            .await
+            .assert_status(201);
+
+        assert_eq!(origin().await?["context"]["page"], expected);
+        db::table("feedback_items").delete().await?;
+    }
     Ok(())
 }
 
