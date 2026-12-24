@@ -4,7 +4,7 @@ mod metadata;
 use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::create;
-use laravel::storage;
+use laravel::storage::{self, Disk};
 use laravel::time::ToSpan;
 use laravel::validation::invalid;
 use laravel::{str, task};
@@ -213,6 +213,14 @@ pub async fn add(
         file.save(comment_id).await
     })
     .await
+}
+
+// A disk can leave the configuration of the application before its files leave the database.
+pub fn disk(name: &str) -> laravel::Result<Disk> {
+    storage::disk(name).or_else(|error| {
+        laravel::report(error);
+        laravel::abort!(404)
+    })
 }
 
 // A disk can't undo a delete, so it waits until the change is saved.

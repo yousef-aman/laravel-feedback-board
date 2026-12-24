@@ -463,6 +463,15 @@ async fn a_file_that_is_gone_is_not_found(app: Application) -> laravel::Result<(
         .acting_as(&reporter.user)
         .await
         .assert_not_found();
+
+    // The application took its disk out of the configuration.
+    db::table("feedback_attachments")
+        .update(values! { disk: "old" })
+        .await?;
+    app.get(&file)
+        .acting_as(&reporter.user)
+        .await
+        .assert_not_found();
     Ok(())
 }
 

@@ -2,7 +2,6 @@ use laravel::axum::Extension;
 use laravel::config::Section;
 use laravel::http::{Created, StatusCode, UploadedFile, header};
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
@@ -105,7 +104,7 @@ pub async fn show(
         user.authorize(ReportPolicy::manage, ()).await?;
     }
 
-    let disk = storage::disk(&file.disk)?;
+    let disk = files::disk(&file.disk)?;
     if disk.missing(&file.path).await? {
         laravel::abort!(404);
     }
