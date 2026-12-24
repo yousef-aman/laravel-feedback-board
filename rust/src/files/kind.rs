@@ -29,11 +29,14 @@ pub fn is_image(mime: Option<&str>, name: &str) -> bool {
 }
 
 // The content decides, because the name of a file can lie.
-pub async fn allowed_type(file: &UploadedFile, allowed: &[String]) -> io::Result<Option<String>> {
+pub async fn allowed_type(
+    file: &UploadedFile,
+    allowed: &[impl AsRef<str>],
+) -> io::Result<Option<String>> {
     let allows = |extension: &str| {
         allowed
             .iter()
-            .any(|allowed| usual(allowed) == usual(extension))
+            .any(|allowed| usual(allowed.as_ref()) == usual(extension))
     };
 
     if file.size() == 0 {
