@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A file with a very long name is stored.** On MySQL and PostgreSQL, a name of more than 255 characters made its upload fail. The name is now shortened, and keeps its extension.
 - **A card says "Reply ready" only while its report is open.** It still said so after the report was finished by hand, though its dialog showed no prepared reply.
 - **The report dialog on the board stays in its place.** Searching for a text on the page could scroll the whole dialog, with its close button, out of view.
+- **The package's own pages line up under a forced theme.** With `ui.theme` set to `system`, `light` or `dark`, the reports and the board stood further in than the title above them, and a phone lost that width.
 - **The mark on a board card no longer covers its badges.** "New" hid part of "Reply ready", and in German part of the report's type.
 - **Links keep their underline in a Filament panel, and in an app with Tailwind.** The reset of both took it away from the links in a report's dialog, and only their colour told them from the text around them.
 - **An iPhone that is held sideways does not zoom into a field.** The fields now have larger text on every touch screen, and not only on a narrow one.
