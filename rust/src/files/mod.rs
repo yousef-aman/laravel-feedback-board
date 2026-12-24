@@ -21,12 +21,16 @@ pub struct Upload {
 }
 
 impl Upload {
-    pub async fn check(file: UploadedFile, words: &Words) -> laravel::Result<Self> {
+    pub async fn check(
+        file: UploadedFile,
+        allowed: &[impl AsRef<str>],
+        words: &Words,
+    ) -> laravel::Result<Self> {
         let config = laravel::config();
         let settings = config.section::<Settings>();
         let name = file.client_name();
 
-        let Some(mime) = kind::allowed_type(&file, &settings.extensions()).await? else {
+        let Some(mime) = kind::allowed_type(&file, allowed).await? else {
             invalid!(file => words.fill("form.file_type_not_allowed", &[("name", name)]));
         };
         if file.size() > settings.max_bytes() {
@@ -64,6 +68,7 @@ impl Upload {
         };
 
         Ok(StoredFile {
+            report_id,
             disk: settings.disk.clone(),
             path,
             name: shortened(self.file.client_name()),
@@ -73,7 +78,8 @@ impl Upload {
     }
 }
 
-struct StoredFile {
+pub struct StoredFile {
+    report_id: i64,
     disk: String,
     path: String,
     name: String,
@@ -82,6 +88,19 @@ struct StoredFile {
 }
 
 impl StoredFile {
+    pub async fn save(&self, comment_id: Option<i64>) -> laravel::Result<FeedbackAttachment> {
+        create!(FeedbackAttachment {
+            feedback_item_id: self.report_id,
+            feedback_comment_id: comment_id,
+            disk: &self.disk,
+            path: &self.path,
+            original_name: &self.name,
+            mime: Some(&self.mime),
+            size: self.size,
+        })
+        .await
+    }
+
     // The row can be there after all, when the connection was lost during the commit.
     async fn discard(&self) -> laravel::Result<()> {
         let is_saved = FeedbackAttachment::query()
@@ -97,64 +116,56 @@ impl StoredFile {
     }
 }
 
-pub async fn add_to_report(
-    report: &FeedbackItem,
+pub async fn store_with<T>(
+    report_id: i64,
+    upload: Upload,
+    save: impl AsyncFnOnce(&StoredFile) -> laravel::Result<T>,
+) -> laravel::Result<T> {
+    // The file is written first, because a slow disk would keep the report locked.
+    let file = upload.write(report_id).await?;
+    let saved = db::transaction(async |_| save(&file).await).await;
+    if saved.is_err()
+        && let Err(error) = file.discard().await
+    {
+        laravel::report(error);
+    }
+
+    saved
+}
+
+pub async fn add(
+    report_id: i64,
+    comment_id: Option<i64>,
     upload: Upload,
     words: Words,
 ) -> laravel::Result<FeedbackAttachment> {
-    let report_id = report.id;
+    let max_files = laravel::config().section::<Settings>().max_files();
+    let same_place = match comment_id {
+        Some(id) => FeedbackAttachment::feedback_comment_id.eq(id),
+        None => FeedbackAttachment::feedback_comment_id.is_null(),
+    };
 
     // A browser that goes away in the middle would leave a file without a row.
     task::spawn(async move {
-        // The file is written first, because a slow disk would keep the report locked.
-        let file = upload.write(report_id).await?;
-        let saved = save(report_id, &file, &words).await;
-        if saved.is_err()
-            && let Err(error) = file.discard().await
-        {
-            laravel::report(error);
-        }
+        store_with(report_id, upload, async |file| {
+            // Two uploads at once would both count the files before the other one's is there.
+            FeedbackItem::locked(report_id).await?;
 
-        saved
-    })
-    .await?
-}
+            let count = FeedbackAttachment::query()
+                .filter(FeedbackAttachment::feedback_item_id.eq(report_id))
+                .filter(same_place)
+                .count()
+                .await?;
+            if usize::try_from(count)? >= max_files {
+                let count = max_files.to_string();
+                invalid!(file => words.fill("form.max_files_reached", &[("count", &count)]));
+            }
 
-async fn save(
-    report_id: i64,
-    file: &StoredFile,
-    words: &Words,
-) -> laravel::Result<FeedbackAttachment> {
-    let max_files = laravel::config().section::<Settings>().max_files();
-
-    db::transaction(async |_| {
-        // Two uploads at once would both count the files before the other one's is there.
-        FeedbackItem::query()
-            .lock_for_update()
-            .find_or_fail(report_id)
-            .await?;
-
-        let count = FeedbackAttachment::query()
-            .filter(FeedbackAttachment::feedback_item_id.eq(report_id))
-            .filter(FeedbackAttachment::feedback_comment_id.is_null())
-            .count()
-            .await?;
-        if usize::try_from(count)? >= max_files {
-            let count = max_files.to_string();
-            invalid!(file => words.fill("form.max_files_reached", &[("count", &count)]));
-        }
-
-        create!(FeedbackAttachment {
-            feedback_item_id: report_id,
-            disk: &file.disk,
-            path: &file.path,
-            original_name: &file.name,
-            mime: Some(&file.mime),
-            size: file.size,
+            file.save(comment_id).await
         })
         .await
     })
-    .await
+    .await?
 }
 
 // The extension stays, because it tells whether the file is a picture.

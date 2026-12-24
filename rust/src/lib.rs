@@ -17,9 +17,12 @@ mod files;
 mod http;
 mod launcher;
 mod locale;
+#[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
+pub mod pages;
 mod person;
 mod provider;
+mod screens;
 mod settings;
 mod signed_query;
 mod texts;
@@ -40,6 +43,7 @@ pub use events::{FeedbackReplied, FeedbackStatusChanged};
 pub use models::Status;
 pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;
+pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
 
 const NAMESPACE: &str = "feedback-board";

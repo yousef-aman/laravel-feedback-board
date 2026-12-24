@@ -3,8 +3,8 @@
 {% block content %}
     <p>You are {{ user.name }}. The button in the corner sends a report about this page.</p>
     <p>
-        <a href="/feedback-board/feedback">Your reports</a>
-        {% if user.is_admin %}<a href="/feedback-board/feedback/board">The board</a>{% endif %}
+        <a href="{{ route("feedback_board::pages::reports") }}">Your reports</a>
+        {% if user.is_admin %}<a href="{{ route("feedback_board::pages::board") }}">The board</a>{% endif %}
     </p>
     <form method="post" action="/logout">
         {{ csrf_field() }}
