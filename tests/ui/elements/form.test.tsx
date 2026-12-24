@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../../ui/elements/button'
 import { mountForm } from '../../../ui/elements/form'
 import type { FormConfig } from '../../../ui/core/types'
-import { answer, fakeFetch } from '../core/fakes'
+import { answer, fakeFetch, showPage } from '../core/fakes'
 import { createdReport, formConfig } from '../react/helpers'
 import { dialogHosts, loadStylesheets, printed, put, rootOf, serveForm, settled } from './helpers'
 
@@ -158,5 +158,117 @@ describe('the form behind the button', () => {
             page: { url: 'http://localhost/orders?status=open', inertia: { component: 'orders/index' } },
         })
         expect((told.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ id: 42 })
+    })
+})
+
+describe('the form in a page that the browser brings back', () => {
+    const ASKS = { 'data-config': 'http://localhost/feedback-board/api/v1/config?lang=en' }
+    const SOMEBODY_ELSE = answer(200, { data: formConfig({ urls: { ...formConfig().urls, reports: 'http://localhost/feedback-board/api/v1/reports?user=8' } }) })
+    const dialog = () => inDialogs().queryByRole('dialog')
+
+    async function written(attributes: Record<string, string> = ASKS): Promise<HTMLElement> {
+        const element = await opened(attributes)
+        fireEvent.change(field('Title'), { target: { value: 'Typed before' } })
+
+        return element
+    }
+
+    async function comeBack(show = () => showPage(true)): Promise<void> {
+        act(show)
+        await settled()
+    }
+
+    it('is as the same person left it, in its language too', async () => {
+        const sent = fakeFetch(answer(200, { data: formConfig({ dir: 'rtl' }) }))
+        const element = await written()
+
+        await comeBack()
+
+        expect(sent.map(({ url }) => url)).toEqual([ASKS['data-config']])
+        expect(field('Title').value).toBe('Typed before')
+        expect(launcher(element).getAttribute('aria-expanded')).toBe('true')
+        expect(rootOf(element).querySelector<HTMLElement>('.fb-scope')?.dir).toBe('ltr')
+    })
+
+    it.each([
+        ['nobody is signed in', answer(401, { message: 'Unauthenticated.' })],
+        ['who is signed in may not report', answer(200, { data: null })],
+    ])('is gone with the button when %s', async (_, reply) => {
+        fakeFetch(reply)
+        const element = await written()
+
+        await comeBack()
+
+        expect(dialog()).toBeNull()
+        expect(rootOf(element).querySelector('.fb-launcher')).toBeNull()
+        expect(document.documentElement.style.overflow).toBe('')
+    })
+
+    it('is gone for somebody else, who gets an empty one', async () => {
+        fakeFetch(SOMEBODY_ELSE)
+        const element = await written()
+
+        await comeBack()
+        expect(dialog()).toBeNull()
+        expect(launcher(element).getAttribute('aria-expanded')).toBe('false')
+
+        act(() => launcher(element).click())
+        await settled()
+        expect(field('Title').value).toBe('')
+    })
+
+    it('is gone for somebody else also when the page sends a refresh at that moment', async () => {
+        fakeFetch(SOMEBODY_ELSE)
+        await written()
+        const refresh = () => document.dispatchEvent(new Event('feedback-board:refresh'))
+
+        await comeBack(() => {
+            refresh()
+            showPage(true)
+            refresh()
+        })
+
+        expect(dialog()).toBeNull()
+    })
+
+    it('does not open any more for a click of the person before', async () => {
+        fakeFetch(SOMEBODY_ELSE)
+        const element = put('feedback-board-button', printed(formConfig()), { 'data-form': serveForm({ loads: [], down: false, mountForm }), ...ASKS })
+        loadStylesheets()
+        launcher(element).click()
+        expect(launcher(element).getAttribute('aria-busy')).toBe('true')
+
+        await comeBack()
+        expect(launcher(element).getAttribute('aria-busy')).toBe('false')
+        loadStylesheets()
+        await settled()
+        expect(dialog()).toBeNull()
+    })
+
+    it.each([
+        ['the server fails', answer(500, { message: 'Server Error' })],
+        ['the line is down', 'lost'],
+    ] as const)('stays when %s', async (_, reply) => {
+        fakeFetch(reply)
+        await written()
+
+        await comeBack()
+
+        expect(field('Title').value).toBe('Typed before')
+    })
+
+    it('stays, and nothing is asked, when the page is a new one or has nobody to ask', async () => {
+        const sent = fakeFetch(SOMEBODY_ELSE)
+        const element = await written()
+        await comeBack(() => showPage(false))
+        expect(field('Title').value).toBe('Typed before')
+        element.remove()
+        await settled()
+        await comeBack()
+
+        await written({})
+        await comeBack()
+        expect(field('Title').value).toBe('Typed before')
+        expect(sent).toEqual([])
     })
 })

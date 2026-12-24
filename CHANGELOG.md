@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Screens without Livewire.** Set `FEEDBACK_BOARD_SCREENS=shared`, and the report button, "My reports" and the board need no Livewire on the page. They work in Blade, Livewire, Turbo and Inertia apps, with Vue, Svelte or React, and there is nothing to install with npm or to build. The launcher line, the addresses and the rights stay the same, and a Filament panel keeps the Livewire screens. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board. New config key: `screens` (default `livewire`). See `docs/screens.md`.
+- **Screens without Livewire.** Set `FEEDBACK_BOARD_SCREENS=shared`, and the report button, "My reports" and the board need no Livewire on the page. They work in Blade, Livewire, Turbo and Inertia apps, with Vue, Svelte or React, and there is nothing to install with npm or to build. The launcher line, the addresses and the rights stay the same, and a panel of Filament 4 or 5 keeps the Livewire screens. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board. New config key: `screens` (default `livewire`). See `docs/screens.md`.
 - **"My reports" and the board in a page of your own.** The elements `<feedback-board-reports>` and `<feedback-board-kanban>`, and the React components `MyReports` and `Board` from `@yousefaman/feedback-board-ui/react`, show a screen inside one of your app's pages.
+- **The shared screens in Filament's React panels.** The report button, "My reports" and the board work in a panel of Filament for Laravel PHP, also called Filament Neo. A report from such a panel names the panel's page. This Filament is not released yet, and a change in it can break this; `docs/screens.md` says what to write and which version it is tested with.
 - **An event for a sent report.** The shared button and the React button send `feedback-board:sent` on `document`, with the report's number in `event.detail.id`.
 - **A JSON API for "My reports" and the board.** Reporters can list and read their reports, reply with images, and answer "Did this fix the problem?". Developers can load the board, move a report, read it with its whole conversation, change its status, priority and assignee, write replies and internal notes, act on a prepared reply, and manage their agent keys. The routes are next to the report API, under `{route_prefix}/api/v1`, and need the same login and the same rights as the package's pages. `FeedbackBoard::reportsConfig()` and `FeedbackBoard::boardConfig()` return what a page needs to draw the two screens. The contract stays `v1`, and `docs/report-api.md` now describes the whole API.
 - **The button's document by request.** `GET {route_prefix}/api/v1/config` returns the document of `FeedbackBoard::reportConfig()`, for a page that was rendered without it. The document has one new text, `strings.load_failed`.
 - **Sending again without duplicates.** When a report, a reply or a comment is sent again within an hour with the same `Idempotency-Key` header, nothing is created twice and nobody is notified twice. The React button and the shared screens send this header.
+- **Packages for Laravel for Rust and Go.** They are in the folders `rust` and `go` of this repository, with versions and changelogs of their own, and they are not part of the Composer package. The README says what they have.
 
 ### Changed
 
@@ -39,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The React button's fields cannot be changed while the report is being sent.** What was typed meanwhile was not in the report, and was gone once it had arrived.
 - **The React button starts empty for another user.** When an app changed the user without loading a new page, for example to act as somebody else, the form still had the text that was typed before.
 - **The React button says that the session has expired also in an app that sends guests to its login page.** It said only that the report could not be sent.
+- **The React button's window works in Safari as in other browsers.** The Tab key left the window after the last text field, a screenshot could be pasted only while the cursor was in a field, and a dropped file was sometimes refused.
 - **The React button gets past the cookie of another app.** When another Laravel app on the same domain had written the `XSRF-TOKEN` cookie, every report failed with "Your session has expired". The button now tries the page's `csrf-token` meta tag as well.
 - **The React button sends files in an app with its own `report` binding.** Where the app's routes bind `{report}` to a model of its own, every file failed.
 - **A page stays usable after a change of the app key.** The report button's signed address got `403` until the page was loaded again. It now works as long as the old key is in `APP_PREVIOUS_KEYS`.
@@ -49,8 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A file with a very long name is stored.** On MySQL and PostgreSQL, a name of more than 255 characters made its upload fail. The name is now shortened, and keeps its extension.
 - **A card says "Reply ready" only while its report is open.** It still said so after the report was finished by hand, though its dialog showed no prepared reply.
 - **The report dialog on the board stays in its place.** Searching for a text on the page could scroll the whole dialog, with its close button, out of view.
+- **The package's own pages line up under a forced theme.** With `ui.theme` set to `system`, `light` or `dark`, the reports and the board stood further in than the title above them, and a phone lost that width.
 - **The mark on a board card no longer covers its badges.** "New" hid part of "Reply ready", and in German part of the report's type.
 - **Links keep their underline in a Filament panel, and in an app with Tailwind.** The reset of both took it away from the links in a report's dialog, and only their colour told them from the text around them.
+- **An iPhone that is held sideways does not zoom into a field.** The fields now have larger text on every touch screen, and not only on a narrow one.
+- **One click selects a new agent key in Safari too.** There, a click selected nothing.
+- **No grey frame around what a new agent key may do.** The browser drew one on the board, except in apps whose CSS removes it.
 - **The screens keep their meaning in forced colours.** With a contrast theme of Windows, the progress of a report, the mark of a new reply and the edges of a window were not drawn.
 
 ### Upgrading

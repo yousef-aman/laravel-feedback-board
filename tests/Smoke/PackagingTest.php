@@ -38,7 +38,7 @@ it('ships every tracked file the package needs at runtime', function () {
 });
 
 it('keeps development-only files out of the dist archive', function () {
-    $leaked = preg_grep('#^(tests/|scripts/|\.github/|phpunit\.xml\.dist$|package\.json$|package-lock\.json$|tsconfig\.json$|vitest\.config\.ts$|\.gitignore$|\.gitattributes$)#', archivedFiles());
+    $leaked = preg_grep('#^(go/|rust/|tests/|scripts/|\.github/|phpunit\.xml\.dist$|package\.json$|package-lock\.json$|tsconfig\.json$|vitest\.config\.ts$|\.gitignore$|\.gitattributes$)#', archivedFiles());
 
     expect(array_values($leaked))->toBe([]);
 });

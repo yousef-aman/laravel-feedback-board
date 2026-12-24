@@ -3,9 +3,11 @@
 /.gitattributes     export-ignore
 /.github            export-ignore
 /.gitignore         export-ignore
+/go                 export-ignore
 /package-lock.json  export-ignore
 /package.json       export-ignore
 /phpunit.xml.dist   export-ignore
+/rust               export-ignore
 /scripts            export-ignore
 /tests              export-ignore
 /tsconfig.json      export-ignore
@@ -16,3 +18,13 @@
 
 # Built by scripts/build-screens.mjs: `npm run build -- --check` compares the bytes.
 /resources/dist/*.js text eol=lf linguist-generated
+
+# Written by scripts/share-files.php, which compares the bytes too.
+/go/dist/** text eol=lf linguist-generated
+/go/lang/** text eol=lf linguist-generated
+/go/time/** text eol=lf linguist-generated
+/go/ui/** text eol=lf linguist-generated
+/rust/dist/** text eol=lf linguist-generated
+/rust/lang/** text eol=lf linguist-generated
+/rust/time/** text eol=lf linguist-generated
+/rust/ui/** text eol=lf linguist-generated

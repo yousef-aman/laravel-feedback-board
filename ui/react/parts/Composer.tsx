@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { ChangeEvent, ClipboardEvent, DragEvent, FormEvent, ReactNode } from 'react'
+import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import { checkFile, megabytes, pastedFiles } from '../../core'
 import { FilePreview } from '../FilePreview'
 import { Icon } from '../Icon'
 import { useScreen } from '../ScreenRoot'
 import { useFocusBack } from '../useFocusBack'
+import { usePaste } from '../usePaste'
 
 export interface ComposerProps {
     /** `reporter`: the row at the foot of a sheet, whose text area grows. `developer`: the box with controls above and a hint below. */
@@ -41,6 +42,7 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
     const { images } = config
     const reporter = variant === 'reporter'
     const id = useId()
+    const form = useRef<HTMLFormElement>(null)
     const input = useRef<HTMLTextAreaElement>(null)
     const [files, setFiles] = useState<readonly Pending[]>([])
     const [errors, setErrors] = useState<readonly string[]>([])
@@ -82,12 +84,12 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
         if (accepted.length > 0) setFiles((current) => [...current, ...accepted])
     }
 
-    function pasted(event: ClipboardEvent<HTMLFormElement>): void {
-        const chosen = pastedFiles(event.clipboardData, event.target, new Date())
+    usePaste(form, (event, target) => {
+        const chosen = images === null ? null : pastedFiles(event.clipboardData, target, new Date())
         if (chosen === null) return
         event.preventDefault()
         add(chosen)
-    }
+    })
 
     function dropped(event: DragEvent<HTMLFormElement>): void {
         event.preventDefault()
@@ -173,9 +175,10 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
 
     return (
         <form
+            ref={form}
             className={`${reporter ? 'fb-sheet__foot fb-reply' : 'fb-dev-composer'} ${className}`.trim()}
             onSubmit={(event) => void submitted(event)}
-            {...(images === null ? {} : { onPaste: pasted, onDragOver: (event: DragEvent) => event.preventDefault(), onDrop: dropped })}
+            {...(images === null ? {} : { onDragEnter: (event: DragEvent) => event.preventDefault(), onDragOver: (event: DragEvent) => event.preventDefault(), onDrop: dropped })}
         >
             {controls}
             {reporter ? pending : area}

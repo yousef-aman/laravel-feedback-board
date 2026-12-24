@@ -195,6 +195,16 @@ it('keeps the standalone pages light under the class theme', function () {
         ->and(fbStylesheet())->not->toContain('.fb-standalone [data-fb-theme="class"]');
 });
 
+it('lines the screens up with their title on the standalone pages, also under a forced theme', function () {
+    $rules = collect(fbCssRules(fbStylesheet()));
+    $forced = $rules->search(fn ($r) => $r['selector'] === '.fb-kanban:not([data-fb-theme="class"])');
+    $standalone = $rules->search(fn ($r) => fbSplitSelectors($r['selector']) === ['.fb-standalone .fb-reports', '.fb-standalone .fb-kanban']);
+
+    expect($rules[$forced]['body'])->toContain('padding: 1rem')
+        ->and($standalone)->toBeGreaterThan($forced)
+        ->and($rules[$standalone]['body'])->toContain('padding: 0;')->toContain('background: none;');
+});
+
 it('reserves ::before for accent tints', function () {
     foreach (fbCssRules(fbStylesheet()) as $rule) {
         $before = array_filter(

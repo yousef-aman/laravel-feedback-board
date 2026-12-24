@@ -15,7 +15,7 @@
                         <input type="text" id="agent-key-name" class="fb-input" wire:model="name" maxlength="60" aria-required="true" dir="auto" autocomplete="off" />
                         @error('name') <span class="fb-error">{{ $message }}</span> @enderror
                         @if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::outcomesOn())
-                            <fieldset class="fb-field">
+                            <fieldset class="fb-field fb-fieldset">
                                 <legend class="fb-label">{{ $t('level') }}</legend>
                                 @foreach ($levels as $option)
                                     <label class="fb-agents__level">

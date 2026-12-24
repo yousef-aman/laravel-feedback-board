@@ -163,7 +163,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
 
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so
         // `php artisan view:cache` does not compile them in apps without Filament.
-        if ($this->app->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (\YousefAman\FeedbackBoard\Support\Ui::livewirePanels()) {
             $this->loadViewsFrom(__DIR__.'/../resources/views-filament', 'feedback-board');
             $this->publishes(
                 [__DIR__.'/../resources/views-filament' => resource_path('views/vendor/feedback-board')],
@@ -197,7 +197,8 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $command->line('  4. Optional in-app notifications: run `php artisan make:notifications-table`, migrate,');
         $command->line('     and add \'database\' to feedback-board.notifications.channels.');
 
-        if (class_exists(\Filament\Panel::class)) {
+        // Not by the panel's class, which Filament's React panels have too: they take no plugins.
+        if (interface_exists(\Filament\Contracts\Plugin::class)) {
             $command->line('  5. Register the Filament plugin in your panel provider:');
             $command->line('       ->plugin(\\YousefAman\\FeedbackBoard\\Filament\\FeedbackBoardPlugin::make())');
         }

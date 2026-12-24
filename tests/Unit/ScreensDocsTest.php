@@ -39,7 +39,7 @@ it('names the elements, the events and the part of the scripts', function () {
     // The button's own element is what the launcher prints; a page only styles it.
     expect([...array_unique($shown[1]), 'feedback-board-button'])->toEqualCanonicalizing($defined[1])
         ->and($doc)->toContain('feedback-board-button::part(launcher)')
-        ->and($scripts)->toContain("part: 'launcher'")->toContain("hasAttribute('standalone')");
+        ->and($scripts)->toContain("part: 'launcher'")->toContain("hasAttribute('standalone')")->toContain("hasAttribute('no-heading')");
 
     preg_match_all('/feedback-board:[a-z]+/', $doc, $events);
 
@@ -99,6 +99,24 @@ it('imports what the React package exports', function () {
 
     foreach ([...explode(', ', str_replace('type ', '', $import[1])), 'Board'] as $name) {
         expect(packageFile('ui/react/index.ts'))->toMatch("/\{ {$name} \}/");
+    }
+});
+
+it('shows the pages of a React panel with the components that the package has', function () {
+    preg_match_all("/new FeedbackScreen\('([a-z-]+)', FeedbackBoard::(\w+)\(\.\.\.\)\)/", screensSnippets('php', 'new FeedbackScreen(')[0], $screens);
+    preg_match_all('#vendor/yousefaman/laravel-feedback-board/([\w/]+)#', packageFile('docs/screens.md'), $folders);
+    preg_match_all('/--fb-[a-z-]+/', packageFile('docs/screens.md'), $properties);
+
+    expect(array_combine($screens[1], $screens[2]))->toBe(['feedback-board-reports' => 'reportsConfig', 'feedback-board-kanban' => 'boardConfig'])
+        ->and(array_values(array_unique($folders[1])))->toBe(['ui/filament'])
+        ->and(packageFile('README.md'))->toContain('docs/screens.md#filaments-react-panels');
+
+    foreach ($screens[1] as $type) {
+        expect(packageFile('ui/filament/components.tsx'))->toContain("'{$type}': screen('{$type}')");
+    }
+
+    foreach (array_unique($properties[0]) as $property) {
+        expect(packageFile('ui/elements/element.ts'))->toContain("'{$property}'");
     }
 });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { listReports, reportInAddress, setInAddress } from '../../core'
+import { isSignedOut, listReports, reportInAddress, setInAddress } from '../../core'
 import type { ReportsScreenConfig } from '../../core'
 import { Icon } from '../Icon'
 import { Appbar } from '../parts/Appbar'
@@ -13,6 +13,8 @@ export interface MyReportsProps {
     config: ReportsScreenConfig
     /** Draws a whole page: the app's bar, and `main` around the screen. */
     standalone?: boolean | undefined
+    /** False on a page that has a heading of its own. */
+    heading?: boolean | undefined
 }
 
 /** What went wrong where no drawer is open any more. */
@@ -30,7 +32,7 @@ function Problem({ text }: { text: string }) {
     )
 }
 
-function Reports() {
+function Reports({ heading }: { heading: boolean }) {
     const { api, config, t } = useScreen<ReportsScreenConfig>()
     const list = useLoad('reports', () => listReports(api))
     const { reload } = list
@@ -39,6 +41,9 @@ function Reports() {
     const [writing, setWriting] = useState(false)
     const opener = useRef<HTMLElement | null>(null)
     const newReport = useRef<HTMLButtonElement>(null)
+    // What was typed goes with the person who typed it.
+    const form = isSignedOut(list.error) ? null : config.form
+    if (form === null && writing) setWriting(false)
 
     useEffect(() => {
         const follow = () => {
@@ -76,10 +81,10 @@ function Reports() {
         <>
             <header className="fb-head">
                 <div className="fb-head__titles">
-                    <h1 className="fb-head__title">{t('board.my_reports')}</h1>
+                    {heading && <h1 className="fb-head__title">{t('board.my_reports')}</h1>}
                     <p className="fb-head__sub">{t('reports.subheading')}</p>
                 </div>
-                {config.form !== null && (
+                {form !== null && (
                     <button ref={newReport} type="button" className="fb-btn fb-btn--primary" onClick={() => setWriting(true)}>
                         <Icon name="plus" />
                         {t('board.new_report')}
@@ -88,10 +93,10 @@ function Reports() {
             </header>
             {problem !== null && <Problem text={problem} />}
             <ReportList list={list} onOpen={open} />
-            {config.form !== null && (
+            {form !== null && (
                 <ReportSheet
                     open={writing}
-                    config={config.form}
+                    config={form}
                     onClose={() => setWriting(false)}
                     opener={newReport}
                     onSent={reload}
@@ -107,9 +112,9 @@ function Reports() {
 }
 
 /** The reports of the signed-in user: the list, a report with its conversation, and the form for a new one. */
-export function MyReports({ config, standalone = false }: MyReportsProps) {
+export function MyReports({ config, standalone = false, heading = true }: MyReportsProps) {
     // The page of another user starts afresh.
-    const reports = <Reports key={config.api.query} />
+    const reports = <Reports key={config.api.query} heading={heading} />
     if (!standalone) {
         return (
             <ScreenRoot config={config} className="fb-reports">

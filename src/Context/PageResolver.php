@@ -131,6 +131,10 @@ final class PageResolver
             return $this->viewHandler($route);
         }
 
+        if ($class === 'Filament\Http\PageController') {
+            return $this->reactPanelPage($route);
+        }
+
         if (! class_exists($class)) {
             return null;
         }
@@ -190,6 +194,18 @@ final class PageResolver
 
         return ['kind' => $isPage ? 'filament' : 'livewire', 'class' => $class]
             + $this->location(new \ReflectionClass($class));
+    }
+
+    /**
+     * Filament's React panels give all their pages one controller: which page it is, the panel knows.
+     *
+     * @return array<string, mixed>
+     */
+    private function reactPanelPage(RoutingRoute $route): array
+    {
+        $page = app('filament.panels.'.$route->defaults['filamentPanel'])->getPage($route->defaults['filamentPage']);
+
+        return ['kind' => 'filament', 'class' => $page::class] + $this->location(new \ReflectionClass($page));
     }
 
     /** @return array<string, mixed>|null */

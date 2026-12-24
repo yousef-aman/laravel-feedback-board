@@ -631,8 +631,7 @@ class FeedbackBoard
     /** The report's page in the first Filament panel that suits the audience (see reportUrl()); null when none does. */
     private function panelReportUrl(FeedbackItem $item, bool $developer, ?Model $recipient): ?string
     {
-        // Filament may be installed but not booted (an app without panels): check the provider, not the class.
-        if (! app()->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (! Ui::livewirePanels()) {
             return null;
         }
 
@@ -686,8 +685,7 @@ class FeedbackBoard
     /** @return array{id: string, guard: string}|null the current Filament panel; null outside one */
     private function currentPanel(): ?array
     {
-        // Filament may be installed but not booted (an app without panels): check the provider, not the class.
-        if (! app()->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (! Ui::livewirePanels()) {
             return null;
         }
 
