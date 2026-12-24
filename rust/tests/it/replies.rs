@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use feedback_board::FeedbackReplied;
 use laravel::Application;
 use laravel::db;
@@ -21,14 +23,17 @@ fn with_a_broken_disk() -> Application {
 }
 
 fn with_a_listener_that_fails_once() -> Application {
+    let has_failed = AtomicBool::new(false);
+
     configure()
         .with_events(|events, _| {
-            events.listen(async |event: Event<FeedbackReplied>| {
-                if event.comment_id == 1 {
-                    return Err(laravel::Error::msg("The mail server is down."));
-                }
+            events.listen(move |_: Event<FeedbackReplied>| {
+                let result = match has_failed.swap(true, Ordering::Relaxed) {
+                    true => Ok(()),
+                    false => Err(laravel::Error::msg("The mail server is down.")),
+                };
 
-                Ok(())
+                async move { result }
             });
         })
         .create()
