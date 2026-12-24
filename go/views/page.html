@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{ .Screen.Locale }}" dir="{{ .Screen.Dir }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrfToken }}">
+    <meta name="color-scheme" content="{{ .ColorScheme }}">
+    <title>{{ .Screen.Title }}</title>
+    <link rel="stylesheet" href="{{ .Screen.URLs.Stylesheet }}"{{ with cspNonce }} nonce="{{ . }}"{{ end }}>
+</head>
+<body class="fb-scope fb-standalone" data-fb-theme="{{ .Screen.Theme }}">
+{{- if .Board }}
+    <feedback-board-kanban class="fb-scope" standalone>
+        <script type="application/json">{{ .Board }}</script>
+    </feedback-board-kanban>
+{{- else }}
+    <feedback-board-reports class="fb-scope" standalone>
+        <script type="application/json">{{ .Reports }}</script>
+    </feedback-board-reports>
+{{- end }}
+    <script type="module" src="{{ vendorAsset "feedback-board" "screens.js" }}"{{ with cspNonce }} nonce="{{ . }}"{{ end }}></script>
+</body>
+</html>

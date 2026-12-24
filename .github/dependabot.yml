@@ -44,3 +44,20 @@ updates:
         update-types:
           - minor
           - patch
+  # An app with the module gets at least the versions in its go.mod. Before 1.0 a new minor version of the framework
+  # can break, so it gets its own pull request.
+  - package-ecosystem: gomod
+    directory: /go
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      gomod:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - 'go.laravel.com*'
+        update-types:
+          - minor
+          - patch
