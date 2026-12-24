@@ -10,6 +10,8 @@ A feedback board inside your app. Your users send reports with screenshots, and 
 - **A report button** for every page of your app, with a form that takes files: picked, dropped or pasted.
 - **"My reports"**, a page where people read the answers, reply with images, and say whether the problem is fixed.
 - **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report.
+- **Mail** to your developers about new reports and replies, and to the reporter about the answer.
+- **A server for coding agents**, off until you turn it on. An agent reads a report, links its pull request, and prepares the reply.
 
 There is nothing to build and no npm package to install. The screens speak 65 languages, right-to-left ones too, and have a dark mode.
 
@@ -103,22 +105,22 @@ return feedbackboard.Person{Name: u.Name, CannotReport: !u.IsCustomer}
 | Sending a report | Yes | `403` | `403` |
 | Replying to their own reports | Yes | Yes | |
 
-## E-mails
+## Mail
 
-| What happens | Who gets an e-mail |
+| Who gets mail | When |
 |---|---|
-| A new report, a reply of its reporter, or the answer "Not yet" | The developers |
-| A reply of a developer, or a report that is resolved, closed or declined | The reporter |
+| Your developers | Someone sent a report, replied to their own report, or answered that the problem is still there. |
+| The reporter | Their report got a reply that they may read, was resolved, or was closed or declined while it was open. |
 
-Nobody gets an e-mail about what they did themselves. Internal notes are never sent.
+Nobody gets mail about what they did themselves, and nobody gets an internal note by mail. One event is one mail to an address.
 
-The reporter's address is the `Email` of their `Person`. Name the developers in your `.env`, separated by commas:
+List the addresses of your developers in `.env`, with commas between them:
 
 ```ini
-FEEDBACK_BOARD_DEVELOPER_EMAIL=dev@example.com,lead@example.com
+FEEDBACK_BOARD_DEVELOPER_EMAIL=omar@example.com,dana@example.com
 ```
 
-To choose them among your users instead, give the package a function. The variable then has no effect:
+Or let your app find them, where you add the package. This wins over the variable:
 
 ```go
 // bootstrap/app.go
@@ -133,15 +135,22 @@ feedbackboard.New[models.User]().NotifyDevelopers(func(ctx context.Context) ([]m
 }),
 ```
 
-Without either, the developers get no e-mail. `cfg.Mail = false` turns all e-mails off, the reporters' too.
+A mail has the language of the page of whoever caused it. When your app knows the language of its users, give the user model the method that Laravel's own mail uses, and they get their mail in their own:
 
-The e-mails go out with your app's mailer, in the background, after the change is saved. One that fails is logged, and the change stays. The link in an e-mail starts with your `APP_URL`.
+```go
+// models/user.go
+func (u User) PreferredLocale() string { return u.Locale }
+```
 
-An e-mail is in the language of the request that caused it. To write to people in their own language, add the method `PreferredLocale() string` to your user model, as for [your app's other e-mails](https://pkg.go.dev/go.laravel.com/lang#Localized). To change how the e-mails look, edit a copy of their view, which the command puts in `resources/views/vendor/feedback-board/mail.html`:
+**Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
+
+To change how a mail looks, edit a copy of its view, `resources/views/vendor/feedback-board/mail.html`. This command makes the copy:
 
 ```bash
 laravel vendor:publish feedback-board mail
 ```
+
+What the mail says is among the [texts that you can change](#languages-and-texts).
 
 ## Inertia
 
@@ -206,7 +215,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 | `Attachments.Disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
 | `Context.Enabled` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
 | `Context.AppVersion` | `FEEDBACK_BOARD_APP_VERSION` | the commit | The version to keep with a report. |
-| `DeveloperEmails` | `FEEDBACK_BOARD_DEVELOPER_EMAIL` | none | Who gets [the e-mails](#e-mails) for developers. |
+| `DeveloperEmails` | `FEEDBACK_BOARD_DEVELOPER_EMAIL` | none | Who gets the [mail](#mail) for developers, with commas between the addresses. |
 | `MCP.Enabled` | `FEEDBACK_BOARD_MCP` | `false` | Whether [coding agents](#your-coding-agent) can connect. |
 | `MCP.Outcomes` | `FEEDBACK_BOARD_MCP_OUTCOMES` | `off` | The most that a key allows. |
 | `RoutePrefix` | | `feedback-board` | The first part of every address. |
@@ -216,7 +225,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 | `Attachments.Extensions` | | `jpg` `jpeg` `png` `gif` `webp` `pdf` `txt` `log` | The files that a report takes. The content of a file has to match. A reply takes only the images among them. |
 | `Attachments.StripMetadata` | | `true` | Whether to remove the place and the camera from images. |
 | `ReportsPerMinute` | | `10` | The reports that one user may send a minute. |
-| `Mail` | | `true` | Whether the package sends e-mails. |
+| `Mail` | | `true` | Whether the package sends mail. |
 | `Texts` | | none | [Texts of your own](#languages-and-texts). |
 | `UserType` | | `user` | The name for your users in the `*_type` columns. |
 
@@ -236,6 +245,13 @@ An app does not start with a value that a setting cannot have, and the message n
 
 ```text
 config: FEEDBACK_BOARD_THEME is set to "blue", which isn't one of class, system, light, dark
+```
+
+Nor does it start with settings that cannot work, such as a disk that your app does not have, or a limit of 0. The message names all of them at once:
+
+```text
+feedbackboard: Attachments.Disk is "s4", but the app has no disk with that name
+feedbackboard: Attachments.MaxFiles must be at least 1
 ```
 
 ## Your coding agent
@@ -284,7 +300,7 @@ An approved reply can wait until its fix is live. Send those replies at the end 
 ./app feedback-board:release-replies
 ```
 
-It asks `git` whether the commit of a reply is in the code of the folder it runs in. A server that has only the program can't tell, so name the reports there: `./app feedback-board:release-replies 15`. `--dry-run` only shows what it would send.
+It asks `git` whether the commit of a reply is in the code that your program was built from. A server without the repository can't tell for older commits, so name the reports there: `./app feedback-board:release-replies 15`. `--dry-run` only shows what it would send.
 
 The server also gives the agent a prompt, `work-reports`, and a short skill that says how to work a report. An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
 
@@ -301,6 +317,8 @@ Each user has these limits. Above them the answer is `429`.
 They are Laravel's token buckets, not windows. After 10 reports in a row, one more is possible every 6 seconds.
 
 A file above `MaxKB` is refused with a message that names it. A request above 16 MB is stopped earlier, by the framework's own limit, with `413`. With a `MaxKB` above that, the package raises the limit on its own routes.
+
+A file has five minutes to arrive, so that a slow connection can send one. Every other request has Laravel's 30 seconds.
 
 ## Several servers
 
@@ -420,17 +438,28 @@ Add it to your listeners as `laravel.Listen(CountFixedReports)`.
 
 ## Personal data
 
-A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
+**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
 
 A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
 
-Deleting an account does not touch its reports. Call `feedbackboard.ForgetReporter(ctx, userID)` where your app deletes it, or run the command, which also works later:
+**When someone leaves.** Deleting an account does not touch the reports it sent. Remove the person from them with the ID of the user, which also works after the account is gone:
 
 ```bash
-laravel feedback-board:forget-reporter 42
+laravel feedback-board:forget-reporter 15
 ```
 
-It removes the person's name, address and link to their account, the files they sent, and the page address and the browser of their reports. What they wrote stays, and so do the answers of your team. E-mails that were already sent stay where they are. If a text has to go too, delete the report with `feedbackboard.DeleteReport(ctx, reportID)`, which also deletes its files.
+The command asks before it changes anything, and `--force` skips the question. When nobody answers, as in a scheduled task, it changes nothing and ends with the exit code 1. In code, the first line does the same, and the second deletes a report with its conversation and files:
+
+```go
+changed, err := feedbackboard.ForgetReporter(ctx, user.AuthIdentifier())
+found, err := feedbackboard.DeleteReport(ctx, reportID)
+```
+
+`changed` is the number of the person's reports, and `found` is whether the report was there. Neither function can be undone, and neither sends an event or a mail. Forgetting someone removes their name, their address and the link to their account, the files they attached, the address of the page and the browser. What stays:
+
+- What they wrote: the title, the description and the replies. If the text has to go too, delete the report.
+- The replies, notes and files of your developers, and the code of the page.
+- Mail that was already sent.
 
 ## The JSON API
 
@@ -438,7 +467,7 @@ The screens use a JSON API that your own code can use too. It is the same in all
 
 ## What it does not have
 
-These are only in the package for PHP: sending reports to GitHub, Slack or a webhook, AI triage, the AI runner, captured server errors, reporters on a second guard, and the plugin for Filament 4 and 5.
+These are only in the package for PHP: sending reports to GitHub, Slack or a webhook, AI triage, the AI runner, captured server errors, notifications inside your app, reporters on a second guard, and the plugin for Filament 4 and 5.
 
 ## Upgrading
 
@@ -446,7 +475,7 @@ Laravel for Go is not stable yet, and neither is this package. Before 1.0, a new
 
 ## Example
 
-The repository has a small app with two accounts, a reporter and a developer. You sign in with one click:
+The repository has a small app with two accounts, a reporter and a developer. You sign in with one click, and the mail that the package sends is written to the terminal:
 
 ```bash
 git clone https://github.com/yousef-aman/laravel-feedback-board
@@ -454,7 +483,7 @@ cd laravel-feedback-board/go
 go run ./example
 ```
 
-Then open <http://127.0.0.1:8000>. The e-mails that it sends are in its output. The code is in [`example`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/example).
+Then open <http://127.0.0.1:8000>. The code is in [`example`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/example).
 
 ## Security
 
