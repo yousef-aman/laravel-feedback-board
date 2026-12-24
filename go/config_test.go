@@ -53,6 +53,7 @@ func TestSettingsThatCannotWorkStopTheApp(t *testing.T) {
 		"no requests":      {func(cfg *feedbackboard.Config) { cfg.MCP.RequestsPerMinute = 0 }, "MCP.RequestsPerMinute must be at least 1"},
 		"no images":        {func(cfg *feedbackboard.Config) { cfg.MCP.MaxImages = 0 }, "MCP.MaxImages must be at least 1"},
 		"no image size":    {func(cfg *feedbackboard.Config) { cfg.MCP.MaxImageKB = 0 }, "MCP.MaxImageKB must be at least 1"},
+		"no words":         {func(cfg *feedbackboard.Config) { cfg.MCP.ReplyMaxChars = 0 }, "MCP.ReplyMaxChars must be at least 1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := start(nil, test.change)

@@ -60,10 +60,10 @@ func TestSomeoneOfAnotherUserType(t *testing.T) {
 	if len(screens) != 2 || screens[0].Config != nil || screens[1].Config != nil || button != nil {
 		t.Errorf("the screens are %+v and the button is %v, want nothing in them", screens, button)
 	}
-	for _, page := range []string{"/feedback-board/feedback", "/feedback-board/feedback/board", "/feedback-board/attachments/1"} {
+	for _, page := range []string{"/feedback-board/feedback", "/feedback-board/feedback/board", "/feedback-board/attachments/1", "/feedback-board/prepared-replies/1/image"} {
 		yara.Get(page).AssertRedirect("/login")
 	}
-	for _, path := range []string{"config", "reports", "reports/1"} {
+	for _, path := range []string{"config", "reports", "reports/1", "board", "board/reports/1"} {
 		yara.GetJSON("/feedback-board/api/v1/" + path).AssertUnauthorized()
 	}
 }

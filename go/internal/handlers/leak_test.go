@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/str"
 	"go.laravel.com/webtest"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
@@ -96,7 +97,7 @@ func (c confidential) write(t *testing.T, word string) {
 		Action:     models.ActionPriorityChanged,
 		Properties: new(db.NewJSON(models.ActivityProperties{To: word})),
 	}))
-	key := &models.AgentKey{Owner: c.team.Ref(), Name: word + " laptop", KeyHash: word + " hash", Level: models.LevelSend}
+	key := &models.AgentKey{Owner: c.team.Ref(), Name: word + " laptop", KeyHash: str.Random(64), Level: models.LevelSend}
 	must(model.Create(ctx, key))
 	must(model.Create(ctx, &models.PreparedReply{
 		ReportID:     c.report.ID,

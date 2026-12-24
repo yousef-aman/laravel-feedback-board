@@ -1,9 +1,14 @@
 package handlers_test
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
+	laravel "go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
@@ -46,6 +51,21 @@ func withOutcomes(change ...func(cfg *feedbackboard.Config)) laraveltest.Option 
 		}
 	})
 }
+
+// busyReplies is a cache in which somebody else decides about every reply, and takes too long.
+type busyReplies struct{ cache.Store }
+
+func (s busyReplies) AcquireLock(ctx context.Context, name, owner string, ttl time.Duration) (bool, error) {
+	if strings.Contains(name, "feedback-board:prepared:") {
+		return false, &cache.LockTimeoutError{Name: name}
+	}
+
+	return s.Store.AcquireLock(ctx, name, owner, ttl)
+}
+
+var withBusyReplies = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+	options.Cache = busyReplies{cache.NewMemoryStore()}
+})
 
 // report is one of Lena.
 func (d desk) report(report models.Report) models.Report {

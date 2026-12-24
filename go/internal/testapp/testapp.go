@@ -3,9 +3,12 @@ package testapp
 
 import (
 	"cmp"
+	"context"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -19,6 +22,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
+	"go.laravel.com/str"
 	"go.laravel.com/web"
 	"go.laravel.com/webtest"
 
@@ -44,10 +48,39 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 // NewIsolated is for requests at the same time and for changed tables, as New keeps a test in one transaction.
 func NewIsolated(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
-	client := start(t, "sqlite:"+filepath.Join(t.TempDir(), "test.sqlite"), with)
+	database := "sqlite:" + filepath.Join(t.TempDir(), "test.sqlite")
+	if server := os.Getenv("DATABASE_URL"); server != "" {
+		database = createDatabase(t, server)
+	}
+	client := start(t, database, with)
 	client.Command("migrate").AssertSuccessful()
 
 	return client
+}
+
+// createDatabase gives the address of an empty database on the server, which lasts as long as the test.
+func createDatabase(t testing.TB, server string) string {
+	t.Helper()
+	address, err := url.Parse(server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "test_" + strings.ToLower(str.Random(16))
+	address.Path = "/"
+	if strings.HasPrefix(address.Scheme, "postgres") {
+		address.Path = "/postgres"
+	}
+	admin := start(t, address.String(), nil)
+	do := func(statement string) {
+		if _, err := db.Exec(context.WithoutCancel(admin.Context()), statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	do("create database " + name)
+	t.Cleanup(func() { do("drop database " + name) })
+	address.Path = "/" + name
+
+	return address.String()
 }
 
 func start(t testing.TB, databaseURL string, with []laraveltest.Option) *laraveltest.Client {
