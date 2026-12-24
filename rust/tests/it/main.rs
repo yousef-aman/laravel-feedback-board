@@ -12,6 +12,7 @@ mod launcher;
 mod leaks;
 mod my_reports;
 mod pages;
+mod readme;
 mod recorded;
 mod replies;
 mod reports;

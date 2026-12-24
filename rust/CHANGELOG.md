@@ -5,4 +5,16 @@ All notable changes to the crate `laravel-feedback-board` are documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - Unreleased
+
+The first release, for `laravel-rust` 0.5.
+
+### Added
+
+- **The report button.** `{{ feedback_board() }}` prints it in a layout, and `button` shares it with an Inertia app. Its form takes files that are picked, dropped or pasted. Images lose their location and camera data before they are stored.
+- **"My reports".** People read the answers to their reports, reply with images, and answer "Did this fix the problem?".
+- **The board of the developers.** Six statuses, priorities, assignees, replies, internal notes, the history of each report, and the numbers of the last 30 days.
+- **Screens in a page of the app.** `reports_screen` and `board_screen` return what such a page needs, with Inertia or without.
+- **The JSON API** behind the screens, the same as in the package for PHP.
+- **Events** for a new report, a reply, a new status, and a problem that is still there.
+- **65 languages**, right-to-left ones too, a dark mode, and texts and colours that an app can replace.
