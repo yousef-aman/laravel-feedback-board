@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Support;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\{Builder, Collection, Model};
-use YousefAman\FeedbackBoard\Enums\ReporterAnswer;
+use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 
@@ -33,7 +33,9 @@ final class BoardCards
                 'comments as internal_count' => fn (Builder $comments) => $comments->where('is_internal', true),
                 'attachments',
             ])
-            ->when(AgentAccess::outcomesOn(), fn (Builder $query) => $query->withExists(['preparedReplies as has_prepared_reply' => fn (Builder $replies) => $replies->active()]))
+            // Only of an open report: about a finished one the dialog shows no prepared reply either.
+            ->when(AgentAccess::outcomesOn(), fn (Builder $query) => $query->withExists(['preparedReplies as has_prepared_reply' => fn (Builder $replies) => $replies->active()
+                ->whereIn($query->qualifyColumn('status'), array_column(FeedbackStatus::openCases(), 'value'))]))
             ->latest()
             ->orderByDesc('id');
 

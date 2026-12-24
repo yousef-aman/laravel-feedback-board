@@ -290,6 +290,14 @@ it('shows a chip on a card with an active prepared reply', function () {
     expect(substr_count($board->html(), 'Reply ready'))->toBe(1);
 });
 
+it('shows no chip on a report that was finished by hand, as its dialog shows no prepared reply', function () {
+    onCeiling('drafts');
+    prepare($item = openReport(), 'Fixed.');
+    $item->update(['status' => 'closed']);
+
+    Livewire::actingAs(outcomeDeveloper('me@x.com'))->test(FeedbackKanban::class)->assertSee($item->title)->assertDontSee('Reply ready');
+});
+
 it('keeps the board query count the same for one and for five cards with a prepared reply', function () {
     onCeiling('drafts');
     $dev = outcomeDeveloper('me@x.com');

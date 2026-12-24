@@ -82,6 +82,15 @@ it('marks the cards the reporter answered and those with a prepared reply', func
         ->and([$cards[$waiting->id]['answer'], $cards[$waiting->id]['prepared']])->toBe([null, true]);
 });
 
+it('no longer marks a prepared reply once the report was finished by hand', function () {
+    onCeiling('drafts');
+    prepare($item = FeedbackItem::factory()->create(), 'Fixed.');
+    $item->update(['status' => 'closed']);
+
+    expect(boardCards()[0]['prepared'])->toBeFalse()
+        ->and($this->getJson(route('feedback-board.api.v1.board.reports.show', $item))->json('data.prepared'))->toBeNull();
+});
+
 it('gives an empty board as an empty list', function () {
     $this->getJson(route('feedback-board.api.v1.board.show'))->assertOk()->assertExactJson(['data' => [
         'reports' => [],
