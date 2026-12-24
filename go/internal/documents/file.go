@@ -34,3 +34,16 @@ func NewFile(ctx context.Context, file models.Attachment) (File, error) {
 		CreatedAt: api.Time(file.CreatedAt),
 	}, nil
 }
+
+func newFiles(ctx context.Context, found []models.Attachment) ([]File, error) {
+	documents := make([]File, len(found))
+	for i, file := range found {
+		document, err := NewFile(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+		documents[i] = document
+	}
+
+	return documents, nil
+}
