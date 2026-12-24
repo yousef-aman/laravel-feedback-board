@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A JSON API for "My reports" and the board.** Reporters can list and read their reports, reply with images, and answer "Did this fix the problem?". Developers can load the board, move a report, read it with its whole conversation, change its status, priority and assignee, write replies and internal notes, act on a prepared reply, and manage their agent keys. The routes are next to the report API, under `{route_prefix}/api/v1`, and need the same login and the same rights as the package's pages. `FeedbackBoard::reportsConfig()` and `FeedbackBoard::boardConfig()` return what a page needs to draw the two screens. The contract stays `v1`, and `docs/report-api.md` now describes the whole API.
 - **The button's document by request.** `GET {route_prefix}/api/v1/config` returns the document of `FeedbackBoard::reportConfig()`, for a page that was rendered without it. The document has one new text, `strings.load_failed`.
 - **Sending again without duplicates.** When a report, a reply or a comment is sent again within an hour with the same `Idempotency-Key` header, nothing is created twice and nobody is notified twice. The React button and the shared screens send this header.
+- **Packages for Laravel for Rust and Go.** They are in the folders `rust` and `go` of this repository, with versions and changelogs of their own, and they are not part of the Composer package. The README says what they have.
 
 ### Changed
 
