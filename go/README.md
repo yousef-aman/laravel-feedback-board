@@ -463,6 +463,8 @@ found, err := feedbackboard.DeleteReport(ctx, reportID)
 - The replies, notes and files of your developers, and the code of the page.
 - Mail that was already sent.
 
+A reply or a file that the person is sending at that moment is refused. A new report that was already on its way can still arrive after the call, with their name. To be certain, call the function once more a minute later: a call that finds no report changes nothing.
+
 ## The JSON API
 
 The screens use a JSON API that your own code can use too. It is the same in all three packages: [`docs/report-api.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
