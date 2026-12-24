@@ -82,6 +82,27 @@ it('leaves the handler out for a Route::livewire() page given a component name',
     expect($page)->toHaveKey('route')->and($page)->not->toHaveKey('handler');
 })->skip(fn () => ! Route::hasMacro('livewire'));
 
+it('resolves a page of Filament\'s React panels, which all have one controller', function () {
+    app()->bind('filament.panels.admin', fn () => new class
+    {
+        public function getPage(string $slug): object
+        {
+            return $slug === 'invoice' ? new ShowInvoice : abort(404);
+        }
+    });
+
+    foreach (['invoice', 'gone'] as $slug) {
+        Route::get("/admin/{$slug}", 'Filament\Http\PageController@__invoke')->defaults('filamentPanel', 'admin')->defaults('filamentPage', $slug);
+    }
+
+    expect(fbResolve('http://localhost/admin/invoice')['handler'])->toBe([
+        'kind' => 'filament',
+        'class' => ShowInvoice::class,
+        'file' => 'tests/Fixtures/Context/ShowInvoice.php',
+        'line' => (new ReflectionClass(ShowInvoice::class))->getStartLine(),
+    ])->and(fbResolve('http://localhost/admin/gone'))->toBe(['path' => '/admin/gone', 'route' => ['uri' => 'admin/gone']]);
+});
+
 it('leaves an unnamed route without a name', function () {
     $page = fbResolve('http://localhost/ctx/invoice');
     expect(array_key_exists('name', $page['route']))->toBeFalse();
