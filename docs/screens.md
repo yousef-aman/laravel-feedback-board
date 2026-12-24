@@ -234,7 +234,7 @@ In Svelte:
 {/if}
 ```
 
-For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attribute `standalone` works here too.
+For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attribute `standalone` works here too. With server-side rendering, both appear once the page is hydrated.
 
 ### Links to a report
 
@@ -298,7 +298,9 @@ When you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the launcher and 
 
 Livewire tells browsers not to store a page that has a Livewire component (`Cache-Control: no-store`). If the launcher was the only one on a page, the page loses this header with `shared`, and a browser can show the page again with the Back button after a sign-out. The package's own pages keep the header.
 
-If that matters for your pages, let Laravel add it:
+The button, "My reports" and the board then ask the server again, and what they showed goes away when somebody else, or nobody, is signed in. The rest of the page stays as it was, and so does the button's form in an app with more than one session guard.
+
+If that matters for your pages, let Laravel add the header:
 
 ```php
 // routes/web.php
@@ -306,6 +308,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     // your pages
 });
 ```
+
+In an Inertia app, add it to every page behind the sign-in: the browser keeps the document that was loaded first.
 
 ## After an upgrade
 

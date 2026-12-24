@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { listReports, reportInAddress, setInAddress } from '../../core'
+import { isSignedOut, listReports, reportInAddress, setInAddress } from '../../core'
 import type { ReportsScreenConfig } from '../../core'
 import { Icon } from '../Icon'
 import { Appbar } from '../parts/Appbar'
@@ -39,6 +39,9 @@ function Reports() {
     const [writing, setWriting] = useState(false)
     const opener = useRef<HTMLElement | null>(null)
     const newReport = useRef<HTMLButtonElement>(null)
+    // What was typed goes with the person who typed it.
+    const form = isSignedOut(list.error) ? null : config.form
+    if (form === null && writing) setWriting(false)
 
     useEffect(() => {
         const follow = () => {
@@ -79,7 +82,7 @@ function Reports() {
                     <h1 className="fb-head__title">{t('board.my_reports')}</h1>
                     <p className="fb-head__sub">{t('reports.subheading')}</p>
                 </div>
-                {config.form !== null && (
+                {form !== null && (
                     <button ref={newReport} type="button" className="fb-btn fb-btn--primary" onClick={() => setWriting(true)}>
                         <Icon name="plus" />
                         {t('board.new_report')}
@@ -88,10 +91,10 @@ function Reports() {
             </header>
             {problem !== null && <Problem text={problem} />}
             <ReportList list={list} onOpen={open} />
-            {config.form !== null && (
+            {form !== null && (
                 <ReportSheet
                     open={writing}
-                    config={config.form}
+                    config={form}
                     onClose={() => setWriting(false)}
                     opener={newReport}
                     onSent={reload}
