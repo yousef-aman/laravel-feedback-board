@@ -523,6 +523,24 @@ async fn an_application_can_keep_the_context_out(app: Application) -> laravel::R
     Ok(())
 }
 
+#[laravel::test(app = create)]
+async fn a_long_header_does_not_fill_the_report(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .header("user-agent", "x".repeat(6000))
+        .header("referer", format!("https://app.test/{}", "x".repeat(2048)))
+        .json(report())
+        .await
+        .assert_status(201);
+
+    let origin = origin().await?;
+    assert_eq!(origin["user_agent"], "x".repeat(2048));
+    assert_eq!(origin["url"], Value::Null);
+    Ok(())
+}
+
 #[laravel::test(app = with_an_old_browser)]
 async fn a_header_that_is_not_text_does_not_cost_the_report(
     app: Application,
