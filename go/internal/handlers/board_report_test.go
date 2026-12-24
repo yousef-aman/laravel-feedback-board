@@ -86,7 +86,7 @@ func TestWhatTheFeedSaysOfAnActivity(t *testing.T) {
 		"a fix that did not":              {models.ActionReporterReopened, `{"comment_id": 4}`, nil, nil},
 		"assigned":                        {models.ActionAssigned, fmt.Sprintf(`{"assignee_id": "%d", "assignee_type": "user"}`, dana), nil, map[string]any{"assignee": "Dana"}},
 		"assigned, the key as a number":   {models.ActionAssigned, fmt.Sprintf(`{"assignee_id": %d, "assignee_type": "user"}`, dana), nil, map[string]any{"assignee": "Dana"}},
-		"assigned to someone who is gone": {models.ActionAssigned, `{"assignee_id": 99, "assignee_type": "user"}`, nil, map[string]any{"assignee": "#99"}},
+		"assigned to someone who is gone": {models.ActionAssigned, `{"assignee_id": 0, "assignee_type": "user"}`, nil, map[string]any{"assignee": "#0"}},
 		"assigned to nobody":              {models.ActionAssigned, `{"assignee_id": null, "assignee_type": null}`, nil, map[string]any{"action": "unassigned"}},
 		"assigned, long ago":              {models.ActionAssigned, "", nil, nil},
 		"taken, with the key alone":       {models.ActionAssigned, fmt.Sprintf(`{"assignee_id": %d}`, omar), nil, map[string]any{"assignee": "Omar"}},
@@ -211,11 +211,11 @@ func TestWhoApprovedAPreparedReply(t *testing.T) {
 	if textOf(shown.WrittenBy.Name) != "Dana" || shown.WrittenBy.Key != "Laptop" || textOf(shown.ApprovedBy) != "Omar" || shown.Outcome != models.StatusDeclined {
 		t.Errorf("the reply is %+v, want one of Dana's key that Omar approved", shown)
 	}
-	gone := models.UserRef{Type: "user", ID: "99"}
+	gone := models.UserRef{Type: "user", ID: "0"}
 	if err := model.Update(desk.Context(), &reply, db.Values{"approved_by": gone, "prepared_by": gone}); err != nil {
 		t.Fatal(err)
 	}
-	if shown := desk.open(desk.omar, report).Prepared; textOf(shown.WrittenBy.Name) != "#99" || shown.ApprovedBy != nil {
+	if shown := desk.open(desk.omar, report).Prepared; textOf(shown.WrittenBy.Name) != "#0" || shown.ApprovedBy != nil {
 		t.Errorf("the reply is %+v, want a writer without a name, and nobody who approved it", shown)
 	}
 }

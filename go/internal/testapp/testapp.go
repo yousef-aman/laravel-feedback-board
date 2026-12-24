@@ -4,6 +4,7 @@ package testapp
 import (
 	"cmp"
 	"context"
+	"flag"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -39,6 +40,16 @@ const URL = "https://app.test"
 
 var views = fstest.MapFS{
 	"home.html": {Data: []byte(`<!doctype html><title>Home</title>{{ feedbackBoard }}`)},
+}
+
+// The transactions of two tests that both keep a visit end in a deadlock on MySQL, so there one test runs at a time.
+func init() {
+	if strings.HasPrefix(os.Getenv("DATABASE_URL"), "mysql") {
+		testing.Init()
+		if err := flag.Set("test.parallel", "1"); err != nil {
+			panic(err)
+		}
+	}
 }
 
 // New uses SQLite, or the database of the variable DATABASE_URL.

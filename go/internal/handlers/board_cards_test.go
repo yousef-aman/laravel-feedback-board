@@ -95,12 +95,12 @@ func TestWhatACardSays(t *testing.T) {
 		comment.ReportID = report.ID
 		desk.comment(desk.dana, comment)
 	}
-	gone := desk.report(models.Report{Assignee: models.UserRef{Type: "user", ID: "99"}})
+	gone := desk.report(models.Report{Assignee: models.UserRef{Type: "user", ID: "0"}})
 
 	if got := desk.card(desk.omar, report); got.Replies != 2 || got.Internal != 1 || textOf(got.Assignee) != "Dana" || got.Answer == nil || *got.Answer != models.AnswerFixed {
 		t.Errorf("the card is %+v, want two replies and a note, of Dana, confirmed", got)
 	}
-	if got := desk.card(desk.omar, gone); textOf(got.Assignee) != "#99" || got.Answer != nil {
+	if got := desk.card(desk.omar, gone); textOf(got.Assignee) != "#0" || got.Answer != nil {
 		t.Errorf("the card is %+v, want the number of an account that is gone", got)
 	}
 }
