@@ -20,4 +20,5 @@ mod replies;
 mod reports;
 mod screens;
 mod signed_query;
+mod slow_uploads;
 mod theme;

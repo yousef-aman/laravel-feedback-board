@@ -13,8 +13,11 @@ mod once;
 mod refusal;
 
 use laravel::auth::Authenticate;
-use laravel::http::middleware::{ConvertEmptyStringsToNull, LimitUploads, Throttle, TrimStrings};
+use laravel::http::middleware::{
+    ConvertEmptyStringsToNull, LimitUploads, Throttle, Timeout, TrimStrings,
+};
 use laravel::routing::Router;
+use laravel::time::ToSpan;
 
 use crate::settings::Settings;
 use crate::{NAMESPACE, pages};
@@ -74,12 +77,16 @@ fn limit(name: &str, per_minute: u32) -> Throttle {
     Throttle::per_minute(per_minute.max(1)).bucket(format!("{NAMESPACE}.{name}"))
 }
 
-// A file that is a little too large is let in, so that the answer can name it.
-fn uploads(settings: &Settings) -> LimitUploads {
+// A file that is a little too large is let in, so that the answer can name it. A slow connection has
+// time to send one.
+fn uploads(settings: &Settings) -> (LimitUploads, Timeout) {
     let bytes = settings
         .max_bytes()
         .saturating_add(FORM_AROUND_A_FILE)
         .max(FRAMEWORK_LIMIT);
 
-    LimitUploads::bytes(usize::try_from(bytes).unwrap_or(usize::MAX))
+    (
+        LimitUploads::bytes(usize::try_from(bytes).unwrap_or(usize::MAX)),
+        Timeout::after(5.minutes()),
+    )
 }
