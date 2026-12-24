@@ -204,9 +204,9 @@ describe('a drag that moves nothing', () => {
     ])('is %s', async (_, data) => {
         await draw()
         const held = pickUp(null, dragData(data))
-        held.enter(column('closed'))
 
         // Handled, so the browser does not leave the page for a file or a link.
+        expect(held.enter(column('closed'))).toBe(true)
         expect(held.over(column('closed'))).toBe(true)
         expect(held.drop(column('closed'))).toBe(true)
         await settle()

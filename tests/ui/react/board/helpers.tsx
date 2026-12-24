@@ -219,9 +219,9 @@ export function pickUp(from: HTMLElement | null, data = dragData()) {
 
     return {
         data,
-        enter: (element: HTMLElement) => fireEvent.dragEnter(element, { dataTransfer: data }),
+        /** This and `over` say whether the element lets it be dropped. */
+        enter: (element: HTMLElement) => !fireEvent.dragEnter(element, { dataTransfer: data }),
         leave: (element: HTMLElement) => fireEvent.dragLeave(element, { dataTransfer: data }),
-        /** Whether the element lets it be dropped. */
         over: (element: HTMLElement) => !fireEvent.dragOver(element, { dataTransfer: data }),
         drop(element: HTMLElement) {
             data.protect(false)

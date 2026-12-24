@@ -3,6 +3,8 @@ import type { RefObject } from 'react'
 import { RootContext } from './Surface'
 
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+/** What the Tab of Safari stops at by default; it passes over buttons, links, radios and file inputs. */
+const FIELD = 'input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea, [tabindex="0"]'
 
 interface Layer {
     root: Document | ShadowRoot
@@ -10,6 +12,8 @@ interface Layer {
     close: () => void
     /** What may get the focus back, the best one first. */
     openers: (HTMLElement | null)[]
+    /** Where the person pressed last: with nothing focused, Tab goes on from there. Safari on macOS focuses no clicked button, link or radio. */
+    pressed: Node | null
 }
 
 interface Dialogs {
@@ -23,9 +27,14 @@ interface Dialogs {
 const dialogs = ((globalThis as { feedbackBoardDialogs?: Dialogs }).feedbackBoardDialogs ??= { layers: [], handled: new WeakSet(), unlockScroll: null })
 const { layers, handled } = dialogs
 
-/** Without those in a closed `<details>`, where the browser can say so. */
+/** Without those in a closed `<details>`, where the browser can say so. A group of radios is one step, at the chosen one. */
 function tabbables(panel: HTMLElement): HTMLElement[] {
-    return Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE)).filter((element) => element.checkVisibility?.() ?? true)
+    return Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE)).filter((element) => (element.checkVisibility?.() ?? true) && !element.matches('[type="radio"]:not(:checked)'))
+}
+
+/** Whether the element is in the topmost dialog. */
+export function isOnTop(element: HTMLElement): boolean {
+    return layers[layers.length - 1]?.panel.contains(element) ?? false
 }
 
 /** Whether the element took the focus: one that is gone, hidden or disabled does not. */
@@ -78,19 +87,25 @@ function onKeyDown(event: Event): void {
     handled.add(event)
 
     if (event.key === 'Escape') {
-        // Else it belongs to an input method: it drops the character that is being composed. Safari says so only by the code.
-        if (!event.isComposing && event.keyCode !== 229) top.close()
+        // It belongs to an input method: it drops the character that is being composed. Safari says so only by the code.
+        if (event.isComposing || event.keyCode === 229) return
+        // Else Safari leaves its full screen too.
+        event.preventDefault()
+        top.close()
         return
     }
     if (event.key !== 'Tab') return
 
     const items = tabbables(top.panel)
     const active = top.root.activeElement
-    const outside = active === top.panel || !top.panel.contains(active)
-    const edge = event.shiftKey ? items[0] : items[items.length - 1]
-    if (!outside && active !== edge) return
+    const from = [active, top.pressed].find((node) => node !== null && node !== top.panel && top.panel.contains(node))
+    const way = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+    const ahead = from ? items.filter((item) => (from.compareDocumentPosition(item) & way) !== 0) : []
+    // The browser's own step stays inside: it finds a field before the end.
+    if (from === active && ahead.some((item) => item.matches(FIELD))) return
     event.preventDefault()
-    ;(event.shiftKey ? items[items.length - 1] : items[0])?.focus()
+    const rest = ahead.length > 0 ? ahead : items
+    rest[event.shiftKey ? rest.length - 1 : 0]?.focus()
 }
 
 /** The focus moves into the panel and stays there, Escape closes the topmost dialog, the page behind does not scroll. */
@@ -108,7 +123,7 @@ export function useDialog(open: boolean, close: () => void, panel: RefObject<HTM
         const root = element.getRootNode() as Document | ShadowRoot
         // Not the active element: Safari and Firefox on macOS do not focus a clicked button.
         const from = opener?.current ?? null
-        const layer: Layer = { root, panel: element, close: () => latestClose.current(), openers: [from] }
+        const layer: Layer = { root, panel: element, close: () => latestClose.current(), openers: [from], pressed: null }
         dialogs.unlockScroll ??= lockScroll()
         if (from === null && layers.some((one) => one.panel.isConnected)) {
             // Nobody pressed anything for it just now. It took a while to load, and waits until what was opened meanwhile is closed.
@@ -120,10 +135,15 @@ export function useDialog(open: boolean, close: () => void, panel: RefObject<HTM
         }
 
         const listen = (event: Event) => onKeyDown(event)
+        const press = (event: Event) => {
+            layer.pressed = event.composedPath()[0] as Node
+        }
+        element.addEventListener('pointerdown', press, true)
         root.addEventListener('keydown', listen)
         document.addEventListener('keydown', listen)
 
         return () => {
+            element.removeEventListener('pointerdown', press, true)
             root.removeEventListener('keydown', listen)
             document.removeEventListener('keydown', listen)
             const index = layers.indexOf(layer)

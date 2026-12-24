@@ -25,6 +25,7 @@ Feedback Board is self-hosted by design. Reports are captured inside the authent
 - Livewire 3.8.3+ or 4.3.4+. Composer installs it; pages with the [shared screens](#shared-screens) do not load it
 - React 18.2 or newer and Inertia 2 or 3, only for the React button (see [Inertia + React apps](#inertia--react-apps)); nothing changes for apps without them
 - Filament 4 or 5 (optional). Without it, "My reports" and the developer board are pages of the package itself; see [Link the pages](#5-link-the-pages)
+- Filament for Laravel PHP, also called Filament Neo (optional, not released yet): its React panels work with the shared screens; see [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#filaments-react-panels)
 
 ## Installation
 
@@ -307,7 +308,7 @@ The launcher, "My reports" and the board are Livewire components. For pages with
 FEEDBACK_BOARD_SCREENS=shared
 ```
 
-The line in your layout, the addresses and the rights stay the same, and there is nothing to install or build. The screens inside a Filament panel stay the Livewire ones. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board.
+The line in your layout, the addresses and the rights stay the same, and there is nothing to install or build. The screens inside a panel of Filament 4 or 5 stay the Livewire ones. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board.
 
 [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md) says which version to choose and what each kind of app needs, and shows how to put a screen in a page of your own. If you have published the package's views, read [this part](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#views-you-published) first.
 

@@ -425,7 +425,8 @@
     color: var(--_fb-danger-fg);
 }
 
-@media (max-width: 40rem) {
+/* Safari on iPhone zooms into a field with smaller text, also when the phone is held sideways. */
+@media (max-width: 40rem), (pointer: coarse) {
     .fb-input,
     .fb-select,
     .fb-textarea {
@@ -1081,6 +1082,11 @@
 .fb-launcher__icon {
     width: 1.25rem;
     height: 1.25rem;
+}
+
+/* The message of a launcher that failed: with the margin, a page of the other direction scrolls sideways. */
+.fb-launcher + .fb-sr-only {
+    margin-inline: 0;
 }
 
 @media (max-width: 35rem) {
@@ -2858,6 +2864,7 @@
     font-size: 0.8125rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    -webkit-user-select: all;
     user-select: all;
 }
 
