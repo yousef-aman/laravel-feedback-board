@@ -11,7 +11,7 @@ pub use agent_key::{AgentLevel, FeedbackAgentKey};
 pub use attachment::FeedbackAttachment;
 pub use comment::{AuthorRole, FeedbackComment};
 pub use item::{FeedbackItem, Priority, ReportPolicy, ReportType, ReporterAnswer, Status};
-pub use prepared_reply::{FeedbackPreparedReply, PreparedReplyState};
+pub use prepared_reply::{FeedbackPreparedReply, PreparedReplyState, ReplyImage, Via};
 pub use read::FeedbackRead;
 
 #[cfg(test)]

@@ -201,10 +201,9 @@ async fn a_developer_gives_a_key_as_much_as_the_settings_allow() -> laravel::Res
     ] {
         let app = configure()
             .with_config(move |config, _| {
-                *config.section_mut::<McpSettings>() = McpSettings {
-                    enabled: true,
-                    outcomes,
-                };
+                let mcp = config.section_mut::<McpSettings>();
+                mcp.enabled = true;
+                mcp.outcomes = outcomes;
             })
             .create();
 
