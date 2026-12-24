@@ -7,4 +7,5 @@ mod launcher;
 mod pages;
 mod recorded;
 mod reports;
+mod screens;
 mod signed_query;

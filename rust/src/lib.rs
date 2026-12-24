@@ -17,6 +17,7 @@ mod models;
 pub mod pages;
 mod person;
 mod provider;
+mod screens;
 mod settings;
 mod signed_query;
 mod texts;
@@ -35,6 +36,7 @@ mod support;
 
 pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;
+pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
 
 const NAMESPACE: &str = "feedback-board";
