@@ -77,8 +77,7 @@ const everything = {
     prepared: draft,
 }
 
-// Walks through every state in one go, which takes long on a busy machine.
-it('asks only for texts that the configuration has, in every state', { timeout: 30_000 }, async () => {
+it('asks only for texts that the configuration has, in every state', async () => {
     const server = new Server()
     const again = async () => {
         cleanup()
