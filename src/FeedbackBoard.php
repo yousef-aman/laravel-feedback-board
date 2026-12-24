@@ -390,6 +390,12 @@ class FeedbackBoard
         return null;
     }
 
+    /** @internal Who is signed in on one guard, whether or not this request is theirs; the guard must exist. */
+    public function userOn(string $guard): ?Authenticatable
+    {
+        return Auth::guard($guard)->user();
+    }
+
     /**
      * @internal The guards a user may be resolved from on this request, in order: inside a Filament
      * panel the panel's guard alone; elsewhere the guard in use first, then the configured list.
@@ -559,7 +565,7 @@ class FeedbackBoard
     private function signedIn(): Generator
     {
         foreach ($this->candidateGuards() as $guard) {
-            $user = Auth::guard($guard)->user();
+            $user = $this->userOn($guard);
 
             // A non-Eloquent user (a `database` provider's GenericUser) cannot own a report.
             if ($user instanceof Model) {
