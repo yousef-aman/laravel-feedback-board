@@ -7,6 +7,7 @@ use laravel::model::create;
 use laravel::validation::invalid;
 use laravel::{storage, str, task};
 
+use crate::current_user::CurrentUser;
 use crate::models::{FeedbackAttachment, FeedbackItem, FeedbackPreparedReply};
 use crate::settings::Settings;
 use crate::texts::Words;
@@ -150,9 +151,11 @@ pub async fn store_with<T>(
     saved
 }
 
+// `reporter` is who sends it, unless a developer does.
 pub async fn add(
     report_id: i64,
     comment_id: Option<i64>,
+    reporter: Option<CurrentUser>,
     upload: Upload,
     words: Words,
 ) -> laravel::Result<FeedbackAttachment> {
@@ -166,7 +169,10 @@ pub async fn add(
     task::spawn(async move {
         store_with(report_id, upload, async |file| {
             // Two uploads at once would both count the files before the other one's is there.
-            FeedbackItem::locked(report_id).await?;
+            match &reporter {
+                Some(reporter) => FeedbackItem::locked_for(reporter, report_id).await?,
+                None => FeedbackItem::locked(report_id).await?,
+            };
 
             let count = FeedbackAttachment::query()
                 .filter(FeedbackAttachment::feedback_item_id.eq(report_id))

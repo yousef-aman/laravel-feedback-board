@@ -35,7 +35,10 @@ async fn save(new: NewComment<'_>, is_quiet: bool) -> laravel::Result<FeedbackCo
     db::transaction(async |_| {
         // On MySQL a new comment shares a lock on its report. Two replies that write the report
         // only after that would wait for each other forever.
-        let mut report = FeedbackItem::locked(report_id).await?;
+        let mut report = match role {
+            AuthorRole::Reporter => FeedbackItem::locked_for(author, report_id).await?,
+            AuthorRole::Developer | AuthorRole::Ai => FeedbackItem::locked(report_id).await?,
+        };
         if !is_internal {
             update!(report {
                 reporter_activity_at: laravel::now()

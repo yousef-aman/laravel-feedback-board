@@ -26,7 +26,7 @@ pub async fn save(
     reporter: &CurrentUser,
 ) -> laravel::Result<bool> {
     db::transaction(async |_| {
-        let mut report = FeedbackItem::locked(report_id).await?;
+        let mut report = FeedbackItem::locked_for(reporter, report_id).await?;
         // The reporter got the time without its fraction.
         if report.asked_at().map(Timestamp::as_second) != Some(asked_at.as_second()) {
             return Ok(false);
