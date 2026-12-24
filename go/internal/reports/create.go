@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"github.com/yousef-aman/laravel-feedback-board/go/events"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 )
@@ -44,13 +45,18 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 			return err
 		}
 
-		return model.Create(ctx, &models.Activity{
+		err := model.Create(ctx, &models.Activity{
 			ReportID:  report.ID,
 			Actor:     reporter.Ref,
 			Action:    models.ActionCreated,
 			ToStatus:  new(models.StatusNew),
 			CreatedAt: now,
 		})
+		if err != nil {
+			return err
+		}
+
+		return tell(ctx, events.Created{ReportID: report.ID})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("reports: storing a report: %w", err)
@@ -59,8 +65,9 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 	return report, nil
 }
 
-func FilesUntil(report models.Report) time.Time {
-	return report.CreatedAt.Add(filesWindow)
+// FilesUntil is the last moment to add a file to a report or a comment of that age.
+func FilesUntil(createdAt time.Time) time.Time {
+	return createdAt.Add(filesWindow)
 }
 
 func optional(text string) *string {

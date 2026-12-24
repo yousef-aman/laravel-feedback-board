@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 	"unicode/utf8"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/lang"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -13,6 +15,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pin"
@@ -23,6 +26,7 @@ type Reports struct {
 	Project  string
 	MaxFiles int
 	Context  pagecontext.Collector
+	Once     once.Guard
 }
 
 type newReport struct {
@@ -62,11 +66,21 @@ func (h Reports) Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	report, err := reports.Create(r, h.Project, people.From(r), reports.Draft{
+	draft := reports.Draft{
 		Type:        form.Type,
 		Title:       form.Title,
 		Description: form.Description,
 		Meta:        h.meta(r, form.Page),
+	}
+	report, err := h.Once.Create(r, "report", func(ctx context.Context, remember once.Remember) (*models.Report, error) {
+		return db.TransactionValue(ctx, func(ctx context.Context) (*models.Report, error) {
+			report, err := reports.Create(ctx, h.Project, people.From(r), draft)
+			if err != nil {
+				return nil, err
+			}
+
+			return report, remember(ctx, report.ID)
+		})
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -99,7 +113,7 @@ func (h Reports) created(r *web.Request, report models.Report) (createdReport, e
 		Attachments: fileUpload{
 			URL:       upload,
 			MaxFiles:  h.MaxFiles,
-			OpenUntil: api.Time(reports.FilesUntil(report)),
+			OpenUntil: api.Time(reports.FilesUntil(report.CreatedAt)),
 		},
 	}, nil
 }

@@ -30,6 +30,7 @@ type routes struct {
 	people      people.Directory
 	pages       handlers.Pages
 	reports     handlers.Reports
+	myReports   handlers.MyReports
 	attachments handlers.Attachments
 	agentKeys   handlers.AgentKeys
 }
@@ -49,10 +50,14 @@ func (b routes) register(route *routing.Router) {
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
-	api.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
-		Middleware(perMinute("files", filesPerMinute)).
-		Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).
-		Timeout(uploadTimeout)
+	api.Get("/reports", b.myReports.Index).Name("reports.index")
+
+	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
+	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
+		Middleware(perMinute("files", filesPerMinute))
+	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
+		Middleware(perMinute("files", filesPerMinute))
+
 	api.Get("/agent-keys", b.agentKeys.Index).Name("agent-keys.index")
 	api.Post("/agent-keys", b.agentKeys.Store).Name("agent-keys.store")
 	api.Post("/agent-keys/{id}/revoke", b.agentKeys.Revoke).Name("agent-keys.revoke").Where("id", routing.Number)

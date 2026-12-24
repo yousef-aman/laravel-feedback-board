@@ -18,6 +18,7 @@ type Comment struct {
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 
+	Report      *Report      `model:"belongs_to,foreign_key=feedback_item_id"`
 	Attachments []Attachment `model:"has_many,foreign_key=feedback_comment_id"`
 }
 

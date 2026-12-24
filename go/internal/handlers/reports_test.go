@@ -4,14 +4,17 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"github.com/yousef-aman/laravel-feedback-board/go/events"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
@@ -46,6 +49,7 @@ func TestAReportIsStoredForWhoeverIsSignedIn(t *testing.T) {
 	client := testapp.New(t)
 	client.TravelTo(time.Date(2026, 5, 4, 10, 0, 0, 0, time.UTC))
 	lena := testapp.CreateUser(t, client, testapp.User{Name: "Lena Hart", Email: "lena@example.test"})
+	dispatched := eventtest.New(client, eventtest.Only(events.Created{}))
 
 	res := client.ActingAs(lena).WithHeader("User-Agent", "Probe/1.0").PostJSON(reportsPath, map[string]any{
 		"type": "feature", "title": " Dark mode ", "description": "Please",
@@ -71,6 +75,9 @@ func TestAReportIsStoredForWhoeverIsSignedIn(t *testing.T) {
 	})
 	if meta := report.Meta.V; meta.UserAgent != "Probe/1.0" || meta.Locale != "en" || meta.Context == nil {
 		t.Errorf("the report says %+v about its page", meta)
+	}
+	if got := dispatched.Dispatched[events.Created](); !slices.Equal(got, []events.Created{{ReportID: report.ID}}) {
+		t.Errorf("the app was told %+v", got)
 	}
 }
 

@@ -22,7 +22,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
-var ErrFull = errors.New("files: the report has no room for another file")
+var ErrFull = errors.New("files: there is no room for another file")
 
 type Storage struct {
 	Policy        Policy
@@ -31,41 +31,65 @@ type Storage struct {
 	StripMetadata bool
 }
 
-// Add takes an upload that has passed the rules of the policy.
-func (s Storage) Add(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
-	file, err := s.write(ctx, upload, report.ID)
-	if err != nil {
-		return nil, fmt.Errorf("files: writing a file of report %d: %w", report.ID, err)
-	}
+// AddToReport takes an upload that has passed the rules of the policy.
+func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
+	return s.add(ctx, upload, report.ID, nil)
+}
 
-	err = db.Transaction(ctx, func(ctx context.Context) error {
+// AddToComment takes an upload that has passed the rules of the policy for images.
+func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment models.Comment) (*models.Attachment, error) {
+	return s.add(ctx, upload, comment.ReportID, &comment.ID)
+}
+
+func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64) (*models.Attachment, error) {
+	var file *models.Attachment
+	err := s.Save(ctx, upload, reportID, func(ctx context.Context, written []models.Attachment) error {
 		// One upload at a time: two at once would both count the files before the other's.
-		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, report.ID); err != nil {
+		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID); err != nil {
 			return err
 		}
 		count, err := model.Query[models.Attachment]().
-			WhereEq("feedback_item_id", report.ID).WhereNull("feedback_comment_id").Count(ctx)
+			WhereEq("feedback_item_id", reportID).WhereEq("feedback_comment_id", commentID).Count(ctx)
 		if err != nil {
 			return err
 		}
 		if count >= s.Policy.MaxFiles {
 			return ErrFull
 		}
+		file = &written[0]
+		file.CommentID = commentID
 
 		return model.Create(ctx, file)
 	})
 	if err != nil {
-		if left := s.discard(ctx, file); left != nil {
-			laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
-		}
-
-		return nil, fmt.Errorf("files: saving a file of report %d: %w", report.ID, err)
+		return nil, fmt.Errorf("files: saving a file of report %d: %w", reportID, err)
 	}
 
 	return file, nil
 }
 
-// write comes before the transaction, as a slow disk would keep rows locked.
+// Save writes an upload to the disk, then runs save in a transaction with the row that it has to create. Without an
+// upload there is no row. When nothing was saved, the file goes again.
+func (s Storage) Save(ctx context.Context, upload *web.Upload, reportID int64, save func(ctx context.Context, written []models.Attachment) error) error {
+	if upload == nil {
+		return db.Transaction(ctx, func(ctx context.Context) error { return save(ctx, nil) })
+	}
+	// The disk comes first, as a slow one would keep rows locked.
+	file, err := s.write(ctx, upload, reportID)
+	if err != nil {
+		return fmt.Errorf("files: writing a file of report %d: %w", reportID, err)
+	}
+
+	err = db.Transaction(ctx, func(ctx context.Context) error { return save(ctx, []models.Attachment{*file}) })
+	if err != nil {
+		if left := s.discard(ctx, *file); left != nil {
+			laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
+		}
+	}
+
+	return err
+}
+
 func (s Storage) write(ctx context.Context, upload *web.Upload, reportID int64) (*models.Attachment, error) {
 	opened, err := upload.Open()
 	if err != nil {
@@ -106,7 +130,7 @@ func (s Storage) content(upload *web.Upload, opened *os.File) (io.Reader, int64,
 	return bytes.NewReader(image), int64(len(image)), nil
 }
 
-func (s Storage) discard(ctx context.Context, file *models.Attachment) error {
+func (s Storage) discard(ctx context.Context, file models.Attachment) error {
 	ctx = context.WithoutCancel(ctx)
 	// A commit can succeed although its answer got lost, and that row needs its file.
 	saved, err := model.Query[models.Attachment]().WhereEq("path", file.Path).Exists(db.Writer(ctx))

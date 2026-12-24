@@ -2,12 +2,14 @@ package contract_test
 
 import (
 	"encoding/base64"
+	"fmt"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/contract"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
 
@@ -38,6 +40,12 @@ func TestTheScreensOfThePages(t *testing.T) {
 	scenario.AssertRecorded("board-screen", testapp.Document(t, kanban))
 }
 
+func TestTheListOfAReporter(t *testing.T) {
+	scenario := contract.Start(t)
+
+	scenario.AssertRecorded("reports", scenario.As("lena").GetJSON(api+"/reports").AssertOK().Body)
+}
+
 func TestSendingAReport(t *testing.T) {
 	scenario := contract.Start(t)
 	lena := scenario.As("lena")
@@ -65,6 +73,22 @@ func TestSendingAFileTooLate(t *testing.T) {
 
 	late := upload(scenario.As("lena"), api+"/reports/10/attachments", "late.png").AssertConflict()
 	scenario.AssertRecorded("report-refused-attachment", late.Body)
+}
+
+func TestAddingAnImageToAComment(t *testing.T) {
+	scenario := contract.Start(t)
+	lena := scenario.Person("lena")
+	reply := testapp.CreateComment(t, scenario.Client, lena, models.Comment{ReportID: 10})
+
+	added := upload(scenario.As("lena"), fmt.Sprintf("%s/comments/%d/attachments", api, reply.ID), "menu.png").AssertCreated()
+	scenario.AssertRecorded("comment-attachment", added.Body)
+}
+
+func TestAddingAnImageToACommentTooLate(t *testing.T) {
+	scenario := contract.Start(t)
+
+	late := upload(scenario.As("lena"), api+"/comments/13/attachments", "late.png").AssertConflict()
+	scenario.AssertRecorded("comment-refused-attachment", late.Body)
 }
 
 // upload sends the picture of the recordings, which is one pixel in 70 bytes.

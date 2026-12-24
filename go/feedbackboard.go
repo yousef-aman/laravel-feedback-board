@@ -8,6 +8,13 @@
 //	Packages: []laravel.Package{feedbackboard.New[models.User]()},
 //
 //	{{ feedbackBoard }}
+//
+// Link to the two pages by the names of their routes, feedback-board.page and
+// feedback-board.board.page:
+//
+//	<a href="{{ route "feedback-board.page" }}">My reports</a>
+//
+// To show them inside a page of the app, see [Screen].
 package feedbackboard
 
 import (
@@ -27,6 +34,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
@@ -83,6 +91,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	pages := pagecontext.NewRoutes(func() []web.Route { return router.Routes() })
 	button := &launcher.Launcher{People: users, Documents: documents, Inertia: pages.HasInertia}
 
+	app.Services(&installed{people: users, documents: documents})
 	app.Migrations(migrations.All...)
 	app.Assets(links.Name, folder("dist"))
 	app.Views(links.Name, folder("views"))
@@ -105,6 +114,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 					AppVersion: pagecontext.AppVersion(cfg.Context.AppVersion),
 					Routes:     pages,
 				},
+				Once: once.Guard{Texts: catalog},
 			},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Texts: catalog},

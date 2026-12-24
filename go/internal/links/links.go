@@ -22,6 +22,10 @@ func Report(ctx context.Context, id int64) (string, error) {
 	return urls.Route(ctx, Name+".page", "report", id)
 }
 
+func File(ctx context.Context, id int64) (string, error) {
+	return urls.Route(ctx, Name+".attachments.show", "attachment", id)
+}
+
 // Agents is where the agents of developers connect.
 func Agents(ctx context.Context) (string, error) {
 	return secured(ctx, Name+".mcp")
