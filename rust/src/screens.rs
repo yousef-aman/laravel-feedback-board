@@ -42,15 +42,15 @@ impl Screen {
     }
 }
 
-/// "My reports", for a page of the application.
+/// "My reports", for a page of the application. An Inertia page takes it as a prop.
 ///
 /// ```no_run
-/// # use laravel::inertia::{self, props};
 /// # use laravel::prelude::*;
 /// async fn support(request: Request) -> laravel::Result<impl IntoResponse> {
-///     Ok(inertia::render("Support", props! {
-///         reports => feedback_board::reports_screen(&request).await?,
-///     }))
+///     Ok(view(
+///         "support",
+///         data! { "reports" => feedback_board::reports_screen(&request).await? },
+///     ))
 /// }
 /// ```
 pub async fn reports_screen(request: &Request) -> laravel::Result<Screen> {

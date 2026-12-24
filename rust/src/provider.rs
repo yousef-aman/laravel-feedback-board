@@ -40,6 +40,8 @@ pub struct FeedbackBoard<U> {
 }
 
 impl<U> FeedbackBoard<U> {
+    /// The package as it comes. [`Settings`] change how it behaves, and [`texts`](Self::texts) what
+    /// it says.
     #[must_use]
     pub const fn new() -> Self {
         Self {

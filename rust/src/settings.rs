@@ -56,7 +56,7 @@ pub struct Settings {
     #[section(default = 10)]
     pub reports_per_minute: u32,
 
-    /// Whether a report keeps the page it was sent from and the application's version.
+    /// Whether a report keeps the route and the code of its page, and the application's version.
     #[env("FEEDBACK_BOARD_CONTEXT", default = true)]
     pub context: bool,
 
@@ -135,7 +135,9 @@ pub enum Theme {
     Class,
     /// When the reader's operating system is.
     System,
+    /// Never.
     Light,
+    /// Always.
     Dark,
 }
 

@@ -21,7 +21,7 @@ impl Person {
         }
     }
 
-    /// The address that developers see next to the person's reports.
+    /// The address that developers see next to the person's reports, and in place of an empty name.
     #[must_use]
     pub fn email(mut self, email: impl IntoEmail) -> Self {
         self.email = email.into_email().filter(|email| !email.is_empty());
@@ -37,6 +37,14 @@ impl Person {
 
     /// Whether the person may send reports. Someone who may not still reads the answers to the
     /// reports they already sent.
+    ///
+    /// ```
+    /// # use feedback_board::Person;
+    /// # struct User { name: String, is_customer: bool }
+    /// # impl User { fn feedback_person(&self) -> Person {
+    /// Person::new(&self.name).can_report(self.is_customer)
+    /// # } }
+    /// ```
     #[must_use]
     pub const fn can_report(mut self, can_report: bool) -> Self {
         self.can_report = can_report;
@@ -58,6 +66,7 @@ pub(crate) fn label<'a>(name: Option<&'a str>, email: Option<&'a str>) -> Option
 
 /// What [`Person::email`] takes: a text, or an `Option` of one.
 pub trait IntoEmail {
+    /// The address, if there is one.
     fn into_email(self) -> Option<String>;
 }
 
@@ -115,6 +124,7 @@ impl IntoEmail for &Option<String> {
 /// }
 /// ```
 pub trait FeedbackUser: Model + Authenticatable<Id = <Self as Model>::Key> {
+    /// The user's name, address, and rights on the board. They count from the next request on.
     fn feedback_person(&self) -> Person;
 }
 

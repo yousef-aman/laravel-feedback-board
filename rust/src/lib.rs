@@ -1,8 +1,17 @@
 //! A feedback board for Laravel for Rust: users send reports with screenshots, and developers answer
 //! them on a board.
 //!
-//! An application implements [`FeedbackUser`] for its users and adds [`FeedbackBoard`] to its
-//! providers.
+//! An application implements [`FeedbackUser`] for its users, adds [`FeedbackBoard`] to its providers,
+//! and prints the button in its layout with `{{ feedback_board() }}`. The
+//! [guide](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) shows
+//! each step.
+//!
+//! - [`pages`] are "My reports" and the board, for links to them.
+//! - [`Settings`] is what an application can change, and [`set_theme`] what one request can.
+//! - [`reports_screen`] and [`board_screen`] show the same two in a page of the application, and
+//!   [`button`] is for Inertia.
+//! - Events such as [`FeedbackStatusChanged`] tell the application what happens. They are heard once
+//!   the change is saved.
 
 mod actions;
 mod context;
