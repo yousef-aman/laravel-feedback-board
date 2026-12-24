@@ -167,25 +167,20 @@ async fn with_a_waiting_reply() -> laravel::Result<HashSet<i64>> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::Ordering;
 
     use laravel::model::{create, update};
     use laravel::testing::prelude::*;
 
     use super::*;
     use crate::actions::reports;
+    use crate::documents::developer::queries::count_queries;
     use crate::factories::{developer, reporter};
     use crate::models::{AuthorRole, PreparedReplyState, Via};
-    use crate::support::{configure, create};
+    use crate::support::{create, with_agents};
 
     fn create_with_agents() -> Application {
-        configure()
-            .with_envs([
-                ("FEEDBACK_BOARD_MCP", "true"),
-                ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
-            ])
-            .create()
+        with_agents("drafts").create()
     }
 
     async fn each(developer: &CurrentUser, name: &str) -> laravel::Result<Vec<Value>> {
@@ -548,19 +543,5 @@ mod tests {
         assert_eq!(each(&omar, "id").await?.len(), 12);
         assert_eq!(queries.load(Ordering::Relaxed), of_three);
         Ok(())
-    }
-
-    fn count_queries(about: &'static str) -> Arc<AtomicUsize> {
-        let count: Arc<AtomicUsize> = Arc::default();
-        db::listen({
-            let count = Arc::clone(&count);
-            move |query| {
-                if query.sql.contains(about) {
-                    count.fetch_add(1, Ordering::Relaxed);
-                }
-            }
-        });
-
-        count
     }
 }

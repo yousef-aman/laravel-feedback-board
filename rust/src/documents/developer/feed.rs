@@ -147,3 +147,250 @@ fn activity(change: &FeedbackActivity, names: &Names) -> Value {
         "created_at": iso(change.created_at),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use laravel::model::create;
+    use laravel::testing::prelude::*;
+
+    use super::*;
+    use crate::current_user::CurrentUser;
+    use crate::documents::developer;
+    use crate::documents::developer::queries::count_queries;
+    use crate::factories::developer;
+    use crate::models::Status;
+    use crate::support::{User, create, with_agents};
+
+    fn create_with_agents() -> Application {
+        with_agents("drafts").create()
+    }
+
+    async fn feed_of(report: &FeedbackItem) -> laravel::Result<Vec<Value>> {
+        let report = FeedbackItem::find_or_fail(report.id).await?;
+        let report = developer::report(report, &developer().await?).await?;
+
+        Ok(report["feed"].as_array().unwrap().clone())
+    }
+
+    async fn named(name: &str) -> laravel::Result<CurrentUser> {
+        Ok((&create!(User::factory() { name }).await?).into())
+    }
+
+    #[laravel::test(app = create)]
+    async fn the_newest_is_first_and_a_comment_before_the_changes_of_its_second(
+        app: Application,
+    ) -> laravel::Result<()> {
+        app.freeze_second();
+        let report = FeedbackItem::factory().create().await?;
+        let change = async |action| {
+            let change = create!(FeedbackActivity::factory().on(&report) { action }).await?;
+
+            laravel::Result::<_, laravel::Error>::Ok(json!(["activity", change.id]))
+        };
+        let mut expected = Vec::new();
+        for _ in 0..2 {
+            let comment = FeedbackComment::factory().on(&report).create().await?;
+            expected.insert(0, json!(["comment", comment.id]));
+        }
+        app.travel(100.milliseconds());
+        expected.push(change(ActivityAction::Created).await?);
+        // The comment itself says it.
+        change(ActivityAction::Replied).await?;
+        app.travel(1.minutes());
+        expected.insert(0, change(ActivityAction::PriorityChanged).await?);
+
+        let feed = feed_of(&report).await?;
+
+        let places: Vec<_> = feed
+            .iter()
+            .map(|entry| json!([entry["kind"], entry["id"]]))
+            .collect();
+        assert_eq!(places, expected);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn a_change_is_values_and_not_words(app: Application) -> laravel::Result<()> {
+        app.freeze_second();
+        let [dana, sara] = [named("Dana").await?, named("Sara").await?];
+        let property = |name: &str, value: Value| Some(json!({ "from": "low", name: value }));
+        let assigned = |id: Option<&str>| {
+            Some(json!({ "assignee_type": id.map(|_| "user"), "assignee_id": id }))
+        };
+
+        for (action, statuses, properties, expected) in [
+            (
+                ActivityAction::Created,
+                (None, Some(Status::New)),
+                None,
+                json!({ "action": "created" }),
+            ),
+            (
+                ActivityAction::StatusChanged,
+                (Some(Status::New), Some(Status::Closed)),
+                None,
+                json!({ "action": "status_changed", "from": "new", "to": "closed" }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                assigned(Some(&sara.id)),
+                json!({ "action": "assigned", "assignee": "Sara" }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                assigned(Some("999999")),
+                json!({ "action": "assigned", "assignee": "#999999" }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                assigned(None),
+                json!({ "action": "unassigned" }),
+            ),
+            (
+                ActivityAction::PriorityChanged,
+                (None, None),
+                property("to", json!("high")),
+                json!({ "action": "priority_changed", "to": "high" }),
+            ),
+            (
+                ActivityAction::PriorityChanged,
+                (None, None),
+                property("to", json!(null)),
+                json!({ "action": "priority_changed" }),
+            ),
+            (
+                ActivityAction::PriorityChanged,
+                (None, None),
+                property("to", json!("no such priority")),
+                json!({ "action": "priority_changed" }),
+            ),
+            (
+                ActivityAction::TypeChanged,
+                (None, None),
+                property("to", json!("feature")),
+                json!({ "action": "type_changed", "to": "feature" }),
+            ),
+            (
+                ActivityAction::ReporterConfirmed,
+                (None, None),
+                None,
+                json!({ "action": "reporter_confirmed" }),
+            ),
+            (
+                ActivityAction::ReporterReopened,
+                (None, None),
+                property("comment_id", json!(4)),
+                json!({ "action": "reporter_reopened" }),
+            ),
+        ] {
+            let report = FeedbackItem::factory().create().await?;
+            let change = create!(FeedbackActivity::factory().on(&report) {
+                actor_type: &dana.kind,
+                actor_id: &dana.id,
+                action,
+                from_status: statuses.0,
+                to_status: statuses.1,
+                properties,
+            })
+            .await?;
+            let mut entry = json!({
+                "kind": "activity",
+                "id": change.id,
+                "actor": "Dana",
+                "from": null,
+                "to": null,
+                "assignee": null,
+                "created_at": iso(change.created_at),
+            });
+            for (name, value) in expected.as_object().unwrap() {
+                entry[name] = value.clone();
+            }
+
+            assert_eq!(feed_of(&report).await?, [entry]);
+        }
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn nobody_is_named_where_nobody_is_known() -> laravel::Result<()> {
+        let report = create!(FeedbackItem::factory() { reporter_name: "Rania" }).await?;
+        FeedbackActivity::factory().on(&report).create().await?;
+        for author_role in [AuthorRole::Reporter, AuthorRole::Developer, AuthorRole::Ai] {
+            create!(FeedbackComment::factory().on(&report) { author_role }).await?;
+        }
+
+        let feed = feed_of(&report).await?;
+
+        let names: Vec<_> = feed.iter().map(|entry| &entry["name"]).collect();
+        // The reporter is known from the report itself.
+        assert_eq!(
+            names,
+            [&json!(null), &json!(null), &json!("Rania"), &json!(null)]
+        );
+        assert_eq!(feed[3]["actor"], json!(null));
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn a_text_is_as_it_was_written() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        let body = "**Cause:** `a < b`\n\n<script>alert(1)</script> [log](javascript:alert(1))";
+        create!(FeedbackComment::factory().on(&report) {
+            author_role: AuthorRole::Ai,
+            body,
+        })
+        .await?;
+
+        // The screens make safe HTML of it.
+        assert_eq!(feed_of(&report).await?[0]["body"], body);
+        Ok(())
+    }
+
+    async fn sent(report: &FeedbackItem) -> laravel::Result<FeedbackComment> {
+        let comment = FeedbackComment::factory()
+            .on(report)
+            .by(&named("Dana").await?)
+            .create()
+            .await?;
+        create!(FeedbackPreparedReply::factory().on(report) {
+            state: PreparedReplyState::Sent,
+            prepared_by_id: named("Sara").await?.id,
+            feedback_comment_id: comment.id,
+        })
+        .await?;
+
+        Ok(comment)
+    }
+
+    #[laravel::test(app = create_with_agents)]
+    async fn a_comment_that_an_agent_prepared_says_so(app: Application) -> laravel::Result<()> {
+        app.freeze_time();
+        let report = FeedbackItem::factory().create().await?;
+        sent(&report).await?;
+        FeedbackComment::factory().on(&report).create().await?;
+
+        let feed = feed_of(&report).await?;
+
+        assert_eq!(feed[0]["written_by"], json!(null));
+        assert_eq!(feed[1]["name"], "Dana");
+        assert_eq!(
+            feed[1]["written_by"],
+            json!({ "name": "Sara", "key": "laptop" })
+        );
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn nothing_is_said_about_agents_while_they_prepare_no_replies() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        sent(&report).await?;
+        let looked_up = count_queries("feedback_prepared_replies");
+
+        assert_eq!(feed_of(&report).await?[0]["written_by"], json!(null));
+        assert_eq!(looked_up.load(std::sync::atomic::Ordering::Relaxed), 0);
+        Ok(())
+    }
+}

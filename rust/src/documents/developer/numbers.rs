@@ -88,15 +88,10 @@ mod tests {
     use crate::documents::developer::board;
     use crate::factories::developer;
     use crate::models::{FeedbackItem, Via};
-    use crate::support::{configure, create};
+    use crate::support::{create, with_agents};
 
     fn create_with_agents() -> Application {
-        configure()
-            .with_envs([
-                ("FEEDBACK_BOARD_MCP", "true"),
-                ("FEEDBACK_BOARD_MCP_OUTCOMES", "drafts"),
-            ])
-            .create()
+        with_agents("drafts").create()
     }
 
     async fn numbers() -> laravel::Result<Value> {
