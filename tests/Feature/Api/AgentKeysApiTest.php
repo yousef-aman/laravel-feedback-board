@@ -134,6 +134,13 @@ it('checks the name and the level', function (array $body, array $errors) {
     'an unknown level' => [['name' => 'laptop', 'level' => 'admin'], ['level']],
 ]);
 
+it('refuses a name that is not UTF-8', function () {
+    $this->actingAs($this->dev)->post(route('feedback-board.api.v1.agent-keys.store'), ['name' => "Caf\xE9", 'level' => 'notes'], ['Accept' => 'application/json'])
+        ->assertUnprocessable()->assertOnlyJsonValidationErrors(['name']);
+
+    expect(FeedbackAgentKey::count())->toBe(1);
+});
+
 it('refuses the eleventh key', function () {
     foreach (range(2, FeedbackAgentKey::MAX_PER_OWNER) as $n) {
         FeedbackAgentKey::issue($this->dev, 'key '.$n);

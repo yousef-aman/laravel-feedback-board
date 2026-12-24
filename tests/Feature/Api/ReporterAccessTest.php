@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Gate};
+use Illuminate\Support\Facades\{DB, Gate, Route};
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -13,10 +13,10 @@ function callReporterEndpoint(string $name, array $query = []): TestResponse
 {
     [$method, $about, $body] = match ($name) {
         'config', 'reports.index' => ['GET', [], []],
-        'reports.show' => ['GET', ['report' => 8], []],
-        'reports.replies.store' => ['POST', ['report' => 8], ['body' => 'Any news?']],
-        'reports.answer.store' => ['POST', ['report' => 8], ['fixed' => '1', 'asked_at' => '2026-06-13T15:00:00+00:00']],
-        'comments.attachments.store' => ['POST', ['comment' => test()->comment->id], ['file' => UploadedFile::fake()->image('after.png')]],
+        'reports.show' => ['GET', ['feedbackReport' => 8], []],
+        'reports.replies.store' => ['POST', ['feedbackReport' => 8], ['body' => 'Any news?']],
+        'reports.answer.store' => ['POST', ['feedbackReport' => 8], ['fixed' => '1', 'asked_at' => '2026-06-13T15:00:00+00:00']],
+        'comments.attachments.store' => ['POST', ['feedbackComment' => test()->comment->id], ['file' => UploadedFile::fake()->image('after.png')]],
     };
 
     // No Accept header: the answer is JSON all the same.
@@ -145,7 +145,7 @@ it('answers 404 for what does not exist', function (string $method, string $path
     ['POST', 'comments/999/attachments'],
 ]);
 
-it('answers 404 to an id that is no number, without asking the database', function (string $method, string $path) {
+it('answers 404 to an id that no row can have, without asking the database', function (string $method, string $path) {
     $this->actingAs($this->lena, 'client');
     DB::enableQueryLog();
 
@@ -159,4 +159,17 @@ it('answers 404 to an id that is no number, without asking the database', functi
     ['POST', 'reports/abc/answer'],
     ['POST', 'comments/abc/attachments'],
     ['GET', 'board/reports/abc'],
+    // More than PostgreSQL's bigint takes.
+    ['GET', 'reports/9223372036854775808'],
+    ['POST', 'reports/9223372036854775808/replies'],
+    ['POST', 'comments/9223372036854775808/attachments'],
+    ['GET', 'board/reports/9223372036854775808'],
 ]);
+
+it('finds its own reports and comments in an app that binds these words to its models', function (string $name) {
+    Route::model('report', TestClient::class);
+    Route::model('comment', TestClient::class);
+    $this->actingAs($this->lena, 'client');
+
+    callReporterEndpoint($name)->assertSuccessful();
+})->with('one report');

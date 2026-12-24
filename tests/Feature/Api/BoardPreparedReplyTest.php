@@ -144,10 +144,13 @@ it('refuses with busy while another change to the reply is running', function (s
 })->with('prepared actions');
 
 it('refuses the send of someone who has just stopped being a developer', function () {
-    $asked = 0;
+    $may = true;
+    Gate::before(function ($user, string $ability) use (&$may) {
+        return $ability === 'feedback-board.manage' && ! $may ? false : null;
+    });
     // The request is let in; the right is gone by the time the reply would leave.
-    Gate::before(function ($user, string $ability) use (&$asked) {
-        return $ability === 'feedback-board.manage' && ++$asked > 1 ? false : null;
+    FeedbackPreparedReply::retrieved(function () use (&$may) {
+        $may = false;
     });
 
     actOnPrepared($this->reply, 'send')

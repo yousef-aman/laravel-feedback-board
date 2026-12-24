@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Http\Controllers\Api;
 
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\Once;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Context\ReportContext;
@@ -17,6 +20,7 @@ use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
 use YousefAman\FeedbackBoard\Support\Ui;
+use YousefAman\FeedbackBoard\Support\Utf8;
 
 final class ReportController
 {
@@ -28,8 +32,8 @@ final class ReportController
 
         $data = $request->validate([
             'type' => ['required', Rule::enum(FeedbackType::class)],
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:16000'],
+            'title' => ['required', 'string', Utf8::RULE, 'max:255'],
+            'description' => ['nullable', 'string', Utf8::RULE, 'max:16000'],
         ]);
 
         // The page is context, never input to validate: a malformed value falls back to the Referer.
@@ -61,14 +65,14 @@ final class ReportController
             $meta['context'] = $context;
         }
 
-        $item = FeedbackItem::findOrFail(Once::create($request, 'report', fn (): int => $create->handle([
+        $item = Once::create($request, 'report', FeedbackItem::class, fn (Closure $remember) => DB::transaction(fn () => $remember($create->handle([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'type' => FeedbackType::from($data['type']),
             'meta' => $meta,
-        ], FeedbackBoard::user())->id));
+        ], FeedbackBoard::user()))));
 
-        return response()->json(['data' => [
+        return Answer::of([
             'id' => $item->id,
             'url' => Ui::reportsUrl($item->id),
             'attachments' => [
@@ -76,6 +80,6 @@ final class ReportController
                 'max_files' => $storage->maxFiles(),
                 'open_until' => $item->created_at->addMinutes(ReportAttachmentController::WINDOW_MINUTES)->toIso8601String(),
             ],
-        ]], 201);
+        ], 201);
     }
 }

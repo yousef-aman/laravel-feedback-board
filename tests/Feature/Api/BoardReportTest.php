@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Actions\SendOutcomeReply;
@@ -239,6 +240,21 @@ it('marks the report read for the developer who opened it, and no other report o
     expect(array_map(fn (array $card) => $card['unread'], $news($this->dev)))->toBe([$other->id => 1, $opened->id => 0])
         ->and(array_map(fn (array $card) => $card['unread'], $news($sara)))->toBe([$other->id => 1, $opened->id => 1])
         ->and(FeedbackRead::whereNotNull('feedback_item_id')->sole())->feedback_item_id->toBe($opened->id)->reader_id->toBe($this->dev->id);
+});
+
+it('leaves a comment unread that lands while the report is being read', function () {
+    $item = FeedbackItem::factory()->create();
+    $landed = false;
+    DB::listen(function (QueryExecuted $query) use ($item, &$landed) {
+        if (! $landed && str_contains($query->sql, 'from "feedback_comments"')) {
+            $landed = true;
+            $this->travel(2)->seconds();
+            FeedbackComment::factory()->for($item, 'item')->create(['author_role' => 'reporter']);
+        }
+    });
+
+    expect(openOnBoard($item)->json('data.feed'))->toBe([])
+        ->and($this->getJson(route('feedback-board.api.v1.board.show'))->json('data.reports.0.news.unread'))->toBe(1);
 });
 
 it('runs the same number of queries for 3 comments and for 12', function () {

@@ -27,7 +27,7 @@ it('reads as recorded', function (string $record, string $name, array $parameter
 ]);
 
 it('gives a report as recorded', function (string $key) {
-    ContractScenario::assertRecorded('board-report-'.$key, $this->getJson(boardRoute('board.reports.show', ['report' => $this->scenario->report($key)]))->assertOk());
+    ContractScenario::assertRecorded('board-report-'.$key, $this->getJson(boardRoute('board.reports.show', ['feedbackReport' => $this->scenario->report($key)]))->assertOk());
 })->with(['confirmed', 'reopened', 'conversation', 'suggestion', 'asking', 'anonymous', 'waiting']);
 
 it('changes as recorded', function (string $record, int $status, string $name, array $parameters, array $body) {
@@ -35,11 +35,11 @@ it('changes as recorded', function (string $record, int $status, string $name, a
 })->with([
     ['board-moved', 200, 'board.moves.store', [], ['report' => 10, 'status' => 'in_review', 'shown' => 'new']],
     ['board-refused-move', 409, 'board.moves.store', [], ['report' => 4, 'status' => 'closed', 'shown' => 'resolved']],
-    ['board-report-status', 200, 'board.reports.status', ['report' => 10], ['status' => 'in_progress', 'shown' => 'new']],
-    ['board-report-refused-status', 409, 'board.reports.status', ['report' => 4], ['status' => 'closed', 'shown' => 'resolved']],
-    ['board-report-priority', 200, 'board.reports.priority', ['report' => 10], ['priority' => 'high']],
-    ['board-report-assignee', 200, 'board.reports.assignee', ['report' => 10], ['assignee' => 'me']],
-    ['board-report-refused-reply', 409, 'board.reports.prepared.send', ['report' => 7], ['fingerprint' => 'an older one']],
+    ['board-report-status', 200, 'board.reports.status', ['feedbackReport' => 10], ['status' => 'in_progress', 'shown' => 'new']],
+    ['board-report-refused-status', 409, 'board.reports.status', ['feedbackReport' => 4], ['status' => 'closed', 'shown' => 'resolved']],
+    ['board-report-priority', 200, 'board.reports.priority', ['feedbackReport' => 10], ['priority' => 'high']],
+    ['board-report-assignee', 200, 'board.reports.assignee', ['feedbackReport' => 10], ['assignee' => 'me']],
+    ['board-report-refused-reply', 409, 'board.reports.prepared.send', ['feedbackReport' => 7], ['fingerprint' => 'an older one']],
     ['agent-keys-issued', 201, 'agent-keys.store', [], ['name' => 'phone', 'level' => 'drafts']],
     ['agent-keys-revoked', 200, 'agent-keys.revoke', ['id' => 1], []],
 ]);
@@ -47,7 +47,7 @@ it('changes as recorded', function (string $record, int $status, string $name, a
 it('takes a comment with an image as recorded', function () {
     $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
-    ContractScenario::assertRecorded('board-report-comment', $this->post(boardRoute('board.reports.comments.store', ['report' => 10]), [
+    ContractScenario::assertRecorded('board-report-comment', $this->post(boardRoute('board.reports.comments.store', ['feedbackReport' => 10]), [
         'body' => 'Open your profile, then Addresses.',
         'internal' => '0',
         'file' => UploadedFile::fake()->createWithContent('addresses.png', $image),
@@ -57,7 +57,7 @@ it('takes a comment with an image as recorded', function () {
 it('acts on a prepared reply as recorded', function (string $record, string $action, array $body = []) {
     $seen = FeedbackPreparedReply::active()->where('feedback_item_id', 7)->sole()->fingerprint();
 
-    ContractScenario::assertRecorded($record, $this->postJson(boardRoute('board.reports.prepared.'.$action, ['report' => 7]), ['fingerprint' => $seen, ...$body])->assertOk());
+    ContractScenario::assertRecorded($record, $this->postJson(boardRoute('board.reports.prepared.'.$action, ['feedbackReport' => 7]), ['fingerprint' => $seen, ...$body])->assertOk());
 })->with([
     ['board-report-sent', 'send'],
     ['board-report-approved', 'approve'],

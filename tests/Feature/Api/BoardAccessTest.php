@@ -1,6 +1,7 @@
 <?php
 
-use Illuminate\Support\Facades\{Auth, Gate};
+use Illuminate\Support\Facades\{Auth, Gate, Route};
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
@@ -10,7 +11,7 @@ use YousefAman\FeedbackBoard\Tests\TestUser;
 /** Sends what the endpoint takes, so a refusal is about the person. */
 function callBoardEndpoint(string $method, string $name, array $body, int $report, array $query = []): TestResponse
 {
-    $parameters = str_starts_with($name, 'board.reports.') ? ['report' => $report, ...$query] : $query;
+    $parameters = str_starts_with($name, 'board.reports.') ? ['feedbackReport' => $report, ...$query] : $query;
     $body = $name === 'board.moves.store' ? ['report' => $report, ...$body] : $body;
 
     // No Accept header: the answer is JSON all the same.
@@ -83,6 +84,18 @@ it('asks for the abilities the board asks for', function (array $abilities, stri
     'what the board shows' => [['viewAny' => true, 'feedback-board.manage' => false], 'GET', 'board.show', []],
     'a move' => [['transition' => false], 'POST', 'board.moves.store', ['status' => 'in_progress', 'shown' => 'new']],
 ]);
+
+it('asks for both at every address of a developer', function (string $ability) {
+    Gate::before(fn ($user, string $asked) => $asked === $ability ? false : null);
+    $this->actingAs($this->dev);
+    $routes = collect(Route::getRoutes()->getRoutesByName())
+        ->filter(fn ($route, string $name) => Str::startsWith($name, ['feedback-board.api.v1.board.', 'feedback-board.api.v1.agent-keys.']));
+
+    $answers = $routes->map(fn ($route, string $name) => $this->call($route->methods()[0], route($name, array_fill_keys($route->parameterNames(), $this->report->id)))->status());
+
+    expect($answers)->toHaveCount(14)->each->toBe(403);
+    expectUntouched($this->report);
+})->with(['viewAny', 'feedback-board.manage']);
 
 it('works for the pinned guard\'s developer while a reporter is signed in on the first guard', function (string $method, string $name, array $body) {
     config()->set('auth.providers.users.model', TestUser::class);

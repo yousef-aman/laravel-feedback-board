@@ -33,9 +33,11 @@ Route::middleware(AuthenticateFeedbackUser::ensureIn(config('feedback-board.rout
     });
 
 // AcceptJson is first so a guest gets a JSON 401 whatever Accept says; the pin is applied before authentication.
+// The parameters have names that a host does not bind to its own models.
 Route::middleware([AcceptJson::class, NoStore::class, ApplyReportPin::class, ...AuthenticateFeedbackUser::ensureIn(config('feedback-board.route_middleware', ['web', AuthenticateFeedbackUser::ALIAS]))])
     ->prefix(config('feedback-board.route_prefix', 'feedback-board').'/api/v1')
     ->name('feedback-board.api.v1.')
+    ->where(array_fill_keys(['report', 'feedbackReport', 'feedbackComment'], '[0-9]{1,18}'))
     ->group(function () {
         Route::get('config', ConfigController::class)->name('config');
 
@@ -43,16 +45,16 @@ Route::middleware([AcceptJson::class, NoStore::class, ApplyReportPin::class, ...
             ->middleware('throttle:feedback-board-reports')->name('reports.store');
         // Published as {report} in 1.2; without the bindings, a host's own "report" does not replace it.
         Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])->withoutMiddleware(SubstituteBindings::class)
-            ->whereNumber('report')->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
+            ->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
 
         Route::get('reports', [MyReportsController::class, 'index'])->name('reports.index');
-        Route::get('reports/{report}', [MyReportsController::class, 'show'])->whereNumber('report')->name('reports.show');
-        Route::post('reports/{report}/replies', [ReplyController::class, 'store'])
-            ->whereNumber('report')->middleware('throttle:feedback-board-replies')->name('reports.replies.store');
-        Route::post('reports/{report}/answer', [AnswerController::class, 'store'])
-            ->whereNumber('report')->middleware('throttle:feedback-board-replies')->name('reports.answer.store');
-        Route::post('comments/{comment}/attachments', [CommentAttachmentController::class, 'store'])
-            ->whereNumber('comment')->middleware('throttle:feedback-board-attachments')->name('comments.attachments.store');
+        Route::get('reports/{feedbackReport}', [MyReportsController::class, 'show'])->name('reports.show');
+        Route::post('reports/{feedbackReport}/replies', [ReplyController::class, 'store'])
+            ->middleware('throttle:feedback-board-replies')->name('reports.replies.store');
+        Route::post('reports/{feedbackReport}/answer', [AnswerController::class, 'store'])
+            ->middleware('throttle:feedback-board-replies')->name('reports.answer.store');
+        Route::post('comments/{feedbackComment}/attachments', [CommentAttachmentController::class, 'store'])
+            ->middleware('throttle:feedback-board-attachments')->name('comments.attachments.store');
 
         require __DIR__.'/api-board.php';
     });

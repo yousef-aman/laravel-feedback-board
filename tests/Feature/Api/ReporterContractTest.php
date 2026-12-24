@@ -53,7 +53,7 @@ it('lists the reports as recorded', function () {
 it('gives a report as recorded', function (string $key, string $person = 'lena', string $guard = 'client') {
     $this->actingAs($this->scenario->person($person), $guard);
 
-    ContractScenario::assertRecorded('report-'.$key, reporterAsks('GET', 'reports.show', ['report' => $this->scenario->report($key)])->assertOk());
+    ContractScenario::assertRecorded('report-'.$key, reporterAsks('GET', 'reports.show', ['feedbackReport' => $this->scenario->report($key)])->assertOk());
 })->with([
     ['closed'],
     ['declined'],
@@ -74,11 +74,11 @@ it('takes a report and its file as recorded', function () {
 });
 
 it('takes a reply as recorded', function () {
-    ContractScenario::assertRecorded('report-reply', reporterAsks('POST', 'reports.replies.store', ['report' => 10], ['body' => 'I found it: under "Addresses".', 'file' => onePixelImage('addresses.png')])->assertCreated());
+    ContractScenario::assertRecorded('report-reply', reporterAsks('POST', 'reports.replies.store', ['feedbackReport' => 10], ['body' => 'I found it: under "Addresses".', 'file' => onePixelImage('addresses.png')])->assertCreated());
 });
 
 it('takes an answer as recorded', function (string $record, int $status, array $body) {
-    ContractScenario::assertRecorded($record, reporterAsks('POST', 'reports.answer.store', ['report' => 8], $body)->assertStatus($status));
+    ContractScenario::assertRecorded($record, reporterAsks('POST', 'reports.answer.store', ['feedbackReport' => 8], $body)->assertStatus($status));
 })->with([
     ['report-answered-yes', 200, ['fixed' => true, 'asked_at' => '2026-06-13T15:00:00+00:00']],
     ['report-answered-no', 200, ['fixed' => false, 'asked_at' => '2026-06-13T15:00:00+00:00', 'note' => 'It works on my computer, not on my phone.']],
@@ -86,14 +86,14 @@ it('takes an answer as recorded', function (string $record, int $status, array $
 ]);
 
 it('takes an image for a comment as recorded', function () {
-    $comment = reporterAsks('POST', 'reports.replies.store', ['report' => 10], ['body' => 'Here it is.'])->json('data.comment_id');
+    $comment = reporterAsks('POST', 'reports.replies.store', ['feedbackReport' => 10], ['body' => 'Here it is.'])->json('data.comment_id');
 
-    ContractScenario::assertRecorded('comment-attachment', reporterAsks('POST', 'comments.attachments.store', ['comment' => $comment], ['file' => onePixelImage('menu.png')])->assertCreated());
+    ContractScenario::assertRecorded('comment-attachment', reporterAsks('POST', 'comments.attachments.store', ['feedbackComment' => $comment], ['file' => onePixelImage('menu.png')])->assertCreated());
 });
 
 it('refuses a late file as recorded', function (string $record, string $name, array $parameters) {
     ContractScenario::assertRecorded($record, reporterAsks('POST', $name, $parameters, ['file' => onePixelImage('late.png')])->assertConflict());
 })->with([
     ['report-refused-attachment', 'reports.attachments.store', ['report' => 10]],
-    ['comment-refused-attachment', 'comments.attachments.store', ['comment' => 13]],
+    ['comment-refused-attachment', 'comments.attachments.store', ['feedbackComment' => 13]],
 ]);

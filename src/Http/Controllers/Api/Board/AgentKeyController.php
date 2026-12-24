@@ -8,6 +8,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\BoardDocuments;
 use YousefAman\FeedbackBoard\Api\Refusal;
 use YousefAman\FeedbackBoard\Enums\AgentLevel;
@@ -34,11 +35,11 @@ final class AgentKeyController
             throw Refusal::because('busy', __('feedback-board::feedback-board.agents.busy'));
         }
 
-        return response()->json(['data' => [
+        return Answer::of([
             'key' => BoardDocuments::agentKey($key),
             'plain' => $plain,
             ...OwnAgentKeys::connection($plain),
-        ]], 201);
+        ], 201);
     }
 
     /** A string: a number too large for an integer names no key. */
@@ -52,6 +53,6 @@ final class AgentKeyController
 
     private function keys(Model $owner): JsonResponse
     {
-        return response()->json(['data' => FeedbackAgentKey::ownedBy($owner)->get()->map(BoardDocuments::agentKey(...))->all()]);
+        return Answer::of(FeedbackAgentKey::ownedBy($owner)->get()->map(BoardDocuments::agentKey(...))->all());
     }
 }

@@ -25,7 +25,7 @@ final class Refusal extends RuntimeException implements ShouldntReport
 
     public function render(): JsonResponse
     {
-        return response()->json([
+        return Answer::json([
             'message' => $this->getMessage(),
             'code' => $this->refusal,
             ...($this->data === null ? [] : ['data' => $this->data]),

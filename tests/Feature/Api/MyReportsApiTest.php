@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -97,6 +98,22 @@ describe('a report', function () {
 
         expect($item->fresh()->reporter_read_at->toDateTimeString())->toBe('2026-10-31 12:05:00')
             ->and($other->fresh()->reporter_read_at)->toBeNull();
+    });
+
+    it('leaves a reply unread that lands while the report is being read', function () {
+        $item = myReport();
+        $landed = false;
+        DB::listen(function (QueryExecuted $query) use ($item, &$landed) {
+            if (! $landed && str_contains($query->sql, 'from "feedback_comments"')) {
+                $landed = true;
+                $this->travel(2)->seconds();
+                teamReply($item);
+            }
+        });
+
+        openMine($item)->assertOk()->assertJsonPath('data.comments', []);
+
+        expect(myReports()->json('data.0'))->toMatchArray(['replies' => 1, 'unread' => 1]);
     });
 
     it('has the conversation, oldest first, with whose words they are', function () {

@@ -29,7 +29,7 @@ final class OwnAgentKeys
     public static function rules(): array
     {
         return [
-            'name' => 'required|string|max:60',
+            'name' => ['required', 'string', Utf8::RULE, 'max:60'],
             'level' => ['required', Rule::in(array_map(fn (AgentLevel $level) => $level->value, AgentKeyAccess::levels()))],
         ];
     }

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\{Gate, Storage};
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -73,6 +73,29 @@ it('refuses an author who may no longer reply', function () {
     $comment = commentBy($this->dev, ['author_role' => 'developer', 'is_internal' => true]);
     FeedbackBoard::resolveDevelopersUsing(fn () => false);
     $this->actingAs($this->dev);
+
+    imageFor($comment)->assertForbidden();
+});
+
+it('asks a developer for the abilities the comment itself asked for', function (array $abilities, bool $taken) {
+    $comment = commentBy($this->dev, ['author_role' => 'developer']);
+    Gate::before(fn ($user, string $ability) => $abilities[$ability] ?? null);
+    $this->actingAs($this->dev);
+
+    imageFor($comment)->assertStatus($taken ? 201 : 403);
+
+    expect(FeedbackAttachment::count())->toBe($taken ? 1 : 0);
+})->with([
+    // As in a host's own policy, where "reply" is for the reporter.
+    'not the reporter\'s' => [['reply' => false], true],
+    'the board\'s page' => [['viewAny' => false], false],
+    'what is on it' => [['feedback-board.manage' => false], false],
+]);
+
+it('asks a reporter for the ability to reply', function () {
+    $comment = commentBy($this->lena);
+    Gate::before(fn ($user, string $ability) => $ability === 'reply' ? false : null);
+    $this->actingAs($this->lena);
 
     imageFor($comment)->assertForbidden();
 });

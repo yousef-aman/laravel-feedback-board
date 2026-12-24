@@ -1,26 +1,28 @@
 <?php
 
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Contracts\Cache\Store;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Cache};
+use Illuminate\Support\Facades\{Auth, Cache, DB};
 use Illuminate\Support\Sleep;
 use YousefAman\FeedbackBoard\Api\{Once, Refusal};
+use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
-/** Runs a creation that numbers itself, and says which number came back. */
-function createOnce(?string $key, string $what = 'report'): int
+/** Creates a report, the first being 1, and says which one came back. */
+function createOnce(?string $key, string $what = 'report', ?Closure $create = null): int
 {
     $request = Request::create('/', 'POST');
     $key === null || $request->headers->set('Idempotency-Key', $key);
 
-    return Once::create($request, $what, fn (): int => ++test()->created);
+    return Once::create($request, $what, FeedbackItem::class, $create ?? fn (Closure $remember) => $remember(FeedbackItem::factory()->create()))->id;
 }
 
 beforeEach(function () {
-    $this->created = 0;
     $this->actingAs($this->user = TestUser::create(['name' => 'Lena Hart']));
 });
 
-it('gives the first id again for the same key', function () {
+it('gives the first one again for the same key', function () {
     expect([createOnce('a1'), createOnce('a1'), createOnce('b2')])->toBe([1, 1, 2]);
 });
 
@@ -67,35 +69,74 @@ it('forgets a key after an hour', function () {
     expect(createOnce('a1'))->toBe(2);
 });
 
-it('remembers nothing when the creation fails', function () {
-    $request = Request::create('/', 'POST');
-    $request->headers->set('Idempotency-Key', 'a1');
-
-    expect(fn () => Once::create($request, 'report', fn () => throw new RuntimeException('boom')))->toThrow(RuntimeException::class, 'boom')
+it('creates again when nothing was made', function () {
+    expect(fn () => createOnce('a1', create: fn () => throw new RuntimeException('boom')))->toThrow(RuntimeException::class, 'boom')
         ->and(createOnce('a1'))->toBe(1);
+});
+
+it('remembers what was made when something after it fails', function () {
+    expect(fn () => createOnce('a1', create: function (Closure $remember) {
+        $remember(FeedbackItem::factory()->create());
+
+        throw new RuntimeException('The mail server is down.');
+    }))->toThrow(RuntimeException::class);
+
+    expect(createOnce('a1'))->toBe(1)->and(FeedbackItem::count())->toBe(1);
+});
+
+it('creates again when what was made is rolled back, whoever has its number now', function () {
+    expect(fn () => createOnce('a1', create: fn (Closure $remember) => DB::transaction(function () use ($remember) {
+        $remember(FeedbackItem::factory()->create());
+
+        throw new RuntimeException('boom');
+    })))->toThrow(RuntimeException::class);
+
+    expect(FeedbackItem::factory()->create()->id)->toBe(1)
+        ->and(createOnce('a1'))->toBe(2);
+});
+
+it('creates again when what was made is gone', function () {
+    createOnce('a1');
+    createOnce('b2');
+    FeedbackItem::find(1)->delete();
+
+    expect(createOnce('a1'))->toBe(3);
 });
 
 it('waits for the first request, then refuses with busy', function () {
     Sleep::fake(syncWithCarbon: true); // Lock::block() waits on the clock; the faked sleep advances it
-    $request = Request::create('/', 'POST');
-    $request->headers->set('Idempotency-Key', 'a1');
     $started = now();
     $refusal = null;
 
-    Once::create($request, 'report', function () use (&$refusal): int {
+    createOnce('a1', create: function (Closure $remember) use (&$refusal) {
         try {
             createOnce('a1');
         } catch (Refusal $e) {
             $refusal = $e;
         }
 
-        return 5;
+        return $remember(FeedbackItem::factory()->create());
     });
 
     expect($refusal?->render()->getData(true))->toBe(['message' => 'Try again in a moment.', 'code' => 'busy'])
         ->and($started->diffInSeconds(now()))->toBeGreaterThan(9)->toBeLessThanOrEqual(10)
-        ->and($this->created)->toBe(0)
-        ->and(createOnce('a1'))->toBe(5);
+        ->and(FeedbackItem::count())->toBe(1)
+        ->and(createOnce('a1'))->toBe(1);
+});
+
+it('answers at once when the first request still sends its mails', function () {
+    Sleep::fake();
+    $repeat = null;
+
+    createOnce('a1', create: function (Closure $remember) use (&$repeat) {
+        $made = $remember(FeedbackItem::factory()->create());
+        $repeat = createOnce('a1');
+
+        return $made;
+    });
+
+    expect($repeat)->toBe(1)->and(FeedbackItem::count())->toBe(1);
+    Sleep::assertNeverSlept();
 });
 
 it('uses the store the package takes its locks in', function () {
@@ -108,4 +149,17 @@ it('uses the store the package takes its locks in', function () {
 
     Cache::store('shared')->clear();
     expect(createOnce('a1'))->toBe(2);
+});
+
+it('works in a store that has no locks', function () {
+    $values = new ArrayStore;
+    $store = Mockery::mock(Store::class);
+    foreach (['get', 'put', 'forget'] as $method) {
+        $store->shouldReceive($method)->andReturnUsing($values->$method(...));
+    }
+    Cache::extend('plain', fn () => Cache::repository($store));
+    config()->set('cache.stores.plain', ['driver' => 'plain']);
+    config()->set('feedback-board.destinations.lock_store', 'plain');
+
+    expect([createOnce('a1'), createOnce('a1'), createOnce('b2')])->toBe([1, 1, 2]);
 });

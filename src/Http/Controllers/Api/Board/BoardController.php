@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\BoardDocuments;
 use YousefAman\FeedbackBoard\Api\Refusal;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
@@ -23,15 +24,11 @@ final class BoardController
 
     public function show(): JsonResponse
     {
-        $this->authorizeBoard();
-
         return $this->board();
     }
 
     public function move(Request $request, TransitionStatus $transition): JsonResponse
     {
-        $this->authorizeBoard();
-
         $data = $request->validate([
             'report' => ['required', 'integer'],
             'status' => ['required', Rule::enum(FeedbackStatus::class)],
@@ -52,16 +49,9 @@ final class BoardController
         return $this->board();
     }
 
-    /** The board's page asks for the first; the board on it for the second. */
-    private function authorizeBoard(): void
-    {
-        $this->authorizeFeedback('viewAny', FeedbackItem::class);
-        $this->authorizeFeedback('feedback-board.manage');
-    }
-
     private function board(): JsonResponse
     {
-        return response()->json(['data' => $this->document()]);
+        return Answer::of($this->document());
     }
 
     /** @return array<string, mixed> */

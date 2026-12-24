@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\{Event, Exceptions, Route, URL};
+use Illuminate\Support\Facades\{DB, Event, Exceptions, Route, URL};
 use YousefAman\FeedbackBoard\Context\{AppInfo, InertiaPage, PageResolver, ReportContext};
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
 use YousefAman\FeedbackBoard\Events\FeedbackItemCreated;
@@ -191,3 +191,9 @@ it('keeps the Inertia page when the URL matches no route', function () {
 
     expect(FeedbackItem::sole()->context()['page']['inertia']['component'])->toBe('settings/profile');
 });
+
+it('does not look for the new report on a replica that may not have it yet', function (array $headers) {
+    DB::connection()->setReadPdo(new PDO('sqlite::memory:'));
+
+    apiCreate($this, headers: $headers)->assertCreated();
+})->with(['without a key' => [[]], 'with one' => [['Idempotency-Key' => 'a1b2']]]);

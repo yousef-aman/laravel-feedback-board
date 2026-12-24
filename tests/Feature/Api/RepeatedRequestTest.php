@@ -1,8 +1,9 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Notification, Storage};
+use Illuminate\Support\Facades\{DB, Event, Exceptions, Notification, Storage};
 use Illuminate\Testing\TestResponse;
+use YousefAman\FeedbackBoard\Events\{FeedbackItemCreated, FeedbackReplied};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Notifications\{NewFeedbackNotification, ReporterRepliedNotification};
@@ -90,4 +91,30 @@ it('keeps a key to one report and one kind of request', function () {
     reportOnce('a1b2');
 
     expect([$one->comments()->count(), $two->comments()->count(), FeedbackItem::count()])->toBe([1, 1, 3]);
+});
+
+it('does not do the work again when only something after it failed', function () {
+    Exceptions::fake();
+    $item = FeedbackItem::factory()->for($this->lena, 'reporter')->create();
+    $send = [
+        fn () => $this->postJson(route('feedback-board.api.v1.reports.store'), ['type' => 'bug', 'title' => 'Save fails'], ['Idempotency-Key' => 'a1b2']),
+        fn () => $this->post(route('feedback-board.api.v1.reports.replies.store', $item), ['body' => 'Any news?', 'file' => UploadedFile::fake()->image('after.png')], ['Idempotency-Key' => 'a1b2']),
+    ];
+    // The app's own listener, as one that tells a CRM.
+    $down = true;
+    Event::listen([FeedbackItemCreated::class, FeedbackReplied::class], function () use (&$down) {
+        DB::afterCommit(fn () => throw_if($down, RuntimeException::class, 'The CRM is down.'));
+    });
+    foreach ($send as $request) {
+        $request()->assertServerError();
+    }
+
+    $down = false;
+    foreach ($send as $request) {
+        $request()->assertCreated();
+    }
+
+    expect([FeedbackItem::count(), FeedbackComment::count(), FeedbackAttachment::count()])->toBe([2, 1, 1]);
+    Storage::disk('local')->assertExists(FeedbackAttachment::sole()->path);
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
 });

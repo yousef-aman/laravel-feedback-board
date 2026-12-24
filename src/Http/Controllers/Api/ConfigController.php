@@ -6,6 +6,7 @@ namespace YousefAman\FeedbackBoard\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 
@@ -22,7 +23,7 @@ final class ConfigController
         }
 
         try {
-            return response()->json(['data' => FeedbackBoard::reportConfig()]);
+            return Answer::of(FeedbackBoard::reportConfig());
         } finally {
             app()->setLocale($locale);
         }

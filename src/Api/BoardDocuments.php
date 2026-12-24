@@ -55,7 +55,7 @@ final class BoardDocuments
             'attachments' => (int) $item->attachments_count,
             'news' => $card['news'],
             'answer' => $card['answer']?->value,
-            'prepared' => (bool) $item->has_prepared_reply,
+            'prepared' => (bool) ($item->has_prepared_reply ?? false),
         ];
     }
 }

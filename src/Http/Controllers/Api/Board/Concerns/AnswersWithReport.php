@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Http\Controllers\Api\Board\Concerns;
 
 use Illuminate\Http\JsonResponse;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\DeveloperReportDocument;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -25,6 +26,6 @@ trait AnswersWithReport
 
     private function answer(FeedbackItem $report): JsonResponse
     {
-        return response()->json(['data' => $this->document($report)]);
+        return Answer::of($this->document($report));
     }
 }

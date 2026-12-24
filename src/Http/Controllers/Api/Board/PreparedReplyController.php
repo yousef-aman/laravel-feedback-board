@@ -17,43 +17,40 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\Board\Concerns\AnswersWithReport;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
-use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
 use YousefAman\FeedbackBoard\Support\OutcomeReplyProblem;
 use YousefAman\FeedbackBoard\Support\PreparedReplies;
+use YousefAman\FeedbackBoard\Support\Utf8;
 
 final class PreparedReplyController
 {
     use AnswersWithReport;
-    use AuthorizesFeedbackUser;
 
-    public function send(Request $request, FeedbackItem $report, SendOutcomeReply $send): JsonResponse
+    public function send(Request $request, FeedbackItem $feedbackReport, SendOutcomeReply $send): JsonResponse
     {
-        return $this->act($request, $report, fn (FeedbackPreparedReply $reply, string $seen) => $send->handle($reply, 'board', FeedbackBoard::user(), $seen));
+        return $this->act($request, $feedbackReport, fn (FeedbackPreparedReply $reply, string $seen) => $send->handle($reply, 'board', FeedbackBoard::user(), $seen));
     }
 
-    public function approve(Request $request, FeedbackItem $report, ApproveOutcomeReply $approve): JsonResponse
+    public function approve(Request $request, FeedbackItem $feedbackReport, ApproveOutcomeReply $approve): JsonResponse
     {
-        return $this->act($request, $report, fn (FeedbackPreparedReply $reply, string $seen) => $approve->handle($reply, FeedbackBoard::user(), 'board', $seen));
+        return $this->act($request, $feedbackReport, fn (FeedbackPreparedReply $reply, string $seen) => $approve->handle($reply, FeedbackBoard::user(), 'board', $seen));
     }
 
-    public function edit(Request $request, FeedbackItem $report, EditOutcomeReply $edit): JsonResponse
+    public function edit(Request $request, FeedbackItem $feedbackReport, EditOutcomeReply $edit): JsonResponse
     {
-        return $this->act($request, $report, fn (FeedbackPreparedReply $reply, string $seen, string $body) => $edit->handle($reply, $body, FeedbackBoard::user(), $seen));
+        return $this->act($request, $feedbackReport, fn (FeedbackPreparedReply $reply, string $seen, string $body) => $edit->handle($reply, $body, FeedbackBoard::user(), $seen));
     }
 
-    public function discard(Request $request, FeedbackItem $report, DiscardOutcomeReply $discard): JsonResponse
+    public function discard(Request $request, FeedbackItem $feedbackReport, DiscardOutcomeReply $discard): JsonResponse
     {
-        return $this->act($request, $report, fn (FeedbackPreparedReply $reply, string $seen) => $discard->handle($reply, $seen));
+        return $this->act($request, $feedbackReport, fn (FeedbackPreparedReply $reply, string $seen) => $discard->handle($reply, $seen));
     }
 
     /** @param  Closure(FeedbackPreparedReply, string, string): mixed  $do  given the reply, the fingerprint the screen showed and the new text */
     private function act(Request $request, FeedbackItem $report, Closure $do): JsonResponse
     {
-        $this->authorizeFeedback('feedback-board.manage');
-
         $data = $request->validate([
             'fingerprint' => ['required', 'string'],
-            'body' => ['nullable', 'string'], // the action checks the rest
+            'body' => ['nullable', 'string', Utf8::RULE], // the action checks the rest
         ]);
 
         try {

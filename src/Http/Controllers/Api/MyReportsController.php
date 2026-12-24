@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
+use YousefAman\FeedbackBoard\Api\Answer;
 use YousefAman\FeedbackBoard\Api\ReporterDocuments;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -19,16 +20,16 @@ final class MyReportsController
     {
         abort_if(Ui::reporterAccess() === null, 403);
 
-        return response()->json(['data' => ReporterDocuments::reports(FeedbackBoard::user())->map(ReporterDocuments::row(...))]);
+        return Answer::of(ReporterDocuments::reports(FeedbackBoard::user())->map(ReporterDocuments::row(...))->all());
     }
 
-    public function show(FeedbackItem $report): JsonResponse
+    public function show(FeedbackItem $feedbackReport): JsonResponse
     {
         $user = FeedbackBoard::user();
         // The gate alone also lets developers through.
-        abort_unless($report->isReportedBy($user), 403);
-        $this->authorizeFeedback('view', $report);
+        abort_unless($feedbackReport->isReportedBy($user), 403);
+        $this->authorizeFeedback('view', $feedbackReport);
 
-        return response()->json(['data' => ReporterDocuments::report($report, $user)]);
+        return Answer::of(ReporterDocuments::report($feedbackReport, $user));
     }
 }
