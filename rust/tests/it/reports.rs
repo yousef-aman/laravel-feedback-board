@@ -1,6 +1,8 @@
 use feedback_board::FeedbackCreated;
 use laravel::Application;
+use laravel::event::Event;
 use laravel::http::{HeaderValue, Next, Response};
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::{db, event};
@@ -36,6 +38,20 @@ fn with_an_old_browser() -> Application {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.prepend(send_bytes_that_are_not_text);
+            });
+        })
+        .create()
+}
+
+fn with_a_listener_that_fails_once() -> Application {
+    configure()
+        .with_events(|events, _| {
+            events.listen(async |event: Event<FeedbackCreated>| {
+                if event.report_id == 1 {
+                    return Err(laravel::Error::msg("The mail server is down."));
+                }
+
+                Ok(())
             });
         })
         .create()
@@ -149,6 +165,76 @@ async fn the_application_hears_of_a_new_report(app: Application) -> laravel::Res
 
     events.assert_dispatched_times::<FeedbackCreated>(1);
     events.assert_dispatched_where::<FeedbackCreated>(|event| sent["id"] == event.report_id);
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_that_is_sent_again_is_saved_once(app: Application) -> laravel::Result<()> {
+    let [lena, yara] = [
+        User::factory().create().await?,
+        User::factory().create().await?,
+    ];
+    let events = event::fake();
+    let send = async |user: &User, key: &str| {
+        let answer = app
+            .post(REPORTS)
+            .acting_as(user)
+            .header("idempotency-key", key)
+            .json(report())
+            .await;
+
+        answer.assert_status(201).json()
+    };
+
+    let first = send(&lena, "a1b2").await;
+    app.travel(1.minutes());
+
+    assert_eq!(send(&lena, "a1b2").await, first);
+    app.assert_database_count("feedback_items", 1).await;
+    app.assert_database_count("feedback_activities", 1).await;
+    events.assert_dispatched_times::<FeedbackCreated>(1);
+
+    send(&lena, "c3d4").await;
+    send(&yara, "a1b2").await;
+    app.assert_database_count("feedback_items", 3).await;
+    Ok(())
+}
+
+#[laravel::test(app = with_a_listener_that_fails_once)]
+async fn a_report_is_saved_once_when_the_application_fails_after_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let send = || {
+        app.post(REPORTS)
+            .acting_as(&user)
+            .header("idempotency-key", "a1b2")
+            .json(report())
+    };
+
+    send().await.assert_status(500);
+    send().await.assert_status(201);
+
+    app.assert_database_count("feedback_items", 1).await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_that_is_sent_again_is_checked_again(app: Application) -> laravel::Result<()> {
+    let mut user = User::factory().create().await?;
+    let send = |user: &User, body: Value| {
+        app.post(REPORTS)
+            .acting_as(user)
+            .header("idempotency-key", "a1b2")
+            .json(body)
+    };
+    send(&user, report()).await.assert_status(201);
+
+    send(&user, json!({ "type": "bug" }))
+        .await
+        .assert_invalid(&["title"]);
+    update!(user { can_report: false }).await?;
+    send(&user, report()).await.assert_forbidden();
     Ok(())
 }
 

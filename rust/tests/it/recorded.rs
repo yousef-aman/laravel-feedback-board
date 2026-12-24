@@ -139,6 +139,25 @@ async fn a_report_as_its_reporter_reads_it(app: Application) -> laravel::Result<
 }
 
 #[laravel::test(app = create_recorded)]
+async fn a_reply_with_an_image(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let answer = app
+        .post(format!("{REPORTS}/10/replies"))
+        .acting_as(scenario.person("lena"))
+        .form([("body", "I found it: under \"Addresses\".")])
+        .attach(
+            "file",
+            Attachment::from_data(pictures::PNG, "addresses.png"),
+        )
+        .await;
+
+    answer.assert_status(201);
+    assert_recorded("report-reply", &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
 async fn a_file_that_comes_too_late(app: Application) -> laravel::Result<()> {
     let scenario = Scenario::insert(&app).await?;
 
