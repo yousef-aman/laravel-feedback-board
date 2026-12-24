@@ -135,7 +135,7 @@ pub struct McpSettings {
     #[section(default = 60)]
     pub requests_per_minute: u32,
 
-    /// The most screenshots in one answer. At least 1.
+    /// The most screenshots in one answer.
     #[section(default = 4)]
     pub max_images: usize,
 

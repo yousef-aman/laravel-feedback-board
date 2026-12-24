@@ -53,7 +53,7 @@ pub async fn limit(
     request: Request,
     next: Next,
 ) -> laravel::Result<Response> {
-    Throttle::per_minute(mcp.requests_per_minute.max(1))
+    Throttle::per_minute(mcp.requests_per_minute)
         .bucket("feedback-board.mcp")
         .by(agent.key.id.to_string())
         .handle(request, next)

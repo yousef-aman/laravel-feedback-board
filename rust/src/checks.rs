@@ -6,6 +6,7 @@ use crate::settings::{McpSettings, Settings};
 // Settings that would fail the first request that needs them stop the application at its start.
 pub fn check(config: &Config) -> laravel::Result<()> {
     let settings = config.section::<Settings>();
+    let mcp = config.section::<McpSettings>();
     let disks = &config.section::<Filesystems>().disks;
     let Settings {
         route_prefix,
@@ -54,7 +55,19 @@ pub fn check(config: &Config) -> laravel::Result<()> {
             "`extensions` is empty".to_owned(),
         ),
         (
-            config.section::<McpSettings>().reply_max_chars > 0,
+            mcp.requests_per_minute > 0,
+            "`requests_per_minute` must be at least 1".to_owned(),
+        ),
+        (
+            mcp.max_images > 0,
+            "`max_images` must be at least 1".to_owned(),
+        ),
+        (
+            mcp.max_image_kb > 0,
+            "`max_image_kb` must be at least 1".to_owned(),
+        ),
+        (
+            mcp.reply_max_chars > 0,
             "`reply_max_chars` must be at least 1".to_owned(),
         ),
     ];

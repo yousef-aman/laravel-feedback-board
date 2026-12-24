@@ -61,7 +61,11 @@ async fn every_problem_is_named_at_once() {
         .with_envs([("FEEDBACK_BOARD_DISK", "s4")])
         .with_config(|config, _| {
             config.section_mut::<Settings>().project.clear();
-            config.section_mut::<McpSettings>().reply_max_chars = 0;
+            let agents = config.section_mut::<McpSettings>();
+            agents.requests_per_minute = 0;
+            agents.max_images = 0;
+            agents.max_image_kb = 0;
+            agents.reply_max_chars = 0;
         })
         .create();
 
@@ -72,6 +76,9 @@ async fn every_problem_is_named_at_once() {
             "the settings of the feedback board are invalid:\n  \
            - `project` is empty\n  \
            - `disk` is `s4`, but the application has no disk with that name\n  \
+           - `requests_per_minute` must be at least 1\n  \
+           - `max_images` must be at least 1\n  \
+           - `max_image_kb` must be at least 1\n  \
            - `reply_max_chars` must be at least 1"
         ),
         "{error}"

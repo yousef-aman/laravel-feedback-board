@@ -21,7 +21,7 @@ pub struct Image {
 
 pub async fn page(report_id: i64, number: i64) -> laravel::Result<Page> {
     let mcp = laravel::config().section::<McpSettings>().clone();
-    let most_images = mcp.max_images.max(1);
+    let most_images = mcp.max_images;
     let largest = mcp.max_image_kb.saturating_mul(1024).min(MOST_BYTES);
 
     let mut page = Page::default();
