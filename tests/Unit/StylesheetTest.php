@@ -260,6 +260,12 @@ it('still shows in forced colours what is drawn with a tint or a shadow', functi
     'the edge of a dialog' => ['.fb-dialog__panel', 'outline: 1px solid;'],
 ]);
 
+it('underlines a link itself, as a reset of the host may take the underline of all links away', function () {
+    $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-link');
+
+    expect($rule['body'])->toMatch('/(?:^|;|\s)text-decoration:\s*underline;/');
+});
+
 it('sizes the reply input to two rows', function () {
     $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-reply__input');
 

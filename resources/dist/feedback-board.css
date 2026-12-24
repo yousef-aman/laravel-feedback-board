@@ -242,6 +242,7 @@
 
 .fb-link {
     color: var(--_fb-link);
+    text-decoration: underline;
     overflow-wrap: anywhere;
 }
 
