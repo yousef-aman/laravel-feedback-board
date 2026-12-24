@@ -1,6 +1,6 @@
 use std::collections::HashMap;
-use std::marker::PhantomData;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use laravel::db;
 use laravel::http::Request;
@@ -18,6 +18,9 @@ pub trait Directory: Send + Sync {
     fn current<'a>(&'a self, request: &'a Request) -> Answer<'a, Option<CurrentUser>>;
 
     fn people(&self, ids: Vec<String>) -> Answer<'_, HashMap<String, Person>>;
+
+    // Those who hear about what reporters write.
+    fn developers(&self) -> Answer<'_, Vec<Person>>;
 }
 
 // Someone whom a row names, as the application knows them now.
@@ -36,19 +39,31 @@ pub async fn find(kind: &str, id: &str) -> laravel::Result<Option<CurrentUser>> 
     }))
 }
 
-pub struct Users<U>(PhantomData<fn() -> U>);
+type Find<U> = dyn Fn() -> Answer<'static, Vec<U>> + Send + Sync;
 
-impl<U> Copy for Users<U> {}
+pub struct Users<U> {
+    developers: Option<Arc<Find<U>>>,
+}
 
 impl<U> Clone for Users<U> {
     fn clone(&self) -> Self {
-        *self
+        Self {
+            developers: self.developers.clone(),
+        }
     }
 }
 
 impl<U> Users<U> {
     pub const fn new() -> Self {
-        Self(PhantomData)
+        Self { developers: None }
+    }
+
+    pub fn find_developers<F, Fut>(&mut self, find: F)
+    where
+        F: Fn() -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = laravel::Result<Vec<U>>> + Send + 'static,
+    {
+        self.developers = Some(Arc::new(move || Box::pin(find())));
     }
 }
 
@@ -81,6 +96,22 @@ impl<U: FeedbackUser> Directory for Users<U> {
                 .into_iter()
                 .map(|user| (user.auth_id().to_string(), user.feedback_person()))
                 .collect())
+        })
+    }
+
+    fn developers(&self) -> Answer<'_, Vec<Person>> {
+        Box::pin(async move {
+            let Some(find) = &self.developers else {
+                let settings = laravel::config();
+                let addresses = &settings.section::<Settings>().developer_emails;
+
+                return Ok(addresses
+                    .iter()
+                    .map(|address| Person::new("").email(address))
+                    .collect());
+            };
+
+            Ok(find().await?.iter().map(U::feedback_person).collect())
         })
     }
 }

@@ -1,7 +1,7 @@
 use laravel::config::Section;
 use laravel::container::Inject;
 use laravel::http::{HeaderValue, Next, Request, Response, header, middleware};
-use laravel::lang;
+use laravel::{lang, task};
 
 use crate::directory::Directory;
 use crate::settings::Settings;
@@ -56,6 +56,13 @@ pub async fn identify(
     request.extensions_mut().insert(user);
 
     Ok(next.run(request).await)
+}
+
+// A browser that goes away stops its request, but a change that has begun ends with everything that
+// the application does about it.
+#[middleware]
+pub async fn to_the_end(request: Request, next: Next) -> laravel::Result<Response> {
+    Ok(task::spawn(async move { next.run(request).await }).await?)
 }
 
 pub fn never_stored(response: Response) -> Response {

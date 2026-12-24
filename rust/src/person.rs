@@ -1,6 +1,8 @@
 use laravel::auth::Authenticatable;
 use laravel::model::Model;
 
+use crate::locale::is_locale;
+
 /// A user of the application, as the feedback board sees them.
 #[derive(Clone, Debug)]
 pub struct Person {
@@ -8,6 +10,7 @@ pub struct Person {
     pub(crate) email: Option<String>,
     pub(crate) is_developer: bool,
     pub(crate) can_report: bool,
+    pub(crate) locale: Option<String>,
 }
 
 impl Person {
@@ -18,13 +21,23 @@ impl Person {
             email: None,
             is_developer: false,
             can_report: true,
+            locale: None,
         }
     }
 
     /// The address that developers see next to the person's reports, and in place of an empty name.
+    /// The person's mail goes to it.
     #[must_use]
-    pub fn email(mut self, email: impl IntoEmail) -> Self {
-        self.email = email.into_email().filter(|email| !email.is_empty());
+    pub fn email(mut self, email: impl IntoText) -> Self {
+        self.email = email.into_text().filter(|email| !email.is_empty());
+        self
+    }
+
+    /// The language of the person's mail, such as `ar`. Without one, a mail is in the language of
+    /// whoever caused it.
+    #[must_use]
+    pub fn locale(mut self, locale: impl IntoText) -> Self {
+        self.locale = locale.into_text().filter(|locale| is_locale(locale));
         self
     }
 
@@ -64,38 +77,38 @@ pub(crate) fn label<'a>(name: Option<&'a str>, email: Option<&'a str>) -> Option
         .find(|text| !text.trim().is_empty())
 }
 
-/// What [`Person::email`] takes: a text, or an `Option` of one.
-pub trait IntoEmail {
-    /// The address, if there is one.
-    fn into_email(self) -> Option<String>;
+/// What [`Person::email`] and [`Person::locale`] take: a text, or an `Option` of one.
+pub trait IntoText {
+    /// The text, if there is one.
+    fn into_text(self) -> Option<String>;
 }
 
-impl IntoEmail for String {
-    fn into_email(self) -> Option<String> {
+impl IntoText for String {
+    fn into_text(self) -> Option<String> {
         Some(self)
     }
 }
 
-impl IntoEmail for &String {
-    fn into_email(self) -> Option<String> {
+impl IntoText for &String {
+    fn into_text(self) -> Option<String> {
         Some(self.clone())
     }
 }
 
-impl IntoEmail for &str {
-    fn into_email(self) -> Option<String> {
+impl IntoText for &str {
+    fn into_text(self) -> Option<String> {
         Some(self.to_owned())
     }
 }
 
-impl<T: IntoEmail> IntoEmail for Option<T> {
-    fn into_email(self) -> Option<String> {
-        self?.into_email()
+impl<T: IntoText> IntoText for Option<T> {
+    fn into_text(self) -> Option<String> {
+        self?.into_text()
     }
 }
 
-impl IntoEmail for &Option<String> {
-    fn into_email(self) -> Option<String> {
+impl IntoText for &Option<String> {
+    fn into_text(self) -> Option<String> {
         self.clone()
     }
 }

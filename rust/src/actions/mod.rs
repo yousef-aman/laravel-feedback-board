@@ -4,4 +4,7 @@ pub mod comments;
 pub mod prepared_replies;
 #[cfg_attr(not(test), expect(dead_code, reason = "the agents use it"))]
 pub mod pull_requests;
+mod removal;
 pub mod reports;
+
+pub use removal::{count_reports_of, delete_report, forget_reporter};

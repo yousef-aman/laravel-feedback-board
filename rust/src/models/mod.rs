@@ -6,7 +6,7 @@ mod item;
 mod prepared_reply;
 mod read;
 
-pub use activity::{ActivityAction, FeedbackActivity};
+pub use activity::{ActivityAction, Assignee, FeedbackActivity};
 pub use agent_key::{AgentLevel, FeedbackAgentKey};
 pub use attachment::FeedbackAttachment;
 pub use comment::{AuthorRole, FeedbackComment};

@@ -25,8 +25,23 @@ impl FeedbackActivity {
         (self.actor_type.as_deref(), self.actor_id.as_deref())
     }
 
-    pub fn assignee(&self) -> Someone<'_> {
-        (self.text("assignee_type"), self.text("assignee_id"))
+    // An older row has the ID as a number, or without a kind. Alone it is sure to be of a user only
+    // when they took the report themselves.
+    pub fn assignee(&self) -> Option<Assignee> {
+        let id = match self.property("assignee_id")? {
+            Value::String(id) => id.clone(),
+            Value::Number(id) => id.to_string(),
+            _ => return None,
+        };
+        let kind = match self.text("assignee_type") {
+            None if self.actor_id.as_ref() == Some(&id) => self.actor_type.as_deref(),
+            kind => kind,
+        };
+
+        Some(Assignee {
+            kind: kind.map(str::to_owned),
+            id,
+        })
     }
 
     pub fn text(&self, property: &str) -> Option<&str> {
@@ -35,6 +50,17 @@ impl FeedbackActivity {
 
     pub fn property(&self, name: &str) -> Option<&Value> {
         self.properties.as_ref()?.get(name)
+    }
+}
+
+pub struct Assignee {
+    kind: Option<String>,
+    id: String,
+}
+
+impl Assignee {
+    pub fn as_someone(&self) -> Someone<'_> {
+        (self.kind.as_deref(), Some(&self.id))
     }
 }
 
