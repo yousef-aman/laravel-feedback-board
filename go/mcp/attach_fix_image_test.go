@@ -220,6 +220,7 @@ func TestARefusedImageLeavesTheLink(t *testing.T) {
 		"The image field must not be greater than 10 kilobytes.":             {big},
 		"The image field must be a file of type: jpg, jpeg, png, gif, webp.": {document},
 		"The image field is required.":                                       {elsewhere},
+		"The image field must be a file.":                                    {after("a.png"), after("b.png")},
 	} {
 		a.upload(link, files...).AssertUnprocessable().AssertExactJSON(map[string]any{"errors": []string{want}})
 	}
