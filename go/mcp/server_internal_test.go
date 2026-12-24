@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	laravel "go.laravel.com"
@@ -15,7 +16,7 @@ import (
 )
 
 func TestAPanicEndsOnlyItsRequest(t *testing.T) {
-	server := newServer(agents.Settings{}, []tool{{
+	server := newServer(agents.Settings{Timeout: time.Minute}, []tool{{
 		definition: &sdk.Tool{Name: "break", InputSchema: map[string]any{"type": "object"}},
 		call:       func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) { panic("broken tool") },
 	}})

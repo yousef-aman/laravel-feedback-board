@@ -131,7 +131,8 @@ func (s Storage) content(upload *web.Upload, opened *os.File) (io.Reader, int64,
 }
 
 func (s Storage) discard(ctx context.Context, file models.Attachment) error {
-	ctx = context.WithoutCancel(ctx)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), removalTime)
+	defer cancel()
 	// A commit can succeed although its answer got lost, and that row needs its file.
 	saved, err := model.Query[models.Attachment]().WhereEq("path", file.Path).Exists(db.Writer(ctx))
 	if err != nil || saved {

@@ -36,6 +36,7 @@ func newAgentRoutes(cfg Config, replies reports.PreparedReplies, catalog *texts.
 		authenticate:      agents.Authenticate{People: replies.People, Highest: cfg.MCP.highestLevel()},
 		server: cfg.MCP.Server(agents.Settings{
 			Replies:       replies,
+			Timeout:       requestTimeout,
 			ReplyMaxChars: cfg.MCP.ReplyMaxChars,
 			AcceptsImages: len(storage.Policy.Images().Extensions) > 0,
 			MaxImages:     cfg.MCP.MaxImages,
@@ -46,13 +47,13 @@ func newAgentRoutes(cfg Config, replies reports.PreparedReplies, catalog *texts.
 }
 
 func (a agentRoutes) register(route *routing.Router) {
-	board := route.Prefix(a.prefix).Name(links.Name + ".").Middleware(web.MiddlewareFunc(handlers.ToTheEnd))
+	board := route.Prefix(a.prefix).Name(links.Name + ".")
 
 	board.Middleware(a.authenticate, perKey("mcp", a.requestsPerMinute)).JSON().
 		Handle("/mcp", a.server).Name("mcp")
 	if a.afterImages.Replies.Enabled {
 		board.Post("/mcp/fix-image/{reply}", a.afterImages.Store).Name("mcp.fix-image").
-			Middleware(perMinute("after-images", afterImagesPerMinute)).
+			Middleware(handlers.ToTheEnd(uploadTimeout), perMinute("after-images", afterImagesPerMinute)).
 			Limits(web.Limits{Uploads: a.afterImages.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	}
 }

@@ -40,7 +40,7 @@ func TestAToolWaitsForTheReplyThatSomebodyChanges(t *testing.T) {
 		report := a.report(models.Report{})
 		a.approved(report, a.omar, models.ViaTerminal)
 		a.hold(report)
-		server := mcp.Server(agents.Settings{Replies: reports.PreparedReplies{Enabled: true}, ReplyMaxChars: 100, AcceptsImages: true})
+		server := mcp.Server(agents.Settings{Replies: reports.PreparedReplies{Enabled: true}, Timeout: time.Minute, ReplyMaxChars: 100, AcceptsImages: true})
 		ctx := agents.With(a.Context(), agents.Agent{Key: *a.key, Level: models.LevelSend})
 
 		for tool, arguments := range map[string]args{

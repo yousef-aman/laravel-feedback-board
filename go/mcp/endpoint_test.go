@@ -247,3 +247,20 @@ func TestAnAgentNeedNotSayWhatItAccepts(t *testing.T) {
 		agent.PostBody(path, contentType, []byte(`{"jsonrpc":"2.0","id":1,"method":"ping"}`)).AssertOK()
 	}
 }
+
+func TestAnAgentHasTheTimeOfItsRoute(t *testing.T) {
+	t.Parallel()
+	var left time.Duration
+	a := newAgent(t, models.LevelDrafts, withAgents("drafts"), testapp.TimeLeft(&left))
+	report := a.report(models.Report{})
+	a.prepared(models.PreparedReply{ReportID: report.ID})
+
+	link := a.uploadLink(report)
+	if want := 30 * time.Second; left > want || left < want-10*time.Second {
+		t.Errorf("a tool had %s left, want nearly %s", left, want)
+	}
+	a.upload(link, after("shot.png")).AssertOK()
+	if want := 5 * time.Minute; left > want || left < want-10*time.Second {
+		t.Errorf("an image had %s left, want nearly %s", left, want)
+	}
+}

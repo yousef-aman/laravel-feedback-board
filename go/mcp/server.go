@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"slices"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -64,7 +65,7 @@ func newServer(settings agents.Settings, tools []tool) *sdk.Server {
 	for _, tool := range tools {
 		server.AddTool(tool.definition, tool.call)
 	}
-	server.AddReceivingMiddleware(surviving, inOrder(tools))
+	server.AddReceivingMiddleware(surviving, inTime(settings.Timeout), inOrder(tools))
 	server.AddPrompt(workReports, startWork)
 	addSkill(server)
 
@@ -102,6 +103,19 @@ func surviving(next sdk.MethodHandler) sdk.MethodHandler {
 		}()
 
 		return next(ctx, method, request)
+	}
+}
+
+// inTime ends work that waits for a row or a disk. The end of the request never comes here, as the server finishes the
+// work for an agent that went away.
+func inTime(timeout time.Duration) sdk.Middleware {
+	return func(next sdk.MethodHandler) sdk.MethodHandler {
+		return func(ctx context.Context, method string, request sdk.Request) (sdk.Result, error) {
+			ctx, cancel := context.WithTimeout(ctx, timeout)
+			defer cancel()
+
+			return next(ctx, method, request)
+		}
 	}
 }
 

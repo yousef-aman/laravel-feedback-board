@@ -25,8 +25,6 @@ import (
 const (
 	rememberedFor = time.Hour
 	wait          = 10 * time.Second
-	// lease is longer than an upload to a slow disk takes: when it ends, a waiting repeat creates a second time.
-	lease = 2 * time.Minute
 )
 
 var usableKey = regexp.MustCompile(`^[\x21-\x7E]{1,200}$`)
@@ -54,7 +52,7 @@ func (g Guard) Create[T any](r *web.Request, purpose string, create func(ctx con
 	if err != nil || made != nil {
 		return made, err
 	}
-	err = cache.Lock(name+":lock", lease).BlockRun(r, wait, func(ctx context.Context) error {
+	err = cache.Lock(name+":lock", leaseOf(r)).BlockRun(r, wait, func(ctx context.Context) error {
 		if made, err = find[T](ctx, name); err != nil || made != nil {
 			return err
 		}
@@ -77,6 +75,15 @@ func (g Guard) Create[T any](r *web.Request, purpose string, create func(ctx con
 	return made, nil
 }
 
+// leaseOf is longer than the request may work: when it ends, a waiting repeat creates a second time.
+func leaseOf(ctx context.Context) time.Duration {
+	if deadline, ok := ctx.Deadline(); ok {
+		return time.Until(deadline) + wait
+	}
+
+	return 5 * time.Minute
+}
+
 // find gives nil for a row that is gone or was never committed, too.
 func find[T any](ctx context.Context, name string) (*T, error) {
 	id, ok, err := cache.Get[int64](ctx, name)
@@ -96,10 +103,11 @@ func find[T any](ctx context.Context, name string) (*T, error) {
 
 // forget is for work that was rolled back: on SQLite the next row, of anyone, gets the id that was remembered.
 func forget[T any](ctx context.Context, name string) {
-	ctx = context.WithoutCancel(ctx)
-	made, err := find[T](ctx, name)
+	forgetting, cancel := context.WithTimeout(context.WithoutCancel(ctx), wait)
+	defer cancel()
+	made, err := find[T](forgetting, name)
 	if err == nil && made == nil {
-		err = cache.Forget(ctx, name)
+		err = cache.Forget(forgetting, name)
 	}
 	if err != nil {
 		laravel.Report(ctx, fmt.Errorf("once: forgetting a request that failed: %w", err))

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -109,6 +110,21 @@ func start(t testing.TB, databaseURL string, with []laraveltest.Option) *laravel
 func Configure(change func(cfg *feedbackboard.Config)) laraveltest.Option {
 	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
 		options.Packages = []laravel.Package{feedbackboard.New[User](withServer, change)}
+	})
+}
+
+// TimeLeft keeps how long the context of the latest change still lasted, or 0 when it had no end.
+func TimeLeft(left *time.Duration) laraveltest.Option {
+	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.QueryListener = func(ctx context.Context, query db.ExecutedQuery) {
+			if strings.HasPrefix(query.SQL, "select") || !strings.Contains(query.SQL, "feedback_") {
+				return
+			}
+			*left = 0
+			if deadline, ok := ctx.Deadline(); ok {
+				*left = time.Until(deadline)
+			}
+		}
 	})
 }
 

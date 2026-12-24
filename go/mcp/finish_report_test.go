@@ -266,7 +266,8 @@ func TestAReplyIsSentWhenTheAgentGoesAway(t *testing.T) {
 	report := a.report(models.Report{})
 	told := eventtest.New(a.Client, eventtest.Only(events.StatusChanged{}))
 
-	a.says("finish_report", args{"id": report.ID, "reply": "Done.", "live": true})
+	call := args{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": a.params("finish_report", args{"id": report.ID, "reply": "Done.", "live": true})}
+	a.connection.PostJSON(path, call)
 
 	if stored := a.stored(report); stored.Status != models.StatusResolved {
 		t.Errorf("the report is %s, want resolved", stored.Status)
