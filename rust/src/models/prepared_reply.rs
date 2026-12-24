@@ -3,7 +3,6 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// A reply that an agent wrote and a developer still has to approve.
 #[model]
 pub struct FeedbackPreparedReply {
     pub id: i64,

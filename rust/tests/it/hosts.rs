@@ -1,5 +1,3 @@
-//! Applications whose users have other kinds of keys.
-
 use feedback_board::{FeedbackBoard, FeedbackUser};
 use laravel::Application;
 use laravel::auth::Authenticatable;

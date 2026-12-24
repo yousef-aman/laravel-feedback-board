@@ -3,7 +3,6 @@ use laravel::auth::Authorizable;
 use crate::models::FeedbackItem;
 use crate::person::Person;
 
-/// The signed-in user. The columns that name a user hold both their kind and their ID.
 #[derive(Clone, Debug)]
 pub struct CurrentUser {
     pub kind: String,
@@ -13,12 +12,10 @@ pub struct CurrentUser {
 
 impl Authorizable for CurrentUser {}
 
-/// What a user can do as a reporter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Access {
-    /// Send reports, and follow them.
     Form,
-    /// Follow the reports that they sent before they lost the permission to send more.
+    // Someone who may not send any more still follows their earlier reports.
     Reports,
 }
 

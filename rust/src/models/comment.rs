@@ -3,7 +3,6 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// A reply that the reporter reads too, or a note that only developers see.
 #[model]
 pub struct FeedbackComment {
     pub id: i64,

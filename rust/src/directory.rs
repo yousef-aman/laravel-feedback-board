@@ -13,11 +13,10 @@ use crate::settings::Settings;
 
 type Answer<'a, T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 'a>>;
 
-/// The application's users, for code that doesn't know their type.
+// Only the provider knows the type of the application's users.
 pub trait Directory: Send + Sync {
     fn current<'a>(&'a self, request: &'a Request) -> Answer<'a, Option<CurrentUser>>;
 
-    /// The people with these IDs, in one query. A user who no longer exists is left out.
     #[cfg_attr(
         not(test),
         expect(dead_code, reason = "the conversation of a report names its authors")
@@ -74,7 +73,7 @@ impl<U: FeedbackUser> Directory for Users<U> {
     }
 }
 
-/// Reads an ID back from its text: a number is not a JSON string, every other kind of ID is.
+// A number isn't a JSON string, and every other kind of ID is.
 fn key_from<K: DeserializeOwned>(id: &str) -> Option<K> {
     serde_json::from_value(Value::from(id))
         .or_else(|_| serde_json::from_str(id))

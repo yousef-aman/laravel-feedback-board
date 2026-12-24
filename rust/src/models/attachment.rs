@@ -3,7 +3,6 @@ use laravel::time::Timestamp;
 
 use crate::files;
 
-/// A file of a report, or of one of its comments.
 #[model]
 pub struct FeedbackAttachment {
     pub id: i64,

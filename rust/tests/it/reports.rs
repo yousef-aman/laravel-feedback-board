@@ -39,7 +39,6 @@ fn with_an_old_browser() -> Application {
         .create()
 }
 
-/// What the only report keeps about where it came from.
 async fn origin() -> laravel::Result<Value> {
     let origin: Option<Value> = db::table("feedback_items").value("meta").await?;
 

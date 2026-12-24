@@ -3,7 +3,7 @@ use laravel::http::{Response, StatusCode};
 use laravel::prelude::*;
 use serde_json::json;
 
-/// A refusal that the screens word themselves, by its code.
+// The screens word a refusal themselves, by its code.
 #[derive(Debug, thiserror::Error, Status)]
 #[error("{message}")]
 #[status(409)]

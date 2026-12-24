@@ -11,7 +11,7 @@ use crate::http::config;
 use crate::texts::Texts;
 
 tokio::task_local! {
-    /// A template function can't ask the database, so it finds the reader of its page here.
+    // A template function can't ask the database, so it finds the reader of its page here.
     static READER: Option<Reader>;
 }
 
@@ -23,7 +23,6 @@ struct Reader {
     keys: Encrypter,
 }
 
-/// Finds out who reads the page, in case that it has the button.
 #[middleware]
 pub async fn meet_reader(
     directory: Inject<dyn Directory>,
@@ -67,12 +66,9 @@ async fn reader(
     }))
 }
 
-/// `{{ feedback_board() }}`: the button and its script, or nothing for a visitor without access.
-///
-/// An Inertia application renders its layout once, before its visitor signs in. There the button
-/// is always on the page, hidden, and asks who is there after a visit that can sign someone in.
 pub fn feedback_board(state: &State<'_, '_>) -> Result<Value, Error> {
     let reader = READER.try_with(Clone::clone).unwrap_or_default();
+    // An Inertia layout is rendered once, so its button is there before anyone signs in.
     if reader.is_none() && state.lookup("inertia_head").is_none() {
         return Ok(Value::from(""));
     }

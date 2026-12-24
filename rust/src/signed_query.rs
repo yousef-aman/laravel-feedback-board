@@ -8,10 +8,7 @@ use crate::locale;
 
 const NAMES: [&str; 3] = ["locale", "user", "signature"];
 
-/// What an address in a page says about the page: its language, and the user it was made for.
-///
-/// The answers to the page's requests are in the page's language. Someone who signs in as another
-/// user in a second tab doesn't send the first tab's report under the new name.
+// With its user in it, a form of an older tab isn't sent under the name of who signed in since.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignedQuery {
     pub locale: String,
@@ -31,8 +28,6 @@ impl SignedQuery {
         }
     }
 
-    /// The signed query of an address, or `None` when it has none of its values. A query that was
-    /// changed or cut is refused.
     pub fn of(uri: &Uri, keys: &Encrypter) -> laravel::Result<Option<Self>> {
         let Ok(Query(pairs)) = Query::<Vec<(String, String)>>::try_from_uri(uri) else {
             return Ok(None);

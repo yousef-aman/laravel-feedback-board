@@ -4,7 +4,6 @@ use laravel::http::UploadedFile;
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
-/// The pictures that browsers show, with the only type that each extension may have.
 pub const IMAGES: [(&str, &str); 7] = [
     ("jpg", "image/jpeg"),
     ("jpeg", "image/jpeg"),
@@ -17,11 +16,9 @@ pub const IMAGES: [(&str, &str); 7] = [
 
 const TEXTS: [&str; 2] = ["txt", "log"];
 
-/// The bytes that say whether a file is a text.
-const SAMPLE: u64 = 8192;
+const TEXT_SAMPLE: u64 = 8192;
 
-/// Whether a file is a picture that is safe to show. A browser goes by the type or by the name, so
-/// both have to say the same.
+// A browser goes by the type or by the name, so both have to say the same.
 pub fn is_image(mime: Option<&str>, name: &str) -> bool {
     let extension = name.rsplit_once('.').map(|(_, extension)| extension);
 
@@ -31,8 +28,7 @@ pub fn is_image(mime: Option<&str>, name: &str) -> bool {
     })
 }
 
-/// The content type of a file, or `None` for an empty file and for one of a type that isn't allowed.
-/// The content decides: the name of a file can lie.
+// The content decides, because the name of a file can lie.
 pub async fn allowed_type(file: &UploadedFile, allowed: &[String]) -> io::Result<Option<String>> {
     let allows = |extension: &str| {
         allowed
@@ -69,7 +65,6 @@ pub async fn allowed_type(file: &UploadedFile, allowed: &[String]) -> io::Result
     Ok(Some(mime.to_owned()))
 }
 
-/// The usual one of the extensions of a type.
 fn usual(extension: &str) -> &str {
     match extension {
         "jpeg" | "jfif" | "jpe" => "jpg",
@@ -80,12 +75,12 @@ fn usual(extension: &str) -> &str {
     }
 }
 
-/// Only UTF-16 has zeros in its texts, and it starts with a mark.
+// Only UTF-16 has zeros in its texts, and it starts with a mark.
 async fn is_text(file: &UploadedFile) -> io::Result<bool> {
     let mut sample = Vec::new();
     File::open(file.path())
         .await?
-        .take(SAMPLE)
+        .take(TEXT_SAMPLE)
         .read_to_end(&mut sample)
         .await?;
 

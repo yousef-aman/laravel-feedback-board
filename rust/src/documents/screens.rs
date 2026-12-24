@@ -9,7 +9,7 @@ use crate::locale;
 use crate::models::AgentLevel;
 use crate::settings::{McpOutcomes, McpSettings};
 
-/// The texts that both screens use. The name of a group stands for all of its texts.
+// The name of a group stands for all of its texts.
 const SHARED_TEXTS: [&str; 15] = [
     "close",
     "files",
@@ -52,7 +52,6 @@ const BOARD_TEXTS: [&str; 12] = [
     "destinations.pull_request",
 ];
 
-/// Texts in the groups of the board for what this board doesn't show.
 const NOT_ON_THE_BOARD: [&str; 5] = [
     "detail.send_github",
     "detail.send_github_confirm",
@@ -62,7 +61,6 @@ const NOT_ON_THE_BOARD: [&str; 5] = [
 ];
 
 impl Documents<'_> {
-    /// "My reports", with the report form for a user who may send more.
     pub fn reports_screen(&self, access: Access) -> laravel::Result<Value> {
         let form = match access {
             Access::Form => Some(self.button(access)?),
@@ -74,7 +72,6 @@ impl Documents<'_> {
         Ok(document.into())
     }
 
-    /// The developers' board.
     pub fn board_screen(&self) -> laravel::Result<Value> {
         let mut document = self.screen(&BOARD_TEXTS, &NOT_ON_THE_BOARD)?;
         document.insert("agents".to_owned(), self.agents());
@@ -117,7 +114,6 @@ impl Documents<'_> {
         .collect())
     }
 
-    /// What a reply can carry, or `null` when a report accepts no kind of image.
     fn images(&self) -> Value {
         let settings = self.settings();
         let extensions = settings.image_extensions();
@@ -132,7 +128,6 @@ impl Documents<'_> {
         })
     }
 
-    /// The levels that a developer can give to an agent's key, or `null` without the MCP server.
     fn agents(&self) -> Value {
         let mcp = self.config.section::<McpSettings>();
         if !mcp.enabled {

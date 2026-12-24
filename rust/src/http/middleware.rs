@@ -9,7 +9,7 @@ use crate::signed_query::SignedQuery;
 
 const NEVER_STORED: &str = "no-store, private";
 
-/// Makes every answer of the API JSON, a refusal of the framework too, and keeps it out of caches.
+// It runs before the framework can refuse a request, so that those answers are JSON too.
 #[middleware]
 pub async fn answer_as_api(
     settings: Section<Settings>,
@@ -28,7 +28,6 @@ pub async fn answer_as_api(
     never_stored(next.run(request).await)
 }
 
-/// Refuses a changed signed query, and answers in the language of the page that sent a good one.
 #[middleware]
 pub async fn read_signed_query(mut request: Request, next: Next) -> laravel::Result<Response> {
     if let Some(query) = SignedQuery::of(request.uri(), request.encrypter()?)? {
@@ -39,8 +38,6 @@ pub async fn read_signed_query(mut request: Request, next: Next) -> laravel::Res
     Ok(next.run(request).await)
 }
 
-/// Finds out who is signed in, for the handlers. A page that was made for someone else gets the
-/// same answer as a guest.
 #[middleware]
 pub async fn identify(
     directory: Inject<dyn Directory>,
@@ -50,6 +47,7 @@ pub async fn identify(
     let Some(user) = directory.current(&request).await? else {
         laravel::abort!(401, "Unauthenticated.");
     };
+    // A page that was made for someone else gets the same answer as a guest.
     if let Some(query) = request.extension::<SignedQuery>()
         && !query.is_for(request.encrypter()?, &user.id)
     {

@@ -3,7 +3,7 @@ use std::fs;
 
 use serde_json::Value;
 
-/// The answers that every edition of the package gives, recorded for the data of the scenario.
+// Every edition of the package gives these answers, so a test never changes them.
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/contract");
 
 pub fn recording(name: &str) -> Value {
@@ -12,8 +12,6 @@ pub fn recording(name: &str) -> Value {
     serde_json::from_str(&recorded).unwrap()
 }
 
-/// Compares an answer with its recording. A recording says how the package behaves, so a test never
-/// changes one.
 #[track_caller]
 pub fn assert_recorded(name: &str, answer: &Value) {
     let mut found = Vec::new();
@@ -27,7 +25,7 @@ pub fn assert_recorded(name: &str, answer: &Value) {
     );
 }
 
-/// This edition has one kind of users, and the framework's own address for the stylesheet.
+// This edition has one kind of users, and the framework's own address for the stylesheet.
 fn as_this_edition(text: &str) -> String {
     let text = ["guard=web&", "guard=client&"]
         .iter()
@@ -39,7 +37,7 @@ fn as_this_edition(text: &str) -> String {
     )
 }
 
-/// The recordings have a word for what the application's key or the package's version changes.
+// The recordings have a word for what the application's key or the package's version changes.
 fn with_words(text: &str) -> String {
     let words = [
         ("user=", "USER"),
@@ -69,7 +67,6 @@ fn each_text(document: &Value, change: &dyn Fn(&str) -> String) -> Value {
     }
 }
 
-/// Lists every place where an answer differs from its recording.
 fn differences(place: &str, answer: &Value, recorded: &Value, found: &mut Vec<String>) {
     match (answer, recorded) {
         (Value::Object(answer), Value::Object(recorded)) => {
