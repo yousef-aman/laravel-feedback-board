@@ -7,16 +7,12 @@ mod prepared_reply;
 mod read;
 
 pub use activity::{ActivityAction, FeedbackActivity};
-pub use agent_key::AgentLevel;
+pub use agent_key::{AgentLevel, FeedbackAgentKey};
 pub use attachment::FeedbackAttachment;
-pub use comment::FeedbackComment;
-pub use item::{FeedbackItem, ReportPolicy, ReportType};
-
-#[cfg_attr(
-    not(test),
-    expect(unused_imports, reason = "the board and the agents use these tables")
-)]
-pub use {agent_key::FeedbackAgentKey, prepared_reply::FeedbackPreparedReply, read::FeedbackRead};
+pub use comment::{AuthorRole, FeedbackComment};
+pub use item::{FeedbackItem, Priority, ReportPolicy, ReportType, ReporterAnswer, Status};
+pub use prepared_reply::{FeedbackPreparedReply, PreparedReplyState};
+pub use read::FeedbackRead;
 
 #[cfg(test)]
 mod tests {

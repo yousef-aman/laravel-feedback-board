@@ -12,6 +12,7 @@ mod files;
 mod http;
 mod launcher;
 mod locale;
+#[allow(unused_imports, reason = "the board and the agents use the rest")]
 mod models;
 mod person;
 mod provider;
