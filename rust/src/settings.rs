@@ -18,7 +18,8 @@ use crate::models::AgentLevel;
 /// ```
 #[derive(Clone, Debug, Section)]
 pub struct Settings {
-    /// The project that new reports are filed under, for applications that share a database.
+    /// The name that new reports are filed under. It is only a label: applications with different
+    /// users must not share these tables.
     #[env("FEEDBACK_BOARD_PROJECT", default = "default")]
     pub project: String,
 

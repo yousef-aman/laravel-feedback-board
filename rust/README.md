@@ -204,7 +204,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 
 | Setting | Variable | Default | |
 |---|---|---|---|
-| `project` | `FEEDBACK_BOARD_PROJECT` | `default` | The project that new reports are filed under, for apps that share a database. |
+| `project` | `FEEDBACK_BOARD_PROJECT` | `default` | The name that new reports are filed under. It is only a label: apps with different users must not share these tables. |
 | `theme` | `FEEDBACK_BOARD_THEME` | `class` | When the screens are dark. See [Dark mode and colours](#dark-mode-and-colours). |
 | `disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
 | `context` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
