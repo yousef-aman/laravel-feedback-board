@@ -14,7 +14,8 @@ func TestTheCommitOfTheProgram(t *testing.T) {
 		built = "44bd1930c1f2a3b444bd1930c1f2a3b444bd1930"
 		older = "0123456789abcdef0123456789abcdef01234567"
 	)
-	client := laraveltest.New(t, laravel.Options{})
+	// The app has no database, whatever the other tests use.
+	client := laraveltest.New(t, laravel.Options{}, laraveltest.Env(map[string]string{"DATABASE_URL": ""}))
 	git := processtest.New(client).Respond("git merge-base --is-ancestor "+older+" "+built, processtest.Result{}).PreventStrayProcesses()
 
 	if got := isDeployed(client.Context(), built, built); got != deployed {
