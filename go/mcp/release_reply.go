@@ -35,9 +35,6 @@ func releaseReply(settings agents.Settings) tool {
 			if err != nil {
 				return nil, err
 			}
-			if !mayAnswer(ctx, call.meta) {
-				return nil, refusal("This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: " + address)
-			}
 			reply, err := settings.Replies.Waiting(ctx, call.report)
 			if err != nil {
 				return nil, err
@@ -45,11 +42,18 @@ func releaseReply(settings agents.Settings) tool {
 			if reply == nil {
 				return nil, refusal(fmt.Sprintf("Report %d has no approved reply waiting.", call.report.ID))
 			}
+			unapproved := refusal(fmt.Sprintf("Report %d has a draft that nobody approved yet. Tell the developer to review and send it from the board: %s", call.report.ID, address))
+			if reply.State == models.ReplyDraft {
+				return nil, unapproved
+			}
+			if !mayAnswer(ctx, call.meta) {
+				return nil, refusal("This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: " + address)
+			}
 
 			err = settings.Replies.Release(ctx, *reply, models.ViaTerminal)
 			switch problem, _ := errors.AsType[reports.Problem](err); problem {
 			case reports.ProblemOnlyDraft:
-				return nil, refusal(fmt.Sprintf("Report %d has a draft that nobody approved yet. Tell the developer to review and send it from the board: %s", call.report.ID, address))
+				return nil, unapproved
 			case reports.ProblemApproverGone:
 				return nil, refusal(fmt.Sprintf("The person who approved the reply on report %d can no longer manage the board, so it went back to a draft. "+
 					"Tell the developer to review and send it from the board: %s", call.report.ID, address))

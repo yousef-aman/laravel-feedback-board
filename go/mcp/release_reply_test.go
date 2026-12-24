@@ -96,6 +96,23 @@ func TestReleasingNeedsTheKeyTheSettingAndTheClient(t *testing.T) {
 	}
 }
 
+func TestAKeyThatCannotSendHearsWhatTheCardOffers(t *testing.T) {
+	t.Parallel()
+	a := newAgent(t, models.LevelDrafts, withAgents("send")).through("claude-code", "2.1.353")
+	without, drafted, approved := a.report(models.Report{}), a.report(models.Report{}), a.report(models.Report{})
+	a.prepared(models.PreparedReply{ReportID: drafted.ID})
+	a.approved(approved, a.omar, models.ViaBoard)
+
+	for id, want := range map[int64]string{
+		without.ID:  fmt.Sprintf("Report %d has no approved reply waiting.", without.ID),
+		drafted.ID:  fmt.Sprintf("Report %d has a draft that nobody approved yet. Tell the developer to review and send it from the board: %s", drafted.ID, onBoard(drafted)),
+		approved.ID: "This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: " + onBoard(approved),
+	} {
+		a.assertRefused(want, "release_reply", args{"id": id})
+	}
+	a.AssertDatabaseCount("feedback_comments", 0)
+}
+
 func TestNothingToRelease(t *testing.T) {
 	t.Parallel()
 	a := newSender(t)
