@@ -2,7 +2,7 @@
 // Each event is dispatched once the change is saved:
 //
 //	laravel.Listen(func(ctx context.Context, e events.StatusChanged) error {
-//		if e.To != "resolved" {
+//		if e.To != events.StatusResolved {
 //			return nil
 //		}
 //
@@ -18,18 +18,17 @@ type Replied struct {
 	// Internal is true for a note, which only developers may read.
 	Internal bool
 	// Quiet is true when another event of the same change tells about the
-	// comment, such as the ReplyID of a StatusChanged.
+	// comment, such as the CommentID of a StatusChanged.
 	Quiet bool
 }
 
-// StatusChanged is dispatched when a report got another status: "new",
-// "in_review", "in_progress", "resolved", "closed" or "declined".
+// StatusChanged is dispatched when a report got another status.
 type StatusChanged struct {
 	ReportID int64
-	From     string
-	To       string
+	From     Status
+	To       Status
 	// ActorID is the key of the user who changed it.
 	ActorID string
-	// ReplyID is the comment that was sent with the change, or 0.
-	ReplyID int64
+	// CommentID is the comment that was sent with the change, or 0.
+	CommentID int64
 }

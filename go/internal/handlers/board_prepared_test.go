@@ -68,7 +68,7 @@ func TestSendingAPreparedReply(t *testing.T) {
 	if opened := openReport(t, desk.ActingAs(desk.lena), report); textOf(opened.AskedAt) == "" || len(opened.Comments) != 1 {
 		t.Errorf("the reporter sees %+v, want the reply and the question", opened)
 	}
-	want := events.StatusChanged{ReportID: report.ID, From: "new", To: "resolved", ActorID: desk.omar.AuthIdentifier(), ReplyID: comment.ID}
+	want := events.StatusChanged{ReportID: report.ID, From: "new", To: "resolved", ActorID: desk.omar.AuthIdentifier(), CommentID: comment.ID}
 	if got := told.Dispatched[events.StatusChanged](); len(got) != 1 || got[0] != want {
 		t.Errorf("listeners heard %+v, want %+v", got, want)
 	}

@@ -425,7 +425,7 @@ import (
 )
 
 func CountFixedReports(ctx context.Context, e events.StatusChanged) error {
-	if e.To != "resolved" {
+	if e.To != events.StatusResolved {
 		return nil
 	}
 	_, err := cache.IncrementOrAdd(ctx, "fixed-reports", 1, 30*24*time.Hour)

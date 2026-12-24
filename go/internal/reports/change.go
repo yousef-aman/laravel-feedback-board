@@ -50,7 +50,7 @@ func ChangeStatus(ctx context.Context, id int64, move Move, actor models.UserRef
 	return withReplyLock(ctx, id, work)
 }
 
-func changeStatus(ctx context.Context, report *models.Report, to models.Status, actor models.UserRef, replyID int64) error {
+func changeStatus(ctx context.Context, report *models.Report, to models.Status, actor models.UserRef, commentID int64) error {
 	from := report.Status
 	if from == to {
 		return nil
@@ -84,11 +84,11 @@ func changeStatus(ctx context.Context, report *models.Report, to models.Status, 
 	}
 
 	return tell(ctx, events.StatusChanged{
-		ReportID: report.ID,
-		From:     string(from),
-		To:       string(to),
-		ActorID:  string(actor.ID),
-		ReplyID:  replyID,
+		ReportID:  report.ID,
+		From:      events.Status(from),
+		To:        events.Status(to),
+		ActorID:   string(actor.ID),
+		CommentID: commentID,
 	})
 }
 

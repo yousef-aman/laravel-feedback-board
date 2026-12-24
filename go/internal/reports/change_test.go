@@ -317,7 +317,7 @@ func TestAListenerThatFails(t *testing.T) {
 		options.Listeners = []laravel.Listener{
 			laravel.Listen(func(context.Context, events.Replied) error { return errDeaf }),
 			laravel.Listen(func(_ context.Context, e events.StatusChanged) error {
-				heard = append(heard, e.ReplyID)
+				heard = append(heard, e.CommentID)
 
 				return nil
 			}),
