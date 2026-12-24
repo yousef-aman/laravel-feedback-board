@@ -63,8 +63,45 @@ impl<U> FeedbackBoard<U> {
     ///
     /// Embed the directory: `.texts(laravel::embed!("lang/feedback-board"))`.
     #[must_use]
-    pub const fn texts(mut self, files: Embedded) -> Self {
+    pub fn texts(mut self, files: Embedded) -> Self {
         self.texts = Some(files);
+        self
+    }
+
+    /// Chooses the developers who hear by mail about a new report and what its reporter writes, in
+    /// place of the addresses in `FEEDBACK_BOARD_DEVELOPER_EMAIL`.
+    ///
+    /// ```no_run
+    /// # use feedback_board::{FeedbackBoard, FeedbackUser, Person};
+    /// # use laravel::prelude::*;
+    /// # #[laravel::model::model]
+    /// # #[derive(laravel::auth::Authenticatable)]
+    /// # pub struct User {
+    /// #     id: i64,
+    /// #     name: String,
+    /// #     is_admin: bool,
+    /// #     #[serde(skip)]
+    /// #     password: laravel::hash::PasswordHash,
+    /// #     #[serde(skip)]
+    /// #     remember_token: Option<laravel::auth::RememberToken>,
+    /// # }
+    /// # impl FeedbackUser for User {
+    /// #     fn feedback_person(&self) -> Person { Person::new(&self.name) }
+    /// # }
+    /// # let _ =
+    /// FeedbackBoard::<User>::new()
+    ///     .notify_developers(|| User::query().filter(User::is_admin.eq(true)).get())
+    /// # ;
+    /// ```
+    ///
+    /// Each mail goes to the address, and in the language, of the user's [`Person`](crate::Person).
+    #[must_use]
+    pub fn notify_developers<F, Fut>(mut self, find: F) -> Self
+    where
+        F: Fn() -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = laravel::Result<Vec<U>>> + Send + 'static,
+    {
+        self.users.find_developers(find);
         self
     }
 }
@@ -96,11 +133,11 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
         let context = Context::new(&app.config().app, settings.app_version.as_deref());
         let fallback = app.config().app.fallback_locale.clone();
 
-        app.discover(env!("CARGO_CRATE_NAME"));
-        app.instance_as(Arc::new(self.users) as Arc<dyn Directory>);
+        app.instance_as(Arc::new(self.users.clone()) as Arc<dyn Directory>);
         app.instance(context);
         app.instance(Texts::new(self.texts, fallback));
         app.migrations().add(migrations());
+        app.discover(env!("CARGO_CRATE_NAME"));
         #[cfg(feature = "mcp")]
         if app.config().section::<McpSettings>().enabled {
             let settings = settings.clone();

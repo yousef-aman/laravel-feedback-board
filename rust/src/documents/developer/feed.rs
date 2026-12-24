@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use super::prepared_reply::writer;
 use crate::documents::attachment::attachment;
 use crate::models::{
-    ActivityAction, AuthorRole, FeedbackActivity, FeedbackAttachment, FeedbackComment,
+    ActivityAction, Assignee, AuthorRole, FeedbackActivity, FeedbackAttachment, FeedbackComment,
     FeedbackItem, FeedbackPreparedReply, PreparedReplyState, Priority,
 };
 use crate::names::{Names, Someone};
@@ -18,6 +18,8 @@ use crate::time::iso;
 pub struct Feed {
     comments: Vec<FeedbackComment>,
     changes: Vec<FeedbackActivity>,
+    // Who got the report, by the change.
+    assignees: HashMap<i64, Assignee>,
     // What agents wrote, by the comment that it became.
     prepared: HashMap<i64, FeedbackPreparedReply>,
 }
@@ -44,9 +46,15 @@ impl Feed {
             Vec::new()
         };
 
+        let assignees = changes
+            .iter()
+            .filter_map(|change| Some((change.id, change.assignee()?)))
+            .collect();
+
         Ok(Self {
             comments,
             changes,
+            assignees,
             prepared: prepared
                 .into_iter()
                 .filter_map(|reply| Some((reply.feedback_comment_id?, reply)))
@@ -57,12 +65,10 @@ impl Feed {
     pub fn everyone(&self) -> impl Iterator<Item = Someone<'_>> {
         let authors = self.comments.iter().map(FeedbackComment::author);
         let writers = self.prepared.values().map(FeedbackPreparedReply::writer);
-        let actors = self
-            .changes
-            .iter()
-            .flat_map(|change| [change.actor(), change.assignee()]);
+        let actors = self.changes.iter().map(FeedbackActivity::actor);
+        let assignees = self.assignees.values().map(Assignee::as_someone);
 
-        authors.chain(writers).chain(actors)
+        authors.chain(writers).chain(actors).chain(assignees)
     }
 
     // The newest is first. A comment comes before the changes of the same second.
@@ -79,7 +85,7 @@ impl Feed {
         }
         for change in &self.changes {
             let place = (change.created_at.as_second(), false, change.id);
-            entries.push((place, activity(change, names)));
+            entries.push((place, self.change(change, names)));
         }
         entries.sort_unstable_by_key(|(place, _)| Reverse(*place));
 
@@ -118,34 +124,35 @@ impl Feed {
             "written_by": reply.map(|reply| writer(reply, names)),
         }))
     }
-}
 
-fn activity(change: &FeedbackActivity, names: &Names) -> Value {
-    let is_unassigned = change.action == ActivityAction::Assigned
-        && change.property("assignee_id") == Some(&Value::Null);
-    let to = match change.action {
-        ActivityAction::StatusChanged => json!(change.to_status),
-        ActivityAction::PriorityChanged => {
-            json!(
-                change
-                    .property("to")
-                    .and_then(|to| Priority::deserialize(to).ok())
-            )
-        }
-        ActivityAction::TypeChanged => json!(change.text("to")),
-        _ => Value::Null,
-    };
+    fn change(&self, change: &FeedbackActivity, names: &Names) -> Value {
+        let assignee = self.assignees.get(&change.id);
+        let is_unassigned = change.action == ActivityAction::Assigned
+            && change.property("assignee_id") == Some(&Value::Null);
+        let to = match change.action {
+            ActivityAction::StatusChanged => json!(change.to_status),
+            ActivityAction::PriorityChanged => {
+                json!(
+                    change
+                        .property("to")
+                        .and_then(|to| Priority::deserialize(to).ok())
+                )
+            }
+            ActivityAction::TypeChanged => json!(change.text("to")),
+            _ => Value::Null,
+        };
 
-    json!({
-        "kind": "activity",
-        "id": change.id,
-        "action": if is_unassigned { json!("unassigned") } else { json!(change.action) },
-        "actor": names.get(change.actor()),
-        "from": change.from_status,
-        "to": to,
-        "assignee": names.get(change.assignee()),
-        "created_at": iso(change.created_at),
-    })
+        json!({
+            "kind": "activity",
+            "id": change.id,
+            "action": if is_unassigned { json!("unassigned") } else { json!(change.action) },
+            "actor": names.get(change.actor()),
+            "from": change.from_status,
+            "to": to,
+            "assignee": assignee.and_then(|assignee| names.get(assignee.as_someone())),
+            "created_at": iso(change.created_at),
+        })
+    }
 }
 
 #[cfg(test)]
@@ -213,6 +220,7 @@ mod tests {
     async fn a_change_is_values_and_not_words(app: Application) -> laravel::Result<()> {
         app.freeze_second();
         let [dana, sara] = [named("Dana").await?, named("Sara").await?];
+        let number = |user: &CurrentUser| user.id.parse::<i64>().unwrap();
         let property = |name: &str, value: Value| Some(json!({ "from": "low", name: value }));
         let assigned = |id: Option<&str>| {
             Some(json!({ "assignee_type": id.map(|_| "user"), "assignee_id": id }))
@@ -247,6 +255,31 @@ mod tests {
                 ActivityAction::Assigned,
                 (None, None),
                 assigned(None),
+                json!({ "action": "unassigned" }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                Some(json!({ "assignee_id": number(&sara), "assignee_type": "user" })),
+                json!({ "action": "assigned", "assignee": "Sara" }),
+            ),
+            // An ID alone is the actor's, or of somebody unknown.
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                Some(json!({ "assignee_id": number(&dana) })),
+                json!({ "action": "assigned", "assignee": "Dana" }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                Some(json!({ "assignee_id": number(&sara) })),
+                json!({ "action": "assigned", "assignee": format!("#{}", sara.id) }),
+            ),
+            (
+                ActivityAction::Assigned,
+                (None, None),
+                Some(json!({ "assignee_id": null })),
                 json!({ "action": "unassigned" }),
             ),
             (

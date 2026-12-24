@@ -69,7 +69,7 @@ pub async fn return_approvals_of_key(key_id: i64) -> laravel::Result<()> {
     .await
 }
 
-#[cfg(all(test, feature = "mcp"))]
+#[cfg(test)]
 mod tests {
     use laravel::model::create;
     use laravel::{Application, event};

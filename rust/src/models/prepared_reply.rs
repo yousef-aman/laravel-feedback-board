@@ -118,6 +118,8 @@ pub enum Via {
     Board,
     // An agent, for the owner of its key.
     Terminal,
+    // The console, once the fix is live.
+    Command,
 }
 
 #[cfg(test)]

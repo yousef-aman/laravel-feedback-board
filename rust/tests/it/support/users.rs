@@ -10,6 +10,7 @@ pub struct User {
     pub id: i64,
     pub name: String,
     pub email: String,
+    pub locale: Option<String>,
     #[default]
     pub is_developer: bool,
     #[default]
@@ -24,6 +25,7 @@ impl FeedbackUser for User {
     fn feedback_person(&self) -> Person {
         Person::new(&self.name)
             .email(&self.email)
+            .locale(self.locale.as_deref())
             .developer(self.is_developer)
             .can_report(self.can_report)
     }

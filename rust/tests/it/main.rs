@@ -17,6 +17,7 @@ mod given_up;
 mod hosts;
 mod launcher;
 mod leaks;
+mod mail;
 mod my_reports;
 mod pages;
 mod recorded;

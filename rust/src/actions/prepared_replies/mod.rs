@@ -15,13 +15,12 @@ use edit::throw_away;
 pub use {
     approve::{approve, back_to_draft, return_approvals_of_key},
     edit::{discard, discard_waiting, edit},
-    send::send,
+    send::{release, send},
 };
 #[cfg(feature = "mcp")]
 pub use {
     image::{TOKEN_MINUTES, add_image, ask_for_image, takes_image},
     prepare::{NewReply, prepare},
-    send::release,
 };
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error, laravel::errors::Status)]
@@ -36,7 +35,6 @@ pub enum Problem {
     NotWaiting,
     #[error("The person who approved this reply may no longer manage the board.")]
     ApproverGone,
-    #[cfg(feature = "mcp")]
     #[error("The reply on report {0} is a draft; a person has to approve it first.")]
     OnlyDraft(i64),
     #[error("A reply with an image is approved on the board only.")]
@@ -93,7 +91,7 @@ async fn change<T>(
     Ok(done?)
 }
 
-#[cfg(all(test, feature = "mcp"))]
+#[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
 
