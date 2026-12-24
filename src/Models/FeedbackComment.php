@@ -7,10 +7,9 @@ namespace YousefAman\FeedbackBoard\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackCommentFactory;
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
+use YousefAman\FeedbackBoard\Support\StoredFiles;
 
 class FeedbackComment extends Model
 {
@@ -37,15 +36,8 @@ class FeedbackComment extends Model
             $comment->attachments()->delete();
         });
 
-        // Disk deletes cannot roll back, so they wait for the commit.
         static::deleted(function (FeedbackComment $comment) {
-            $files = $comment->removedFiles;
-
-            DB::afterCommit(function () use ($files) {
-                foreach ($files as [$disk, $path]) {
-                    rescue(fn () => Storage::disk($disk)->delete($path), report: true);
-                }
-            });
+            StoredFiles::deleteAfterCommit($comment->removedFiles);
         });
     }
 

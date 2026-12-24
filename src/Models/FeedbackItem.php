@@ -9,9 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{HasMany, HasOne, MorphTo};
+use Illuminate\Support\Facades\Schema;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackItemFactory;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
-use YousefAman\FeedbackBoard\Support\Images;
+use YousefAman\FeedbackBoard\Support\{Images, StoredFiles};
 
 class FeedbackItem extends Model
 {
@@ -37,6 +38,9 @@ class FeedbackItem extends Model
         'reporter_answer' => ReporterAnswer::class,
         'reporter_answered_at' => 'datetime',
     ];
+
+    /** @var list<array{0: string|null, 1: string|null}> disk and path of each file deleted with this report */
+    protected array $removedFiles = [];
 
     public function reporter(): MorphTo { return $this->morphTo(); }
     public function assignee(): MorphTo { return $this->morphTo(); }
@@ -194,6 +198,22 @@ class FeedbackItem extends Model
         // every listener registered after this one (host observers, Filament hooks).
         static::creating(function (FeedbackItem $item): void {
             $item->reporter_activity_at ??= $item->freshTimestamp();
+        });
+
+        // The foreign keys delete the rows; only these hooks delete the files.
+        static::deleting(function (FeedbackItem $item): void {
+            $item->removedFiles = $item->attachments()->get(['id', 'disk', 'path'])
+                ->map(fn (FeedbackAttachment $file) => [$file->disk, $file->path])->all();
+
+            if (Schema::hasTable('feedback_prepared_replies')) {
+                foreach ($item->preparedReplies()->whereNotNull('image_path')->get(['id', 'image_disk', 'image_path']) as $reply) {
+                    $item->removedFiles[] = [$reply->image_disk, $reply->image_path];
+                }
+            }
+        });
+
+        static::deleted(function (FeedbackItem $item): void {
+            StoredFiles::deleteAfterCommit($item->removedFiles);
         });
     }
 

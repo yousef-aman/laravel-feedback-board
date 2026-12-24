@@ -20,6 +20,7 @@ use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
+use YousefAman\FeedbackBoard\Actions\ForgetReporter;
 use YousefAman\FeedbackBoard\Api\ReportConfig;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -228,6 +229,52 @@ class FeedbackBoard
     public function canReport(?Authenticatable $user): bool
     {
         return $user !== null && Gate::forUser($user)->allows('feedback-board.report');
+    }
+
+    /**
+     * Removes a person from the reports they sent, for when their account is deleted: their name,
+     * e-mail, files, browser and captured errors go; the reports and their text stay.
+     *
+     * @return int how many reports they were removed from
+     */
+    public function forgetReporter(Model $reporter): int
+    {
+        return app(ForgetReporter::class)->handle($reporter);
+    }
+
+    /**
+     * @internal The guards a reporter may sign in with: the configured list, or the app's default guard.
+     *
+     * @return list<string>
+     */
+    public function reporterGuards(): array
+    {
+        return $this->configuredGuards() ?? [(string) config('auth.defaults.guard')];
+    }
+
+    /**
+     * @internal A guard's user by id; an unsaved model with that id when the account is gone, and null
+     * for a guard the package does not recognise.
+     */
+    public function reporterOn(string $guard, string $id): ?Model
+    {
+        $model = $this->configuredGuards() === null || in_array($guard, $this->configuredGuards(), true)
+            ? $this->providerModel($guard)
+            : null;
+
+        if ($model === null) {
+            return null;
+        }
+
+        $user = Auth::createUserProvider(config("auth.guards.{$guard}.provider"))?->retrieveById($id);
+
+        if ($user instanceof Model) {
+            return $user;
+        }
+
+        $gone = new $model;
+
+        return $gone->forceFill([$gone->getKeyName() => $id]);
     }
 
     /**

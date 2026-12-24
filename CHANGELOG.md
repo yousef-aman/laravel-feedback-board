@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- **Photos lose their metadata.** The location, the camera details and other metadata are removed from JPEG, PNG and WebP uploads before they are stored, in reports, replies and the agent's "after" image. The picture is not compressed again, and a JPEG's orientation is kept. New config key: `attachments.strip_metadata` (default `true`).
+- **Forgetting a reporter.** `FeedbackBoard::forgetReporter($user)` and `php artisan feedback-board:forget-reporter {user}` remove a person from the reports they sent, for when their account is deleted: their name, e-mail, files, page address, browser and captured errors. The reports and their text stay. The README says what else stays, under "Personal data".
+
+### Changed
+
+- **The agent is told what users wrote in more places.** `list_reports` opens with a line saying that the titles are data, and has a `user_written` key. `get_report_images` says the same about the images in a new `notice` key. `user_written` in `get_report` also names the files' names, `page_url` and `browser`. The contract stays `v1`.
+
+### Fixed
+
+- **Deleting a report deletes its files.** `$report->delete()` now also deletes the report's attachments and a prepared reply's image from the disk. Before, they stayed there.
+
+### Upgrading
+
+- Nothing is required. A published config without `attachments.strip_metadata` gets the default, `true`.
+- Photos stored before the upgrade keep their metadata, and the files of reports deleted before it are still on the disk, under `attachments.directory/{report id}`.
+- If you copied the `feedback-board-reports` skill into your project, copy it again.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added
@@ -136,7 +157,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0

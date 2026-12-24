@@ -31,6 +31,7 @@ return [
         'disk' => env('FEEDBACK_BOARD_DISK', 'local'), // private by default
         'directory' => 'feedback-board',
         'max_kb' => 10240, // 10 MB
+        'strip_metadata' => true, // removes the location and camera details from JPEG, PNG and WebP uploads
         'allowed_mimes' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'txt', 'log'],
         // Files per report form and per comment (comment composers accept the image types above only).
         'max_files' => 10,
