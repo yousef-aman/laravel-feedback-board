@@ -32,6 +32,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
@@ -110,6 +111,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 					AppVersion: pagecontext.AppVersion(cfg.Context.AppVersion),
 					Routes:     pages,
 				},
+				Once: once.Guard{Texts: catalog},
 			},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 		}.register(route)
