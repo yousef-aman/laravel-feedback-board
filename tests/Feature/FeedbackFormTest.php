@@ -283,6 +283,20 @@ it('moves focus to the sent panel after a successful submit', function () {
         ->assertSeeHtml('role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())"');
 });
 
+it('moves focus to the start of the form after "Send another", and at no other time', function () {
+    $focus = 'x-init="if (another) { another = false; $root.querySelector(\'button\').focus() }"';
+
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->assertSeeHtml('x-data="{ another: false,')
+        ->assertSeeHtml($focus)
+        ->set('title', 'Cannot export')
+        ->call('submit')
+        ->assertSeeHtml('x-on:click="another = true" wire:click="$set(\'sent\', false)"')
+        ->assertDontSeeHtml($focus)
+        ->set('sent', false)
+        ->assertSeeHtml($focus);
+});
+
 it('formats file sizes for the upload list', function (int $bytes, string $text) {
     expect(AttachmentStorage::humanSize($bytes))->toBe($text);
 })->with([[200, '1 KB'], [245760, '240 KB'], [1572864, '1.5 MB']]);

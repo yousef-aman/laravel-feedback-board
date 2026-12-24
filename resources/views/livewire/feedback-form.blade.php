@@ -1,5 +1,5 @@
 <div class="fb-scope fb-form fb-sheet" data-fb-theme="{{ \YousefAman\FeedbackBoard\Support\Ui::theme() }}" dir="{{ __('feedback-board::feedback-board.dir') }}"
-     x-data="{ @include('feedback-board::partials.upload-queue') }"
+     x-data="{ another: false, @include('feedback-board::partials.upload-queue') }"
      x-on:paste="! $wire.sent && pasted($event)"
      x-on:dragover.prevent
      x-on:drop.prevent="! $wire.sent && dropped($event)"
@@ -27,13 +27,14 @@
                 @endif
                 <div class="fb-sent__actions">
                     <a class="fb-btn fb-btn--primary" href="{{ $followUrl }}">{{ __('feedback-board::feedback-board.form.follow') }}</a>
-                    <button type="button" class="fb-btn" wire:click="$set('sent', false)">{{ __('feedback-board::feedback-board.form.send_another') }}</button>
+                    <button type="button" class="fb-btn" x-on:click="another = true" wire:click="$set('sent', false)">{{ __('feedback-board::feedback-board.form.send_another') }}</button>
                 </div>
             </div>
             @include('feedback-board::partials.session-ended')
         </div>
     @else
-        <form wire:submit="submit" class="fb-sheet">
+        {{-- The button for another report goes away with the thanks, and the focus with it: it comes back where the form begins. --}}
+        <form wire:submit="submit" class="fb-sheet" x-init="if (another) { another = false; $root.querySelector('button').focus() }">
             <div class="fb-sheet__body">
                 <fieldset class="fb-fieldset"@error('type') aria-describedby="{{ $uid }}-type-error"@enderror>
                     <legend class="fb-label fb-legend">{{ __('feedback-board::feedback-board.form.type') }}</legend>
