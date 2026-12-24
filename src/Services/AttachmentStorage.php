@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use YousefAman\FeedbackBoard\Models\FeedbackAttachment;
 use YousefAman\FeedbackBoard\Models\FeedbackComment;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Support\ImageMetadata;
 use YousefAman\FeedbackBoard\Support\Images;
 
 class AttachmentStorage
@@ -130,8 +132,7 @@ class AttachmentStorage
 
         $disk = config('feedback-board.attachments.disk', 'local');
         $dir = config('feedback-board.attachments.directory', 'feedback-board').'/'.$item->getKey();
-        $path = $file->store($dir, $disk);
-        throw_unless($path !== false, \RuntimeException::class, 'Attachment storage failed.');
+        ['path' => $path, 'size' => $size] = $this->put($file, $dir, $disk);
 
         return $item->attachments()->create([
             'feedback_comment_id' => $comment?->getKey(),
@@ -139,7 +140,41 @@ class AttachmentStorage
             'path' => $path,
             'original_name' => $file->getClientOriginalName(),
             'mime' => $file->getMimeType(),
-            'size' => $file->getSize(),
+            'size' => $size,
         ]);
+    }
+
+    /**
+     * Writes an upload to the disk, an image without its metadata.
+     *
+     * @return array{path: string, size: int}
+     */
+    public function put(UploadedFile $file, string $directory, string $disk): array
+    {
+        $clean = $this->withoutMetadata($file);
+
+        if ($clean === null) {
+            $path = $file->store($directory, $disk);
+        } else {
+            $path = $directory.'/'.$file->hashName();
+            $path = Storage::disk($disk)->put($path, $clean) ? $path : false;
+        }
+
+        throw_unless($path !== false, \RuntimeException::class, 'Attachment storage failed.');
+
+        return ['path' => $path, 'size' => $clean === null ? (int) $file->getSize() : strlen($clean)];
+    }
+
+    /** The image's bytes without EXIF, GPS and the like; null when there is nothing to remove. */
+    private function withoutMetadata(UploadedFile $file): ?string
+    {
+        if (! config('feedback-board.attachments.strip_metadata', true) || ! in_array($file->getMimeType(), ImageMetadata::MIMES, true)) {
+            return null;
+        }
+
+        $bytes = $file->get();
+        $clean = is_string($bytes) ? ImageMetadata::strip($bytes) : $bytes;
+
+        return $clean === $bytes ? null : $clean;
     }
 }

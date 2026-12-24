@@ -172,6 +172,8 @@ Response `201`:
 { "data": { "id": 7, "name": "screenshot.png", "size": 48211 } }
 ```
 
+`size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent.
+
 ## Errors and status codes
 
 | Status | When |
