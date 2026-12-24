@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 
 use super::{Documents, stylesheet};
 use crate::current_user::Access;
-use crate::http::{pages, reports};
+use crate::http::reports;
 use crate::models::ReportType;
+use crate::pages;
 
 const FORM_TEXTS: [&str; 22] = [
     "heading",

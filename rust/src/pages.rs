@@ -1,15 +1,22 @@
+//! The two pages of the package, for links to them.
+//!
+//! In code, `route!(feedback_board::pages::reports)?`, and in a template,
+//! `{{ route("feedback_board::pages::reports") }}`. The parameter `report` opens one report:
+//! `route!(feedback_board::pages::board, [("report", 15)])?`.
+
 use laravel::axum::Extension;
 use laravel::lang;
 use laravel::prelude::*;
 use serde_json::Value;
 
-use super::middleware::never_stored;
 use crate::current_user::CurrentUser;
 use crate::documents::Documents;
+use crate::http::never_stored;
 use crate::models::ReportPolicy;
 use crate::settings::{Settings, Theme};
 use crate::texts::Texts;
 
+/// "My reports": what someone sent, and the answers to it.
 pub async fn reports(
     Extension(user): Extension<CurrentUser>,
     texts: Inject<Texts>,
@@ -28,6 +35,7 @@ pub async fn reports(
     ))
 }
 
+/// The board, for developers.
 pub async fn board(
     Extension(user): Extension<CurrentUser>,
     texts: Inject<Texts>,

@@ -1,6 +1,7 @@
-use feedback_board::{McpOutcomes, McpSettings, Theme};
+use feedback_board::{McpOutcomes, McpSettings, Settings, Theme, pages};
 use laravel::Application;
 use laravel::http::Next;
+use laravel::prelude::*;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
@@ -33,6 +34,30 @@ fn with_a_nonce() -> Application {
             });
         })
         .create()
+}
+
+fn with_links() -> Application {
+    configure()
+        .with_config(|config, _| {
+            config.section_mut::<Settings>().route_prefix = "help".to_owned();
+        })
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/links", links);
+            });
+        })
+        .create()
+}
+
+async fn links() -> laravel::Result<impl IntoResponse> {
+    Ok(view(
+        "links",
+        data! {
+            "reports" => route!(pages::reports)?,
+            "report" => route!(pages::reports, [("report", 15)])?,
+            "board" => route!(pages::board)?,
+        },
+    ))
 }
 
 #[laravel::test(app = create)]
@@ -215,4 +240,19 @@ async fn page_of_a_developer(app: &Application, path: &str) -> laravel::Result<T
         Ok(app.get(path).acting_as(&developer).await)
     })
     .await
+}
+
+#[laravel::test(app = with_links)]
+async fn an_application_links_to_both_pages(app: Application) -> laravel::Result<()> {
+    let page = app.get("/links").await.assert_ok().text();
+
+    for link in [
+        "http://localhost/help/feedback",
+        "http://localhost/help/feedback?report=15",
+        "http://localhost/help/feedback/board",
+    ] {
+        let times = page.matches(&format!("\"{link}\"")).count();
+        assert_eq!(times, 2, "{link}\n{page}");
+    }
+    Ok(())
 }

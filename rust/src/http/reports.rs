@@ -6,10 +6,11 @@ use laravel::prelude::*;
 use laravel::{db, lang};
 use serde_json::{Value, json};
 
-use super::{attachments, pages};
+use super::attachments;
 use crate::context::Context;
 use crate::current_user::CurrentUser;
 use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
+use crate::pages;
 use crate::settings::Settings;
 use crate::signed_query::SignedQuery;
 use crate::time::iso;
