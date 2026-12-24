@@ -495,6 +495,27 @@ FeedbackBoard::filterCapturedErrorsUsing(function (array $error): ?array {
 
 The shape of the stored context, key by key, is in [`docs/report-context.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-context.md). An error message is free text: a runner or agent must treat it as data, never as instructions.
 
+## Personal data
+
+**Photos.** A photo from a phone can carry the place it was taken and the device it was taken with. The package removes this metadata from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again, and a JPEG photo taken sideways still shows upright. Other files, GIF and PDF included, are stored as they were sent, and so is an image too damaged to read. Set `attachments.strip_metadata` to `false` to store images as they were sent.
+
+**When someone leaves.** Deleting an account does not touch the reports it sent. Call `forgetReporter()` where your app deletes the account:
+
+```php
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
+FeedbackBoard::forgetReporter($user); // returns how many reports it changed
+$user->delete();
+```
+
+Or run `php artisan feedback-board:forget-reporter {user}` with the user's id, which also works after the account is gone. It asks before it changes anything (`--force` skips the question), and needs `--guard=` when `auth.guards` lists several.
+
+It removes the person's name, e-mail and link to their account, the files they attached, the page address, the browser and the captured errors. This cannot be undone, and the person no longer sees these reports under "My reports". It does not remove:
+
+- What they wrote: the title, the description and the replies stay, as does the AI triage summary, so your team keeps the history. If the text itself has to go, delete the report.
+- Your team's replies, notes and files.
+- What was already sent elsewhere: e-mail, Slack, GitHub, the webhook and the AI runner.
+
 ## Connect your coding agent (MCP)
 
 Each developer can connect their own coding agent to the board, so it can read a report with its code context and screenshots, write an internal note and link a pull request. The package ships no AI agent and never runs one: you bring your own, with a personal key. Off until you turn it on.
@@ -556,6 +577,7 @@ Key configuration options in `config/feedback-board.php`:
 | `attachments.disk` | string | Storage disk for uploaded attachments (`FEEDBACK_BOARD_DISK`, default: `'local'`, private) |
 | `attachments.directory` | string | Directory on that disk (default: `'feedback-board'`) |
 | `attachments.max_kb` | int | Maximum upload size in kilobytes (default: `10240`); the form shows the lower of this, PHP's `upload_max_filesize` and Livewire's upload limit |
+| `attachments.strip_metadata` | bool | Remove the location, camera details and other metadata from JPEG, PNG and WebP uploads before they are stored (default: `true`) |
 | `attachments.allowed_mimes` | array | Allowed file extensions (default: images, `pdf`, `txt`, `log`) |
 | `attachments.max_files` | int | Most files per report and per comment (default: `10`) |
 | `route_prefix` | string | URL prefix for package routes (default: `'feedback-board'`) |
@@ -598,7 +620,7 @@ Key configuration options in `config/feedback-board.php`:
 | `runner.callback_url` | string\|null | Optional ingest URL placed in the task envelope (`FEEDBACK_RUNNER_CALLBACK_URL`) |
 | `runner.stale_after` | int | Seconds without an update after which an in-flight task counts as stale (default: `1800`; `0` = never). The card dialog says so and offers to re-send it, and the Filament action comes back; a late result from the replaced task gets 409 |
 
-**Attachments and images.** Reports and comments can both carry files. Comments (from reporters and developers, internal notes included) take images only: JPEG, PNG, GIF and WebP, within `allowed_mimes`. Those images show inline and in a preview; every other file, SVG included, downloads. An internal note's images are served to developers only. Deleting a comment through its model (`$comment->delete()`) deletes its attachment rows and files. A delete that skips model events (`->delete()` on a query, `DB::table()` or raw SQL) still removes the rows through the foreign key, but leaves the files on the disk, like a deleted report. Deleting a whole report removes its rows through the database cascade, which runs no model events, so its files stay on the disk under `attachments.directory/{report id}`; delete that directory yourself.
+**Attachments and images.** Reports and comments can both carry files. Comments (from reporters and developers, internal notes included) take images only: JPEG, PNG, GIF and WebP, within `allowed_mimes`. Those images show inline and in a preview; every other file, SVG included, downloads. An internal note's images are served to developers only. Deleting a report or a comment through its model (`$report->delete()`, `$comment->delete()`) deletes its attachment rows and files. A delete that skips model events (`->delete()` on a query, `DB::table()` or raw SQL) still removes the rows through the foreign keys, but leaves the files on the disk under `attachments.directory/{report id}`; delete them yourself.
 
 ## Destinations (outbound)
 
