@@ -16,6 +16,8 @@ import (
 
 const (
 	filesPerMinute = 60
+	// repliesPerMinute counts the answers to "Did this fix the problem?", too.
+	repliesPerMinute = 20
 	// uploadTimeout leaves time for a photo on a slow phone.
 	uploadTimeout = 5 * time.Minute
 )
@@ -52,6 +54,8 @@ func (b routes) register(route *routing.Router) {
 	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
+	withFile.Post("/reports/{report}/replies", b.myReports.Reply).Name("reports.replies.store").
+		Middleware(perMinute("replies", repliesPerMinute))
 	withFile.Post("/comments/{comment}/attachments", b.attachments.StoreForComment).Name("comments.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
 }

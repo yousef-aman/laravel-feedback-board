@@ -22,7 +22,12 @@ var reporterRequests = map[string]struct {
 }{
 	"open a report":             {reportsPath + "/%v", (*laraveltest.Client).GetJSON},
 	"add a file to a report":    {reportsPath + "/%v/attachments", sendImage},
+	"reply to a report":         {reportsPath + "/%v/replies", sendReply},
 	"add an image to a comment": {commentsPath + "/%v/attachments", sendImage},
+}
+
+func sendReply(client *laraveltest.Client, address string) *webtest.Response {
+	return client.PostJSON(address, map[string]any{"body": "Any news?"})
 }
 
 func sendImage(client *laraveltest.Client, address string) *webtest.Response {

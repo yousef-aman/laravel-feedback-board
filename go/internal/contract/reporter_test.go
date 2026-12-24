@@ -3,13 +3,13 @@ package contract_test
 import (
 	"encoding/base64"
 	"fmt"
+	"net/url"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/contract"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
 
@@ -99,12 +99,25 @@ func TestSendingAFileTooLate(t *testing.T) {
 	scenario.AssertRecorded("report-refused-attachment", late.Body)
 }
 
+func TestAReply(t *testing.T) {
+	scenario := contract.Start(t)
+	fields := url.Values{"body": {`I found it: under "Addresses".`}}
+
+	sent := scenario.As("lena").WithHeader("Accept", "application/json").
+		Upload(api+"/reports/10/replies", fields, pixel("addresses.png")).AssertCreated()
+	scenario.AssertRecorded("report-reply", sent.Body)
+}
+
 func TestAddingAnImageToAComment(t *testing.T) {
 	scenario := contract.Start(t)
-	lena := scenario.Person("lena")
-	reply := testapp.CreateComment(t, scenario.Client, lena, models.Comment{ReportID: 10})
+	lena := scenario.As("lena")
+	reply := lena.PostJSON(api+"/reports/10/replies", map[string]any{"body": "Here it is."}).AssertCreated().JSON[struct {
+		Data struct {
+			CommentID int64 `json:"comment_id"`
+		} `json:"data"`
+	}]()
 
-	added := upload(scenario.As("lena"), fmt.Sprintf("%s/comments/%d/attachments", api, reply.ID), "menu.png").AssertCreated()
+	added := upload(lena, fmt.Sprintf("%s/comments/%d/attachments", api, reply.Data.CommentID), "menu.png").AssertCreated()
 	scenario.AssertRecorded("comment-attachment", added.Body)
 }
 
@@ -115,13 +128,16 @@ func TestAddingAnImageToACommentTooLate(t *testing.T) {
 	scenario.AssertRecorded("comment-refused-attachment", late.Body)
 }
 
-// upload sends the picture of the recordings, which is one pixel in 70 bytes.
 func upload(client *laraveltest.Client, address, name string) *webtest.Response {
-	pixel, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+	return client.WithHeader("Accept", "application/json").Upload(address, nil, pixel(name))
+}
+
+// pixel is the picture of the recordings, in 70 bytes.
+func pixel(name string) webtest.File {
+	content, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 	if err != nil {
 		panic(err)
 	}
 
-	return client.WithHeader("Accept", "application/json").
-		Upload(address, nil, webtest.File{Field: "file", Name: name, Content: pixel})
+	return webtest.File{Field: "file", Name: name, Content: content}
 }
