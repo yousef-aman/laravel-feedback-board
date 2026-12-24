@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
@@ -106,6 +107,16 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 		}.register(route)
 	})
+	if cfg.MCP.Enabled {
+		app.Bare(func(route *routing.Router, _ *config.Config) {
+			agentRoutes{
+				prefix:            cfg.RoutePrefix,
+				requestsPerMinute: cfg.MCP.RequestsPerMinute,
+				authenticate:      agents.Authenticate{People: users, Highest: cfg.MCP.highestLevel()},
+				server:            cfg.MCP.Server(agents.Settings{Highest: cfg.MCP.highestLevel()}),
+			}.register(route)
+		})
+	}
 
 	return nil
 }
@@ -126,4 +137,8 @@ func (m MCP) levels() []models.Level {
 	}
 
 	return models.Levels[:slices.Index(outcomes, m.Outcomes)+1]
+}
+
+func (m MCP) highestLevel() models.Level {
+	return models.Levels[slices.Index(outcomes, m.Outcomes)]
 }

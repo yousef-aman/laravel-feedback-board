@@ -30,6 +30,8 @@ func (p Person) Label() string {
 type Directory interface {
 	// Current is nil for a guest.
 	Current(ctx context.Context) *Person
+	// SignIn makes a user the current one, without a session. Nobody is, if the user is gone.
+	SignIn(ctx context.Context, ref models.UserRef) (context.Context, error)
 	// Find takes one query for all. Those who are gone are missing from the result.
 	Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error)
 }

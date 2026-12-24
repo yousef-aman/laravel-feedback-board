@@ -1,6 +1,8 @@
 package feedbackboard
 
 import (
+	"net/http"
+	"strconv"
 	"time"
 
 	"go.laravel.com/middleware"
@@ -8,6 +10,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
@@ -49,6 +52,31 @@ func (b routes) register(route *routing.Router) {
 		Middleware(perMinute("files", filesPerMinute)).
 		Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).
 		Timeout(uploadTimeout)
+}
+
+type agentRoutes struct {
+	prefix            string
+	requestsPerMinute int
+
+	authenticate agents.Authenticate
+	server       http.Handler
+}
+
+// register is for routes without a session.
+func (a agentRoutes) register(route *routing.Router) {
+	board := route.Prefix(a.prefix).Name(links.Name + ".")
+
+	board.Middleware(a.authenticate, perKey("mcp", a.requestsPerMinute)).JSON().
+		Handle("/mcp", a.server).Name("mcp")
+}
+
+// perKey gives an agent's key one count for all the routes of a bucket.
+func perKey(bucket string, requests int) web.Middleware {
+	throttle := middleware.Throttle{Limit: rate.PerMinute(requests), Bucket: links.Name + "." + bucket}
+
+	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+		return throttle.WithKey(strconv.FormatInt(agents.From(r).Key.ID, 10)).Handle(r, next)
+	})
 }
 
 // perMinute gives a user one count for all the routes of a bucket.

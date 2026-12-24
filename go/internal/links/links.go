@@ -3,7 +3,10 @@ package links
 
 import (
 	"context"
+	"fmt"
+	"net/url"
 
+	"go.laravel.com/config"
 	"go.laravel.com/urls"
 	"go.laravel.com/view"
 )
@@ -17,6 +20,33 @@ func MyReports(ctx context.Context) (string, error) {
 
 func Report(ctx context.Context, id int64) (string, error) {
 	return urls.Route(ctx, Name+".page", "report", id)
+}
+
+// Agents is where the agents of developers connect.
+func Agents(ctx context.Context) (string, error) {
+	return secured(ctx, Name+".mcp")
+}
+
+// secured is for an address that is used with a secret. A proxy may end TLS without telling the app, whose own
+// address says it all the same.
+func secured(ctx context.Context, route string, params ...any) (string, error) {
+	link, err := urls.Route(ctx, route, params...)
+	if err != nil {
+		return "", err
+	}
+	address, err := url.Parse(link)
+	if err != nil {
+		return "", fmt.Errorf("links: %w", err)
+	}
+	app, err := url.Parse(config.From(ctx).App.URL)
+	if err != nil {
+		return "", fmt.Errorf("links: %w", err)
+	}
+	if address.Scheme == "http" && app.Scheme == "https" && address.Hostname() == app.Hostname() {
+		address.Scheme, address.Host = app.Scheme, app.Host
+	}
+
+	return address.String(), nil
 }
 
 // API takes the end of a route's name, such as reports.store.
