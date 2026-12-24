@@ -27,8 +27,8 @@ it('writes the report before the comment, as two replies at once are a deadlock 
 
     app(ReplyToFeedback::class)->handle($item, 'Fixed in build 12', null, AuthorRole::Developer);
 
-    $written = array_map(fn (array $query) => implode(' ', array_slice(explode(' ', $query['query']), 0, 3)), DB::getQueryLog());
-    expect(array_slice($written, 0, 3))->toBe(['update "feedback_items" set', 'insert into "feedback_comments"', 'insert into "feedback_activities"']);
+    $written = array_map(fn (array $query) => implode(' ', array_slice(explode(' ', str_replace(['"', '`'], '', $query['query'])), 0, 3)), DB::getQueryLog());
+    expect(array_slice($written, 0, 3))->toBe(['update feedback_items set', 'insert into feedback_comments', 'insert into feedback_activities']);
 });
 
 it('assigns and unassigns an item', function () {

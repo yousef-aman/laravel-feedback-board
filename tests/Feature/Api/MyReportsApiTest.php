@@ -104,7 +104,7 @@ describe('a report', function () {
         $item = myReport();
         $landed = false;
         DB::listen(function (QueryExecuted $query) use ($item, &$landed) {
-            if (! $landed && str_contains($query->sql, 'from "feedback_comments"')) {
+            if (! $landed && preg_match('/ from .feedback_comments/', $query->sql) === 1) {
                 $landed = true;
                 $this->travel(2)->seconds();
                 teamReply($item);

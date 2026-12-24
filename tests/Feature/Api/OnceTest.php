@@ -91,8 +91,10 @@ it('creates again when what was made is rolled back, whoever has its number now'
         throw new RuntimeException('boom');
     })))->toThrow(RuntimeException::class);
 
-    expect(FeedbackItem::factory()->create()->id)->toBe(1)
-        ->and(createOnce('a1'))->toBe(2);
+    $other = FeedbackItem::factory()->create();
+
+    expect(createOnce('a1'))->not->toBe($other->id)
+        ->and(FeedbackItem::count())->toBe(2);
 });
 
 it('creates again when what was made is gone', function () {

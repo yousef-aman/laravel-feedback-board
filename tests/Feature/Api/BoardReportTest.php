@@ -246,7 +246,7 @@ it('leaves a comment unread that lands while the report is being read', function
     $item = FeedbackItem::factory()->create();
     $landed = false;
     DB::listen(function (QueryExecuted $query) use ($item, &$landed) {
-        if (! $landed && str_contains($query->sql, 'from "feedback_comments"')) {
+        if (! $landed && preg_match('/ from .feedback_comments/', $query->sql) === 1) {
             $landed = true;
             $this->travel(2)->seconds();
             FeedbackComment::factory()->for($item, 'item')->create(['author_role' => 'reporter']);
