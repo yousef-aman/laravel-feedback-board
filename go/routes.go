@@ -15,6 +15,8 @@ import (
 )
 
 const (
+	apiPath = "/api/v1"
+
 	filesPerMinute = 60
 	// repliesPerMinute counts the answers to "Did this fix the problem?", too.
 	repliesPerMinute = 20
@@ -44,7 +46,7 @@ func (b routes) register(route *routing.Router) {
 
 	board.Get("/attachments/{attachment}", b.attachments.Show).Name("attachments.show").Middleware(signedIn)
 
-	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).
+	api := board.Prefix(apiPath).Name("api.v1.").Middleware(pin.Middleware{}, signedIn).
 		// An app that has only panels of Filament takes these two out of its own middleware.
 		Middleware(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{}).JSON()
 	api.Get("/config", b.pages.Config).Name("config")
