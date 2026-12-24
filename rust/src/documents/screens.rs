@@ -64,7 +64,7 @@ const NOT_ON_THE_BOARD: [&str; 5] = [
 impl Documents<'_> {
     pub fn reports_screen(&self, access: Access) -> laravel::Result<Value> {
         let form = match access {
-            Access::Form => Some(self.button(access)?),
+            Access::Form => Some(self.button(access, None)?),
             Access::Reports => None,
         };
         let mut document = self.screen(&REPORTS_TEXTS, &[])?;

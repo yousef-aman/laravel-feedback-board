@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
 
+use laravel::crypt;
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
 use super::{Documents, stylesheet};
+use crate::context::PageRoute;
 use crate::current_user::Access;
 use crate::http::reports;
 use crate::models::ReportType;
@@ -36,9 +38,9 @@ const FORM_TEXTS: [&str; 22] = [
 ];
 
 impl Documents<'_> {
-    pub fn button(&self, access: Access) -> laravel::Result<Value> {
+    pub fn button(&self, access: Access, page: Option<&PageRoute>) -> laravel::Result<Value> {
         match access {
-            Access::Form => self.form(),
+            Access::Form => self.form(page),
             Access::Reports => self.link(),
         }
     }
@@ -54,8 +56,13 @@ impl Documents<'_> {
         }))
     }
 
-    fn form(&self) -> laravel::Result<Value> {
+    fn form(&self, page: Option<&PageRoute>) -> laravel::Result<Value> {
         let settings = self.settings();
+        // Encrypted, because it names the application's code.
+        let route = page.filter(|_| settings.context);
+        let route = route.map(crypt::encrypt).transpose()?;
+        let route = route.as_deref().map(|route| ("route", route));
+        let address: Vec<_> = self.query.pairs().into_iter().chain(route).collect();
 
         Ok(json!({
             "v": 1,
@@ -63,7 +70,7 @@ impl Documents<'_> {
             "theme": theme(),
             "dir": self.words.get("dir"),
             "urls": {
-                "reports": route!(reports::store, self.query.pairs())?,
+                "reports": route!(reports::store, address)?,
                 "my_reports": route!(pages::reports)?,
                 "stylesheet": stylesheet(),
             },
