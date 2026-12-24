@@ -4,7 +4,7 @@ use laravel::auth::Authenticatable;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{Account, Member, User, create, create_with, host};
+use crate::support::{Account, Member, User, create, create_with, host, send_report};
 
 fn with_members() -> Application {
     host(FeedbackBoard::<Member>::new()).create()
@@ -121,4 +121,28 @@ async fn an_application_without_a_prefix_does_not_start() {
 
         assert!(format!("{error:#}").contains("`route_prefix`"), "{error:#}");
     }
+}
+
+#[laravel::test(app = create)]
+async fn an_application_forgets_a_reporter_and_deletes_a_report(
+    app: Application,
+) -> laravel::Result<()> {
+    let lena = User::factory().create().await?;
+    let id = send_report(&app, &lena).await["id"].as_i64().unwrap();
+
+    app.command(&format!(
+        "feedback-board:forget-reporter {} --force",
+        lena.id
+    ))
+    .await
+    .assert_successful()
+    .assert_error_output_contains(&format!("Removed user {} from 1 report.", lena.id));
+    app.command("feedback-board:release-replies")
+        .await
+        .assert_successful();
+
+    assert_eq!(feedback_board::forget_reporter(lena.id).await?, 0);
+    assert!(feedback_board::delete_report(id).await?);
+    app.assert_database_count("feedback_items", 0).await;
+    Ok(())
 }
