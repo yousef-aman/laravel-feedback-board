@@ -1,0 +1,444 @@
+# Feedback Board for Laravel for Go
+
+[![Latest version](https://img.shields.io/github/v/tag/yousef-aman/laravel-feedback-board?filter=go%2F*&label=version)](https://pkg.go.dev/github.com/yousef-aman/laravel-feedback-board/go?tab=versions)
+[![Documentation](https://pkg.go.dev/badge/github.com/yousef-aman/laravel-feedback-board/go.svg)](https://pkg.go.dev/github.com/yousef-aman/laravel-feedback-board/go)
+[![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/go.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/go.yml)
+[![License](https://img.shields.io/github/license/yousef-aman/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/LICENSE)
+
+A feedback board inside your app. Your users send reports with screenshots, and your developers answer them. Everything stays in your own database and on your own disk.
+
+- **A report button** for every page of your app, with a form that takes files: picked, dropped or pasted.
+- **"My reports"**, a page where people read the answers, reply with images, and say whether the problem is fixed.
+- **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report.
+
+There is nothing to build and no npm package to install. The screens speak 65 languages, right-to-left ones too, and have a dark mode.
+
+The same package exists for [Laravel in PHP](https://github.com/yousef-aman/laravel-feedback-board#readme) and for [Laravel for Rust](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md).
+
+## Requirements
+
+- Go 1.27 or newer.
+- `go.laravel.com` 0.5 with a database. The package is tested on SQLite, MySQL 8.4 and PostgreSQL 17.
+- Users who sign in with Laravel's session guard, `auth.Session`, and whose model has a field `ID`. The package knows one user model. For the board, someone of another user type is a guest.
+- An app at the root of its domain or subdomain. Laravel for Go makes no addresses for an app under a path such as `example.com/shop`.
+
+## Installation
+
+**1. Add the module.** In your code its name is `feedbackboard`.
+
+```bash
+go get github.com/yousef-aman/laravel-feedback-board/go
+```
+
+**2. Say who your users are.** Give your user model the method `FeedbackPerson`:
+
+```go
+// models/user.go
+import feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+
+func (u User) FeedbackPerson() feedbackboard.Person {
+	return feedbackboard.Person{Name: u.Name, Email: u.Email, Developer: u.IsAdmin}
+}
+```
+
+`Developer` decides who sees the board, with the reports of everyone. `IsAdmin` stands for whatever your app has for that. Without it nobody is a developer.
+
+**3. Add the package to your packages:**
+
+```go
+// bootstrap/app.go
+import feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+
+Packages: []laravel.Package{feedbackboard.New[models.User]()},
+```
+
+**4. Print the button in your layout**, before `</body>`:
+
+```html
+{{ feedbackBoard }}
+```
+
+A guest gets no button, so a layout that also serves your sign-in page needs no check. In an Inertia app, as `laravel new` makes it, the layout is `resources/views/app.html`, and the button needs [one prop more](#inertia).
+
+**5. Create the tables:**
+
+```bash
+laravel migrate
+```
+
+Sign in, and the button is in the corner of the page: at the right in a left-to-right language, at the left in a right-to-left one.
+
+**Your sign-in page.** A guest who opens a page of the package is sent to the login page of your app. Laravel finds it by its name, `login`. Without a route of that name, a guest gets a plain `401`.
+
+## The pages
+
+| Page | Address | Route | Who may open it |
+|---|---|---|---|
+| My reports | `/feedback-board/feedback` | `feedback-board.page` | Everyone who may report, or has reports |
+| Feedback board | `/feedback-board/feedback/board` | `feedback-board.board.page` | Developers. Others get `403` |
+
+The form links to "My reports". Nothing links to the board, so add both to your navigation:
+
+```html
+<a href="{{ route "feedback-board.page" }}">My reports</a>
+{{ if user.IsAdmin }}<a href="{{ route "feedback-board.board.page" }}">Feedback board</a>{{ end }}
+```
+
+Both take the parameter `report` to open one report. In code, that is `urls.Route(r, "feedback-board.board.page", "report", 15)`.
+
+These are ordinary pages, not Inertia pages. In an Inertia app, link to them with `<a>`, not with `<Link>`.
+
+## Who may report
+
+Every signed-in user, until you say otherwise with `CannotReport`:
+
+```go
+return feedbackboard.Person{Name: u.Name, CannotReport: !u.IsCustomer}
+```
+
+| | May report | May not, has reports | May not, has none |
+|---|---|---|---|
+| Button | Opens the form | Leads to "My reports" | None |
+| "My reports" | Yes, with "New report" | Yes, without "New report" | `403` |
+| Sending a report | Yes | `403` | `403` |
+| Replying to their own reports | Yes | Yes | |
+
+## E-mails
+
+| What happens | Who gets an e-mail |
+|---|---|
+| A new report, a reply of its reporter, or the answer "Not yet" | The developers |
+| A reply of a developer, or a report that is resolved, closed or declined | The reporter |
+
+Nobody gets an e-mail about what they did themselves. Internal notes are never sent.
+
+The reporter's address is the `Email` of their `Person`. Name the developers in your `.env`, separated by commas:
+
+```ini
+FEEDBACK_BOARD_DEVELOPER_EMAIL=dev@example.com,lead@example.com
+```
+
+Without an address the developers get no e-mail. To choose them among your users instead, give the package a function with `NotifyDevelopers`. `cfg.Mail = false` turns all e-mails off.
+
+The e-mails go out with your app's mailer, after the change is saved. One that fails is logged, and the user's change stays.
+
+## Your coding agent
+
+Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. It is off until you turn it on:
+
+```go
+// bootstrap/app.go
+import (
+	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"github.com/yousef-aman/laravel-feedback-board/go/mcp"
+)
+
+feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
+	cfg.MCP.Server = mcp.Server
+}),
+```
+
+```ini
+FEEDBACK_BOARD_MCP=true
+```
+
+The server is a package of its own, so an app without agents does not compile it.
+
+Then open the board as a developer and choose "Connect your agent". You get a key and a line for your terminal, and see them only once:
+
+```bash
+claude mcp add --transport http feedback-acme https://acme.test/feedback-board/mcp --header "Authorization: Bearer fbk_…"
+```
+
+The console makes a key too, for the user with this ID: `laravel feedback-board:agent-key 1 --name=Laptop --level=notes`. Treat a key like a password: it reads every report. A developer has at most 10, and revokes them on the board.
+
+**What a key allows** is its level, and never more than `FEEDBACK_BOARD_MCP_OUTCOMES`:
+
+| Level | Needs | The agent may |
+|---|---|---|
+| `notes` | `off`, the default | Read reports, write internal notes, and link pull requests. |
+| `drafts` | `drafts` | Also set a priority, and prepare the reply that ends a report. A developer reads it on the board and sends it. |
+| `send` | `send` | Also send that reply, once you approve its words in Claude Code's own prompt. |
+
+Use `drafts` unless you approve the commands that your agent runs.
+
+An approved reply can wait until its fix is live. Send those replies at the end of each deployment, or from the board:
+
+```bash
+laravel feedback-board:release-replies
+```
+
+It sends a reply when its commit is in the code that runs. `--dry-run` only shows what it would send.
+
+An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
+
+## Inertia
+
+Print the button in the root view, after the page:
+
+```html
+<!-- resources/views/app.html -->
+{{ .Body }}
+{{ feedbackBoard }}
+```
+
+Inertia renders this view only once, so share what the button needs as the prop `feedbackBoard`. Every visit then tells it who is signed in and in which language:
+
+```go
+// bootstrap/app.go
+func share(r *web.Request) (inertia.Props, error) {
+	return inertia.Props{
+		"feedbackBoard": inertia.Lazy(feedbackboard.Button),
+	}, nil
+}
+```
+
+The button works with React, Vue and Svelte. A report names the component of the page it was sent from.
+
+## A screen in a page of your own
+
+"My reports" and the board can be a part of one of your pages. `ReportsScreen` and `BoardScreen` return what the page needs:
+
+```go
+func Show(r *web.Request) *web.Response {
+	reports, err := feedbackboard.ReportsScreen(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.View("support", map[string]any{"Reports": reports})
+}
+```
+
+```html
+<!-- resources/views/support.html -->
+{{ if .Reports.Config }}
+<feedback-board-reports class="fb-scope">
+    <script type="application/json">{{ .Reports.Config }}</script>
+</feedback-board-reports>
+<script type="module" src="{{ .Reports.Script }}"></script>
+{{ end }}
+```
+
+`Config` is `nil` for a guest, and for someone who may not open the screen. The element of the board is `<feedback-board-kanban>`. Put only one screen on a page: both open the report that the address names, such as `/support?report=15`.
+
+An Inertia page takes the screen as a prop, with the fields `script` and `config`.
+
+The attribute `standalone` adds the bar of the package's own pages, and `no-heading` leaves out the title of "My reports". [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md) shows the same elements in Vue and Svelte, and both screens in [a React panel of Filament](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#filaments-react-panels).
+
+## Settings
+
+| Setting | Variable | Default | |
+|---|---|---|---|
+| `Project` | `FEEDBACK_BOARD_PROJECT` | `default` | The project that new reports are filed under, for apps that share a database. |
+| `Theme` | `FEEDBACK_BOARD_THEME` | `class` | When the screens are dark. See [Dark mode and colours](#dark-mode-and-colours). |
+| `Attachments.Disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
+| `Context.Enabled` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
+| `Context.AppVersion` | `FEEDBACK_BOARD_APP_VERSION` | the commit | The version to keep with a report. |
+| `DeveloperEmails` | `FEEDBACK_BOARD_DEVELOPER_EMAIL` | none | Who gets [the e-mails](#e-mails) for developers. |
+| `MCP.Enabled` | `FEEDBACK_BOARD_MCP` | `false` | Whether [coding agents](#your-coding-agent) can connect. |
+| `MCP.Outcomes` | `FEEDBACK_BOARD_MCP_OUTCOMES` | `off` | The most that a key allows. |
+| `RoutePrefix` | | `feedback-board` | The first part of every address. |
+| `Attachments.Directory` | | `feedback-board` | The folder of the files on the disk. |
+| `Attachments.MaxKB` | | `10240` | The most kilobytes in one file. |
+| `Attachments.MaxFiles` | | `10` | The most files in the form, and in one reply. |
+| `Attachments.Extensions` | | `jpg` `jpeg` `png` `gif` `webp` `pdf` `txt` `log` | The files that a report takes. The content of a file has to match. A reply takes only the images among them. |
+| `Attachments.StripMetadata` | | `true` | Whether to remove the place and the camera from images. |
+| `ReportsPerMinute` | | `10` | The reports that one user may send a minute. |
+| `Mail` | | `true` | Whether the package sends e-mails. |
+| `Texts` | | none | [Texts of your own](#languages-and-texts). |
+| `UserType` | | `user` | The name for your users in the `*_type` columns. |
+
+Four more are for agents: `MCP.RequestsPerMinute` (60, for each key), `MCP.MaxImages` (4 in one answer), `MCP.MaxImageKB` (3072), and `MCP.ReplyMaxChars` (2000).
+
+Change any of them in code:
+
+```go
+// bootstrap/app.go
+feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
+	cfg.Attachments.MaxFiles = 5
+	cfg.Attachments.Extensions = append(cfg.Attachments.Extensions, "csv")
+}),
+```
+
+An app does not start with a value that a setting cannot have, and the message names it:
+
+```text
+config: FEEDBACK_BOARD_THEME is set to "blue", which isn't one of class, system, light, dark
+```
+
+## Limits
+
+Each user has these limits. Above them the answer is `429`.
+
+| | A minute |
+|---|---|
+| Reports | 10, or `ReportsPerMinute` |
+| Replies, and answers to "Did this fix the problem?", together | 20 |
+| Files added to reports and comments, together | 60 |
+
+They are Laravel's token buckets, not windows. After 10 reports in a row, one more is possible every 6 seconds.
+
+A file above `MaxKB` is refused with a message that names it. A request above 16 MB is stopped earlier, by the framework's own limit, with `413`. With a `MaxKB` above that, the package raises the limit on its own routes.
+
+## Several servers
+
+- **The cache.** The package keeps its limits and locks in your default cache store. The locks make sure that a repeated request creates nothing twice. With more than one server or process, that store has to be `database` or `redis`. A new app has `CACHE_STORE=database`; without the variable, it is `memory`, which each process has for itself. The `discard` store limits and locks nothing.
+- **The files.** `Attachments.Disk` has to be one that all servers share, such as `s3`.
+
+## Languages and texts
+
+The screens follow the language of the request, the one that `lang.WithLocale` chose. A language without its own file is looked for without its region, then in `APP_FALLBACK_LOCALE`, then in English.
+
+The form, "My reports" and the board keep the language of the page they were opened on. Their requests carry it in a signed address, and it wins over a middleware of your app that sets another one.
+
+To change texts, or to add a language, put files such as `en.json` in a folder of your app. They have the shape of [the package's own](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/lang), and need only the texts that differ:
+
+```json
+{ "launcher": "Tell us", "form": { "submit": "Send" } }
+```
+
+Then embed the folder, and give it to the package:
+
+```go
+// lang/feedback-board/texts.go
+package feedbackboardtexts
+
+import "embed"
+
+//go:embed *.json
+var Files embed.FS
+```
+
+```go
+// bootstrap/app.go
+import feedbackboardtexts "app/lang/feedback-board"
+
+feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
+	cfg.Texts = feedbackboardtexts.Files
+}),
+```
+
+The messages of failed validation, such as "The title field is required.", are Laravel's. They come from your app's language files: `laravel lang:publish ar` writes them to `lang/ar.json`, ready to translate.
+
+## Dark mode and colours
+
+| `Theme` | Dark when |
+|---|---|
+| `class` | An element around the screen has the class `dark`. The package's own pages have no such element, and stay light. |
+| `system` | The reader's operating system is. |
+| `light` | Never. |
+| `dark` | Always. |
+
+When people choose a theme in your app, set it for each request, in a middleware of the `Web` group:
+
+```go
+// bootstrap/app.go
+m.Web.Append(web.MiddlewareFunc(chooseTheme))
+
+func chooseTheme(r *web.Request, next web.Next) *web.Response {
+	if theme, err := r.Cookie("theme"); err == nil {
+		r = r.WithContext(feedbackboard.WithTheme(r, theme.Value))
+	}
+
+	return next(r)
+}
+```
+
+Colours, corners and the font are CSS properties, such as `--fb-accent`. The [list](https://github.com/yousef-aman/laravel-feedback-board#styling--theming) is the same for all three packages, and so is [how to move the button](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#colours-dark-mode-and-position):
+
+```css
+:root {
+    --fb-accent: #0d9488;
+    --fb-accent-hover: #0f766e;
+}
+```
+
+The scripts and the stylesheet come from your app's own address, under `/vendor/feedback-board/`. With a nonce from `vite.WithCSPNonce`, the button and the package's pages carry it.
+
+## What a report keeps
+
+A report keeps the address of the page it was sent from, and the browser. So that a developer finds the code without asking, it also keeps the route and its handler, the Inertia component, your app's version and environment, and the versions of Go and of the framework. Only developers see any of it. `FEEDBACK_BOARD_CONTEXT=false` turns the second part off.
+
+The version is the short hash of the commit that `go build` puts into the program. `go run` puts none there, and neither does a build without the `.git` folder, as in many Docker images. Set `FEEDBACK_BOARD_APP_VERSION` in your deployment then.
+
+## Events
+
+| Event | When |
+|---|---|
+| `events.Created` | Someone sent a report. |
+| `events.Replied` | A report got a reply, or a note between developers (`Internal`). |
+| `events.StatusChanged` | A report got another status. |
+| `events.Reopened` | A reporter answered that the problem is still there. |
+
+They carry the ids of what changed, and are heard once the change is saved:
+
+```go
+// listeners/count_fixed_reports.go
+package listeners
+
+import (
+	"context"
+	"time"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/events"
+	"go.laravel.com/cache"
+)
+
+func CountFixedReports(ctx context.Context, e events.StatusChanged) error {
+	if e.To != "resolved" {
+		return nil
+	}
+	_, err := cache.IncrementOrAdd(ctx, "fixed-reports", 1, 30*24*time.Hour)
+
+	return err
+}
+```
+
+Add it to your listeners as `laravel.Listen(CountFixedReports)`.
+
+## Personal data
+
+A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
+
+A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
+
+Deleting an account does not touch its reports. Call `feedbackboard.ForgetReporter(ctx, userID)` where your app deletes it, or run the command, which also works later:
+
+```bash
+laravel feedback-board:forget-reporter 42
+```
+
+It removes the person's name, address and link to their account, the files they sent, and the page address and the browser of their reports. What they wrote stays, and so do the answers of your team. If a text has to go too, delete the report with `feedbackboard.DeleteReport(ctx, reportID)`, which also deletes its files.
+
+## The JSON API
+
+The screens use a JSON API that your own code can use too. It is the same in all three packages: [`docs/report-api.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
+
+## What it does not have
+
+These are only in the package for PHP: sending reports to GitHub, Slack or a webhook, AI triage, the AI runner, captured server errors, reporters on a second guard, and the plugin for Filament 4 and 5.
+
+## Upgrading
+
+Laravel for Go is not stable yet, and neither is this package. Before 1.0, a new minor version can change names and settings, and can need a newer framework. The [changelog](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/CHANGELOG.md) says what to do. After every upgrade, run `laravel migrate`.
+
+## Example
+
+The repository has a small app with two accounts, a reporter and a developer. You sign in with one click:
+
+```bash
+git clone https://github.com/yousef-aman/laravel-feedback-board
+cd laravel-feedback-board/go
+go run ./example
+```
+
+Then open <http://127.0.0.1:8000>. The code is in [`example`](https://github.com/yousef-aman/laravel-feedback-board/tree/main/go/example).
+
+## Security
+
+Please report vulnerabilities privately, as the [security policy](https://github.com/yousef-aman/laravel-feedback-board/security/policy) describes, not in public issues.
+
+## License
+
+MIT. See [LICENSE](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/LICENSE).
