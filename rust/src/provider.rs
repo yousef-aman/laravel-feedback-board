@@ -5,10 +5,13 @@ use laravel::container::Registrar;
 use laravel::embed::Embedded;
 use laravel::foundation::ServiceProvider;
 
+use crate::context::Context;
 use crate::directory::{Directory, Users};
-use crate::migrations;
+use crate::http::Refusal;
 use crate::person::FeedbackUser;
+use crate::settings::Settings;
 use crate::texts::Texts;
+use crate::{NAMESPACE, http, launcher, migrations};
 
 /// Adds the feedback board to an application whose users are `U`.
 ///
@@ -74,10 +77,27 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
     }
 
     fn register(&self, app: &mut Registrar) {
+        let settings = app.config().section::<Settings>().clone();
+        let context = Context::new(&app.config().app, settings.app_version.as_deref());
         let fallback = app.config().app.fallback_locale.clone();
 
         app.instance_as(Arc::new(self.users) as Arc<dyn Directory>);
+        app.instance(context);
         app.instance(Texts::new(self.texts, fallback));
         app.migrations().add(migrations());
+        app.routing()
+            .assets(NAMESPACE, laravel::embed!("dist"))
+            .web(move |route| http::routes(route, &settings));
+        app.middleware().web(|web| {
+            web.prepend(http::answer_as_api);
+            web.append(launcher::meet_reader);
+        });
+        app.errors()
+            .render(|refusal: &Refusal, _, status| Some(refusal.to_response(status)));
+        app.views()
+            .namespace(NAMESPACE, laravel::embed!("resources/views"))
+            .minijinja(|environment| {
+                environment.add_function("feedback_board", launcher::feedback_board);
+            });
     }
 }

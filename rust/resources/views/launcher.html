@@ -1,0 +1,6 @@
+<feedback-board-button class="fb-scope" data-form="{{ vendor_asset("feedback-board", "form.js") }}" data-config="{{ config_url }}">
+{%- if document %}
+    <script type="application/json">{{ document|tojson }}</script>
+{%- endif %}
+</feedback-board-button>
+<script type="module" src="{{ vendor_asset("feedback-board", "button.js") }}"{% if csp_nonce() %} nonce="{{ csp_nonce() }}"{% endif %}></script>

@@ -8,10 +8,18 @@ use feedback_board::{FeedbackBoard, FeedbackUser, Settings};
 use laravel::Application;
 use laravel::auth::UserProvider;
 use laravel::foundation::ApplicationBuilder;
+use laravel::inertia::{self, RootPage};
 use laravel::model;
+use laravel::prelude::*;
+use laravel::testing::MakesHttpRequests;
+use laravel::view::Html;
+use serde_json::{Value, json};
 
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};
+
+/// Where the API takes a report from a program that has no page.
+pub const REPORTS: &str = "/feedback-board/api/v1/reports";
 
 laravel::db::migrations!(fn migrations = "tests/host/database/migrations");
 
@@ -47,7 +55,7 @@ pub fn create_recorded() -> Application {
         .create()
 }
 
-/// An application around the package, with a guard for its users.
+/// An application around the package, with a guard for its users and two pages with the button.
 pub fn host<U>(package: FeedbackBoard<U>) -> ApplicationBuilder
 where
     U: FeedbackUser,
@@ -66,5 +74,52 @@ where
         .with_migrations(migrations())
         .with_auth(|auth, _| {
             auth.session::<model::Users<U>>();
+            auth.discover(env!("CARGO_CRATE_NAME"));
         })
+        .with_middleware(|middleware, _| {
+            middleware.web(|web| {
+                web.append(inertia::middleware(HandleInertiaRequests));
+            });
+        })
+        .with_routing(|routing, _| {
+            routing.web(|route| {
+                route.get("/login", login);
+                route.get("/page", async || view("page", data! {}));
+                route.inertia("/inertia", "Dashboard");
+            });
+        })
+}
+
+/// The least that a report needs.
+pub fn report() -> Value {
+    json!({ "type": "bug", "title": "The button is gone" })
+}
+
+/// Sends a report, and returns what the answer says about it.
+pub async fn send_report(app: &Application, user: &User) -> Value {
+    let answer = app.post(REPORTS).acting_as(user).json(report()).await;
+    answer.assert_status(201);
+
+    answer.json()["data"].clone()
+}
+
+/// The document that a page gives to its screen or its button.
+pub fn document(page: &str) -> Option<Value> {
+    let (_, rest) = page.split_once("<script type=\"application/json\">")?;
+    let (document, _) = rest.split_once("</script>")?;
+
+    Some(serde_json::from_str(document).unwrap())
+}
+
+#[laravel::auth::page(login)]
+async fn login() -> &'static str {
+    "Log in"
+}
+
+struct HandleInertiaRequests;
+
+impl inertia::Middleware for HandleInertiaRequests {
+    fn root_view(&self, page: &RootPage<'_>) -> laravel::Result<Html> {
+        page.view("inertia").render()
+    }
 }
