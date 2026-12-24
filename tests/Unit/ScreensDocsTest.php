@@ -39,7 +39,7 @@ it('names the elements, the events and the part of the scripts', function () {
     // The button's own element is what the launcher prints; a page only styles it.
     expect([...array_unique($shown[1]), 'feedback-board-button'])->toEqualCanonicalizing($defined[1])
         ->and($doc)->toContain('feedback-board-button::part(launcher)')
-        ->and($scripts)->toContain("part: 'launcher'")->toContain("hasAttribute('standalone')");
+        ->and($scripts)->toContain("part: 'launcher'")->toContain("hasAttribute('standalone')")->toContain("hasAttribute('no-heading')");
 
     preg_match_all('/feedback-board:[a-z]+/', $doc, $events);
 

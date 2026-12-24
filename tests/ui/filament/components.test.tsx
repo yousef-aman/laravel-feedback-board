@@ -39,6 +39,12 @@ describe('the components for a Filament panel', () => {
         expect(printed(container, 'feedback-board-kanban')).toEqual({ api: { query: 'user=2' } })
     })
 
+    it('leaves the heading to the page of the panel', () => {
+        const { container } = render(components['feedback-board-reports']({ script, config: { v: 1 } }))
+
+        expect(container.querySelector('feedback-board-reports')?.hasAttribute('no-heading')).toBe(true)
+    })
+
     it('survives any text when the server renders the page', () => {
         const config = { app: { name: '</script><script>alert(1)</script>&amp;' } }
 

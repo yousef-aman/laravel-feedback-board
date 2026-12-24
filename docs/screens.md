@@ -139,7 +139,7 @@ There is nothing to do. Inside a panel, the button and the pages stay the Livewi
 
 For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. Both methods return `null` for a user who may not open the screen, and for a guest.
 
-For a page that shows nothing else, add the attribute `standalone` to the element. The screen then has a bar with your app's name and the "Back to the app" link, as on the package's own page. "My reports" always has its own `<h1>`; the board has one only with `standalone`.
+For a page that shows nothing else, add the attribute `standalone` to the element. The screen then has a bar with your app's name and the "Back to the app" link, as on the package's own page. "My reports" has its own `<h1>`; for a page that has one already, add the attribute `no-heading`. The board has one only with `standalone`.
 
 ### With React
 
@@ -164,7 +164,7 @@ export default function Support({ reports }: { reports: MyReportsProps['config']
 }
 ```
 
-For the board, use `Board` and `FeedbackBoard::boardConfig()`. Both components take `standalone` too. With server-side rendering, they appear once the page is hydrated.
+For the board, use `Board` and `FeedbackBoard::boardConfig()`. Both components take `standalone` too, and `MyReports` takes `heading={false}`. With server-side rendering, they appear once the page is hydrated.
 
 Unlike the elements, the components are drawn in your page itself, so your page's CSS reaches them. Do not put them inside an element with a CSS `transform` or `filter`: the browser would keep their dialogs inside that element.
 
@@ -234,7 +234,7 @@ In Svelte:
 {/if}
 ```
 
-For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attribute `standalone` works here too.
+For the board, use `<feedback-board-kanban>` and `FeedbackBoard::boardConfig()`. The attributes `standalone` and `no-heading` work here too.
 
 ### Links to a report
 

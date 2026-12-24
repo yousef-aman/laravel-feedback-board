@@ -18,7 +18,8 @@ function screen(element: string) {
         return (
             <>
                 <script async type="module" src={script} />
-                {createElement(element, { class: 'fb-scope' }, <script type="application/json" dangerouslySetInnerHTML={{ __html: json }} />)}
+                {/* A page of a panel always has a heading. */}
+                {createElement(element, { class: 'fb-scope', 'no-heading': '' }, <script type="application/json" dangerouslySetInnerHTML={{ __html: json }} />)}
             </>
         )
     }
