@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use laravel::Application;
-use laravel::db::{self, values};
+use laravel::db::{self, AssertSqlSafe, Driver, values};
 use laravel::model::create;
 use laravel::storage::{self, FakeDisk};
 use laravel::time::Timestamp;
@@ -25,6 +25,23 @@ impl Scenario {
     /// Fills the tables, and stops the clock at the moment of the recordings.
     pub async fn insert(app: &Application) -> laravel::Result<Self> {
         let rows = recording("scenario");
+        for (table, last) in [
+            ("feedback_items", last_id(&rows["reports"])),
+            ("feedback_comments", last_id(&rows["comments"])),
+            ("feedback_attachments", last_id(&rows["attachments"])),
+            (
+                "feedback_activities",
+                REPLIED_FROM + last_id(&rows["comments"]),
+            ),
+            ("feedback_agent_keys", last_id(&rows["agent_keys"])),
+            (
+                "feedback_prepared_replies",
+                last_id(&rows["prepared_replies"]),
+            ),
+        ] {
+            count_from(table, last + 1).await?;
+        }
+
         let mut people = HashMap::new();
         for person in rows["people"].as_array().unwrap() {
             let user = insert_person(person).await?;
@@ -308,6 +325,34 @@ impl Scenario {
 
         Ok(path)
     }
+}
+
+fn last_id(rows: &Value) -> i64 {
+    let rows = rows.as_array().unwrap();
+
+    rows.iter()
+        .filter_map(|row| row["id"].as_i64())
+        .max()
+        .unwrap()
+}
+
+/// Chooses the number of a table's next row. The recordings have the numbers of a new database,
+/// and a database server counts on from the rows of earlier tests.
+async fn count_from(table: &str, id: i64) -> laravel::Result<()> {
+    let connection = db::default_connection()?.outside_transaction();
+    let statement = match connection.driver() {
+        Driver::Postgres => {
+            format!("select setval(pg_get_serial_sequence('{table}', 'id'), {id}, false)")
+        }
+        Driver::MySql | Driver::MariaDb => format!("alter table {table} auto_increment = {id}"),
+        Driver::Sqlite => return Ok(()),
+    };
+    connection
+        .query(AssertSqlSafe(statement))
+        .statement()
+        .await?;
+
+    Ok(())
 }
 
 /// The recordings are of an application with two kinds of users, whose numbers overlap. Here they
