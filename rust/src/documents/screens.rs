@@ -8,6 +8,7 @@ use crate::http::reports;
 use crate::locale;
 use crate::models::AgentLevel;
 use crate::settings::{McpOutcomes, McpSettings};
+use crate::theme::theme;
 
 // The name of a group stands for all of its texts.
 const SHARED_TEXTS: [&str; 15] = [
@@ -88,7 +89,7 @@ impl Documents<'_> {
 
         Ok([
             ("v", json!(1)),
-            ("theme", json!(self.settings().theme)),
+            ("theme", json!(theme())),
             ("dir", json!(self.words.get("dir"))),
             ("locale", json!(locale::tag(&locale))),
             (

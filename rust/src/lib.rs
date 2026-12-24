@@ -26,6 +26,7 @@ mod screens;
 mod settings;
 mod signed_query;
 mod texts;
+mod theme;
 mod time;
 
 #[cfg(test)]
@@ -45,6 +46,7 @@ pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;
 pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
+pub use theme::set_theme;
 
 const NAMESPACE: &str = "feedback-board";
 

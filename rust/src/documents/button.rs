@@ -8,6 +8,7 @@ use crate::current_user::Access;
 use crate::http::reports;
 use crate::models::ReportType;
 use crate::pages;
+use crate::theme::theme;
 
 const FORM_TEXTS: [&str; 22] = [
     "heading",
@@ -46,7 +47,7 @@ impl Documents<'_> {
         Ok(json!({
             "v": 1,
             "access": "reports",
-            "theme": self.settings().theme,
+            "theme": theme(),
             "dir": self.words.get("dir"),
             "urls": { "my_reports": route!(pages::reports)?, "stylesheet": stylesheet() },
             "strings": { "my_reports": self.words.get("board.my_reports") },
@@ -59,7 +60,7 @@ impl Documents<'_> {
         Ok(json!({
             "v": 1,
             "access": "form",
-            "theme": settings.theme,
+            "theme": theme(),
             "dir": self.words.get("dir"),
             "urls": {
                 "reports": route!(reports::store, self.query.pairs())?,

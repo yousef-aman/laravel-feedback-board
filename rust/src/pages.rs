@@ -13,8 +13,9 @@ use crate::current_user::CurrentUser;
 use crate::documents::Documents;
 use crate::http::never_stored;
 use crate::models::ReportPolicy;
-use crate::settings::{Settings, Theme};
+use crate::settings::Theme;
 use crate::texts::Texts;
+use crate::theme::theme;
 
 /// "My reports": what someone sent, and the answers to it.
 pub async fn reports(
@@ -54,7 +55,7 @@ pub async fn board(
 
 fn page(screen: &str, title: &str, document: &Value, texts: &Texts) -> Response {
     let words = texts.current();
-    let theme = laravel::config().section::<Settings>().theme;
+    let theme = theme();
     let color_scheme = match theme {
         // Nothing on this page has the class `dark`.
         Theme::Class | Theme::Light => "light",
