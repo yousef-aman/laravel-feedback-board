@@ -23,11 +23,17 @@ var reporterRequests = map[string]struct {
 	"open a report":             {reportsPath + "/%v", (*laraveltest.Client).GetJSON},
 	"add a file to a report":    {reportsPath + "/%v/attachments", sendImage},
 	"reply to a report":         {reportsPath + "/%v/replies", sendReply},
+	"say that it is fixed":      {reportsPath + "/%v/answer", sendAnswer},
 	"add an image to a comment": {commentsPath + "/%v/attachments", sendImage},
 }
 
 func sendReply(client *laraveltest.Client, address string) *webtest.Response {
 	return client.PostJSON(address, map[string]any{"body": "Any news?"})
+}
+
+// sendAnswer is about a resolution of this moment.
+func sendAnswer(client *laraveltest.Client, address string) *webtest.Response {
+	return client.PostJSON(address, map[string]any{"fixed": true, "asked_at": client.Now()})
 }
 
 func sendImage(client *laraveltest.Client, address string) *webtest.Response {
@@ -48,6 +54,7 @@ func pageOf(t *testing.T, client *laraveltest.Client, user *testapp.User) string
 func TestAReportIsForItsReporterAlone(t *testing.T) {
 	t.Parallel()
 	client := testapp.New(t)
+	client.Freeze()
 	lena := testapp.CreateUser(t, client, testapp.User{})
 	yara := testapp.CreateUser(t, client, testapp.User{Email: "yara@example.test"})
 	omar := testapp.CreateUser(t, client, testapp.User{Email: "omar@example.test", IsDeveloper: true})

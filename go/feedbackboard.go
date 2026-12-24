@@ -114,7 +114,10 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				},
 				Once: guard,
 			},
-			myReports:   handlers.MyReports{Comments: handlers.NewComment{Files: storage, Texts: catalog, Once: guard}},
+			myReports: handlers.MyReports{
+				Comments: handlers.NewComment{Files: storage, Texts: catalog, Once: guard},
+				Texts:    catalog,
+			},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
 		}.register(route)
 	})

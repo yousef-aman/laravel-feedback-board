@@ -1,10 +1,15 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
+	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/api"
@@ -12,11 +17,13 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
 
 // MyReports is what people do with the reports that they sent.
 type MyReports struct {
 	Comments NewComment
+	Texts    *texts.Catalog
 }
 
 func (MyReports) Index(r *web.Request) *web.Response {
@@ -69,6 +76,47 @@ func (h MyReports) Reply(r *web.Request) *web.Response {
 	}
 
 	return api.Answer(sentReply{CommentID: comment.ID, Report: document}).WithStatus(http.StatusCreated)
+}
+
+type verdict struct {
+	Fixed   bool      `json:"fixed"`
+	AskedAt time.Time `json:"asked_at"`
+	Note    string    `json:"note"`
+}
+
+func (f *verdict) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Fixed, rule.Required),
+		rule.Field(&f.AskedAt, rule.Required),
+		rule.Field(&f.Note, api.Text, rule.Max(maxTextLength)),
+	)
+}
+
+// Answer takes what the reporter says to "Did this fix the problem?".
+func (h MyReports) Answer(r *web.Request) *web.Response {
+	report, err := ownReport(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[verdict]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	err = reports.Answer(r, report.ID, reports.Verdict(form))
+	late := errors.Is(err, reports.ErrLate)
+	if err != nil && !late {
+		return web.Fail(err)
+	}
+	document, err := readAgain(r, report)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if late {
+		return web.Fail(&api.Refusal{Code: "late", Message: h.Texts.In(lang.Locale(r)).Get("answer.late"), Data: document})
+	}
+
+	return api.Answer(document)
 }
 
 // readAgain is for a report that has changed since it was read.

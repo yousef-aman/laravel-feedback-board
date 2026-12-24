@@ -3,6 +3,7 @@ package contract_test
 import (
 	"encoding/base64"
 	"fmt"
+	"net/http"
 	"net/url"
 	"testing"
 
@@ -106,6 +107,24 @@ func TestAReply(t *testing.T) {
 	sent := scenario.As("lena").WithHeader("Accept", "application/json").
 		Upload(api+"/reports/10/replies", fields, pixel("addresses.png")).AssertCreated()
 	scenario.AssertRecorded("report-reply", sent.Body)
+}
+
+func TestAnsweringWhetherTheProblemIsFixed(t *testing.T) {
+	for name, test := range map[string]struct {
+		answer map[string]any
+		status int
+	}{
+		"report-answered-yes":   {map[string]any{"fixed": true, "asked_at": "2026-06-13T15:00:00+00:00"}, http.StatusOK},
+		"report-answered-no":    {map[string]any{"fixed": false, "asked_at": "2026-06-13T15:00:00+00:00", "note": "It works on my computer, not on my phone."}, http.StatusOK},
+		"report-refused-answer": {map[string]any{"fixed": true, "asked_at": "2026-06-12T18:00:00+00:00"}, http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			scenario := contract.Start(t)
+
+			res := scenario.As("lena").PostJSON(api+"/reports/8/answer", test.answer).AssertStatus(test.status)
+			scenario.AssertRecorded(name, res.Body)
+		})
+	}
 }
 
 func TestAddingAnImageToAComment(t *testing.T) {
