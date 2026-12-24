@@ -26,7 +26,8 @@ impl FromStr for PullRequestUrl {
         let has_plain_host = uri.authority().is_some_and(|authority| {
             !authority.host().is_empty() && !authority.as_str().contains('@')
         });
-        if address.len() > MAX || uri.scheme() != Some(&Scheme::HTTPS) || !has_plain_host {
+        if address.chars().count() > MAX || uri.scheme() != Some(&Scheme::HTTPS) || !has_plain_host
+        {
             return Err(UnsafeUrl);
         }
 
@@ -99,6 +100,8 @@ mod tests {
 
         assert!(address(2048).parse::<PullRequestUrl>().is_ok());
         assert!(address(2049).parse::<PullRequestUrl>().is_err());
+        let title = base.to_owned() + &"ص".repeat(2048 - base.len());
+        assert!(title.parse::<PullRequestUrl>().is_ok());
     }
 
     #[laravel::test(app = create)]
