@@ -1,4 +1,5 @@
 mod contract;
+pub mod pictures;
 mod scenario;
 mod users;
 
@@ -101,6 +102,19 @@ pub async fn send_report(app: &Application, user: &User) -> Value {
     answer.assert_status(201);
 
     answer.json()["data"].clone()
+}
+
+/// The address that a page in a language sends its reports to.
+pub async fn report_address(app: &Application, user: &User, language: &str) -> String {
+    let button = app
+        .get(format!("/feedback-board/api/v1/config?lang={language}"))
+        .acting_as(user)
+        .await;
+
+    button.json()["data"]["urls"]["reports"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 /// The document that a page gives to its screen or its button.

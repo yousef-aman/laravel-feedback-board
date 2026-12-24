@@ -1,0 +1,345 @@
+use laravel::Application;
+use laravel::db;
+use laravel::http::{HeaderValue, Next, Response};
+use laravel::testing::prelude::*;
+use serde_json::Value;
+
+use crate::support::{REPORTS, User, configure, create, create_with, report};
+
+fn with_two_reports_a_minute() -> Application {
+    create_with(|settings| settings.rate_limit = 2)
+}
+
+fn without_context() -> Application {
+    create_with(|settings| settings.context = false)
+}
+
+#[laravel::http::middleware]
+async fn send_bytes_that_are_not_text(mut request: Request, next: Next) -> Response {
+    let headers = request.headers_mut();
+    headers.insert(
+        "referer",
+        HeaderValue::from_bytes(b"https://app.test/caf\xE9").unwrap(),
+    );
+    headers.insert(
+        "user-agent",
+        HeaderValue::from_bytes(b"Probe \xE9").unwrap(),
+    );
+
+    next.run(request).await
+}
+
+fn with_an_old_browser() -> Application {
+    configure()
+        .with_middleware(|middleware, _| {
+            middleware.web(|web| {
+                web.prepend(send_bytes_that_are_not_text);
+            });
+        })
+        .create()
+}
+
+/// What the only report keeps about where it came from.
+async fn origin() -> laravel::Result<Value> {
+    let origin: Option<Value> = db::table("feedback_items").value("meta").await?;
+
+    Ok(origin.unwrap())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_is_saved_with_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    let answer = app
+        .post(REPORTS)
+        .acting_as(&user)
+        .header("user-agent", "Probe/1.0")
+        .json(json!({
+            "type": "feature",
+            "title": "Dark mode",
+            "description": "Please",
+            "page": {
+                "url": "https://app.test/settings/profile?tab=2",
+                "inertia": { "component": "settings/profile" },
+            },
+        }))
+        .await;
+
+    answer.assert_status(201);
+    app.assert_database_has(
+        "feedback_items",
+        json!({
+            "id": answer.json()["data"]["id"],
+            "project": "default",
+            "reporter_type": "user",
+            "reporter_id": user.id.to_string(),
+            "reporter_name": user.name,
+            "reporter_email": user.email,
+            "title": "Dark mode",
+            "description": "Please",
+            "type": "feature",
+            "status": "new",
+            "priority": null,
+            "assignee_id": null,
+        }),
+    )
+    .await;
+    app.assert_database_has(
+        "feedback_activities",
+        json!({
+            "feedback_item_id": answer.json()["data"]["id"],
+            "actor_type": "user",
+            "actor_id": user.id.to_string(),
+            "action": "created",
+            "from_status": null,
+            "to_status": "new",
+        }),
+    )
+    .await;
+    assert_eq!(
+        origin().await?,
+        json!({
+            "url": "https://app.test/settings/profile?tab=2",
+            "user_agent": "Probe/1.0",
+            "locale": "en",
+            "context": {
+                "v": 1,
+                "app": {
+                    "environment": "testing",
+                    "stack": {
+                        "language": "rust",
+                        "framework": "laravel",
+                        "framework_version": laravel::VERSION,
+                    },
+                },
+                "page": {
+                    "path": "/settings/profile",
+                    "inertia": {
+                        "component": "settings/profile",
+                        "file": "resources/js/pages/settings/profile.tsx",
+                    },
+                },
+            },
+        })
+    );
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_guest_is_refused(app: Application) {
+    app.post(REPORTS)
+        .await
+        .assert_unauthorized()
+        .assert_exact_json(json!({ "message": "Unauthenticated." }))
+        .assert_header("cache-control", "no-store, private");
+
+    app.assert_database_empty("feedback_items").await;
+}
+
+#[laravel::test(app = create)]
+async fn a_user_who_may_not_report_is_refused(app: Application) -> laravel::Result<()> {
+    let user = User::factory().follower().create().await?;
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .json(json!({}))
+        .await
+        .assert_forbidden()
+        .assert_header("cache-control", "no-store, private");
+
+    app.assert_database_empty("feedback_items").await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_needs_its_fields(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for (body, field) in [
+        (json!({ "type": "bug" }), "title"),
+        (json!({ "type": "bug", "title": " " }), "title"),
+        (json!({ "type": "bug", "title": "ص".repeat(256) }), "title"),
+        (json!({ "title": "No type" }), "type"),
+        (json!({ "type": "nope", "title": "Another type" }), "type"),
+        (
+            json!({ "type": "bug", "title": "Long", "description": "a".repeat(16_001) }),
+            "description",
+        ),
+    ] {
+        app.post(REPORTS)
+            .acting_as(&user)
+            .json(body)
+            .await
+            .assert_invalid(&[field])
+            .assert_header("cache-control", "no-store, private");
+    }
+
+    app.assert_database_empty("feedback_items").await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn the_fields_have_room_for_every_letter(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let [title, description] = ["ص".repeat(255), "😀".repeat(16_000)];
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .json(json!({ "type": "bug", "title": title, "description": description }))
+        .await
+        .assert_status(201);
+
+    app.assert_database_has(
+        "feedback_items",
+        json!({ "title": title, "description": description }),
+    )
+    .await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_reporter_does_not_set_what_the_developers_decide(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut body = report();
+    body["status"] = "closed".into();
+    body["priority"] = "urgent".into();
+    body["reporter_id"] = "999".into();
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .json(body)
+        .await
+        .assert_status(201);
+
+    app.assert_database_has(
+        "feedback_items",
+        json!({ "status": "new", "priority": null, "reporter_id": user.id.to_string() }),
+    )
+    .await;
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_report_keeps_the_address_of_its_page(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let too_long = format!("https://app.test/{}", "a".repeat(2032));
+
+    for (page, referer, expected) in [
+        (
+            json!({ "url": "https://app.test/a" }),
+            Some("https://app.test/b"),
+            json!("https://app.test/a"),
+        ),
+        (
+            json!(null),
+            Some("https://app.test/b"),
+            json!("https://app.test/b"),
+        ),
+        (
+            json!({ "url": too_long }),
+            Some("https://app.test/b"),
+            json!("https://app.test/b"),
+        ),
+        (json!({ "url": ["https://app.test/a"] }), None, json!(null)),
+        (
+            json!({ "url": "", "inertia": "settings/profile" }),
+            None,
+            json!(null),
+        ),
+        (json!("https://app.test/a"), None, json!(null)),
+        (json!(null), Some(&*too_long), json!(null)),
+        (json!(null), None, json!(null)),
+    ] {
+        let mut body = report();
+        body["page"] = page;
+        let mut request = app.post(REPORTS).acting_as(&user).json(body);
+        if let Some(referer) = referer {
+            request = request.header("referer", referer);
+        }
+
+        request.await.assert_status(201);
+
+        let origin = origin().await?;
+        assert_eq!(origin.get("url").unwrap_or(&json!(null)), &expected);
+        assert_eq!(origin["context"].get("page").is_some(), !expected.is_null());
+        db::table("feedback_items").delete().await?;
+    }
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn a_page_that_the_application_does_not_have_is_left_out(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut body = report();
+    body["page"] = json!({ "url": "https://app.test/a", "inertia": { "component": "nope" } });
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .json(body)
+        .await
+        .assert_status(201);
+
+    assert_eq!(origin().await?["context"]["page"], json!({ "path": "/a" }));
+    Ok(())
+}
+
+#[laravel::test(app = without_context)]
+async fn an_application_can_keep_the_context_out(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .header("referer", "https://app.test/a")
+        .json(report())
+        .await
+        .assert_status(201);
+
+    assert_eq!(
+        origin().await?,
+        json!({ "url": "https://app.test/a", "locale": "en" })
+    );
+    Ok(())
+}
+
+#[laravel::test(app = with_an_old_browser)]
+async fn a_header_that_is_not_text_does_not_cost_the_report(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.post(REPORTS)
+        .acting_as(&user)
+        .json(report())
+        .await
+        .assert_status(201);
+
+    let origin = origin().await?;
+    assert_eq!(origin["url"], "https://app.test/caf\u{FFFD}");
+    assert_eq!(origin["user_agent"], "Probe \u{FFFD}");
+    assert_eq!(origin["context"]["page"]["path"], "/caf\u{FFFD}");
+    Ok(())
+}
+
+#[laravel::test(app = with_two_reports_a_minute)]
+async fn a_user_sends_so_many_reports_a_minute(app: Application) -> laravel::Result<()> {
+    let [busy, other] = [
+        User::factory().create().await?,
+        User::factory().create().await?,
+    ];
+    let send = async |user: &User| app.post(REPORTS).acting_as(user).json(report()).await;
+
+    send(&busy).await.assert_status(201);
+    send(&busy).await.assert_status(201);
+
+    send(&busy)
+        .await
+        .assert_status(429)
+        .assert_header_present("retry-after")
+        .assert_header("cache-control", "no-store, private");
+    send(&other).await.assert_status(201);
+    Ok(())
+}
