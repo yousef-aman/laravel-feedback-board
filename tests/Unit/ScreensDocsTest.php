@@ -102,6 +102,24 @@ it('imports what the React package exports', function () {
     }
 });
 
+it('shows the pages of a React panel with the components that the package has', function () {
+    preg_match_all("/new FeedbackScreen\('([a-z-]+)', FeedbackBoard::(\w+)\(\.\.\.\)\)/", screensSnippets('php', 'new FeedbackScreen(')[0], $screens);
+    preg_match_all('#vendor/yousefaman/laravel-feedback-board/([\w/]+)#', packageFile('docs/screens.md'), $folders);
+    preg_match_all('/--fb-[a-z-]+/', packageFile('docs/screens.md'), $properties);
+
+    expect(array_combine($screens[1], $screens[2]))->toBe(['feedback-board-reports' => 'reportsConfig', 'feedback-board-kanban' => 'boardConfig'])
+        ->and(array_values(array_unique($folders[1])))->toBe(['ui/filament'])
+        ->and(packageFile('README.md'))->toContain('docs/screens.md#filaments-react-panels');
+
+    foreach ($screens[1] as $type) {
+        expect(packageFile('ui/filament/components.tsx'))->toContain("'{$type}': screen('{$type}')");
+    }
+
+    foreach (array_unique($properties[0]) as $property) {
+        expect(packageFile('ui/elements/element.ts'))->toContain("'{$property}'");
+    }
+});
+
 it('lists every published view that keeps the setting from working', function () {
     preg_match_all('#`resources/views/vendor/feedback-board/([a-z/-]+\.blade\.php)`#', packageFile('docs/screens.md'), $listed);
     $switching = collect(File::allFiles(__DIR__.'/../../resources/views'))
