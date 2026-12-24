@@ -191,8 +191,7 @@ func (w writer) activity(row activityRow) error {
 		activity.FromStatus, activity.ToStatus = (*models.Status)(row.From), (*models.Status)(row.To)
 	case "assigned", "unassigned":
 		activity.Action = models.ActionAssigned
-		assignee := w.ref(row.Assignee)
-		activity.Properties = new(db.NewJSON(models.ActivityProperties{AssigneeType: assignee.Type, AssigneeID: assignee.ID}))
+		activity.Properties = new(db.NewJSON(models.ActivityProperties{Assignee: new(models.Assignee(w.ref(row.Assignee)))}))
 	case "priority_changed", "type_changed":
 		activity.Properties = new(db.NewJSON(models.ActivityProperties{From: value(row.From), To: value(row.To)}))
 	case "reporter_reopened":
@@ -241,10 +240,10 @@ func (w writer) preparedReply(row preparedReplyRow) error {
 		UpdatedAt:    row.CreatedAt,
 	}
 	if row.ApprovedAt != nil {
-		reply.ApprovedVia, reply.UpdatedAt = new("board"), *row.ApprovedAt
+		reply.ApprovedVia, reply.UpdatedAt = new(models.ViaBoard), *row.ApprovedAt
 	}
 	if row.SentAt != nil {
-		reply.SentVia = new("board")
+		reply.SentVia = new(models.ViaBoard)
 	}
 	if image := row.Image; image != nil {
 		file, err := w.file(row.Report, fmt.Sprintf("prepared-%d", row.ID), image.Name)
