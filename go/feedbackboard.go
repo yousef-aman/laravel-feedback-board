@@ -129,9 +129,10 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 				requestsPerMinute: cfg.MCP.RequestsPerMinute,
 				authenticate:      agents.Authenticate{People: users, Highest: cfg.MCP.highestLevel()},
 				server: cfg.MCP.Server(agents.Settings{
-					Replies:    replies,
-					MaxImages:  cfg.MCP.MaxImages,
-					MaxImageKB: cfg.MCP.MaxImageKB,
+					Replies:       replies,
+					MaxReplyChars: cfg.MCP.MaxReplyChars,
+					MaxImages:     cfg.MCP.MaxImages,
+					MaxImageKB:    cfg.MCP.MaxImageKB,
 				}),
 			}.register(route)
 		})

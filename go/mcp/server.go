@@ -21,15 +21,27 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
 const version = "1.1.0"
 
 // Server is for the settings of the board, which lets only agents with a key in.
 func Server(settings agents.Settings) http.Handler {
-	server := newServer(settings, []tool{listReports(settings), getReport(settings), getReportImages(settings), addNote(), linkPullRequest()})
+	notes := []tool{listReports(settings), getReport(settings), getReportImages(settings), addNote(), linkPullRequest()}
+	drafts := []tool{finishReport(settings), releaseReply(settings), setPriority()}
 
-	return forAgents(sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return server }, &sdk.StreamableHTTPOptions{
+	forNotes := newServer(settings, notes)
+	forDrafts := newServer(settings, slices.Concat(notes, drafts))
+	serverOf := func(r *http.Request) *sdk.Server {
+		if agents.From(r.Context()).Level.AtLeast(models.LevelDrafts) {
+			return forDrafts
+		}
+
+		return forNotes
+	}
+
+	return forAgents(sdk.NewStreamableHTTPHandler(serverOf, &sdk.StreamableHTTPOptions{
 		Stateless:    true,
 		JSONResponse: true,
 		// It refuses every request that a proxy on the same machine passes on.

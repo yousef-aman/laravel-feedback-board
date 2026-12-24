@@ -9,9 +9,10 @@ import (
 
 // Settings is what a [Server] needs from the board.
 type Settings struct {
-	Replies    reports.PreparedReplies
-	MaxImages  int
-	MaxImageKB int
+	Replies       reports.PreparedReplies
+	MaxReplyChars int
+	MaxImages     int
+	MaxImageKB    int
 }
 
 // Server answers the requests of agents, after [Authenticate].
