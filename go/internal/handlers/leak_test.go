@@ -108,7 +108,7 @@ func (c confidential) write(t *testing.T, word string) {
 		AgentKeyName: key.Name,
 		PreparedBy:   c.team.Ref(),
 		ApprovedBy:   c.team.Ref(),
-		ApprovedVia:  new("board"),
+		ApprovedVia:  new(models.ViaBoard),
 		ApprovedAt:   &noon,
 		ImageDisk:    new("local"),
 		ImagePath:    new(word + "/fix.png"),
