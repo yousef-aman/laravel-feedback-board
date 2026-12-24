@@ -36,12 +36,8 @@ type storedFile struct {
 }
 
 func (h Attachments) Store(r *web.Request) *web.Response {
-	report, err := model.FromRoute[models.Report](r)
+	report, err := ownReport(r)
 	if err != nil {
-		return web.Fail(err)
-	}
-	// Developers may not: they add files to a reply.
-	if err := auth.Allow(report.Reporter == people.From(r).Ref); err != nil {
 		return web.Fail(err)
 	}
 	if date.Now(r).After(reports.FilesUntil(report.CreatedAt)) {

@@ -20,8 +20,9 @@ import (
 )
 
 const (
-	boardPath   = "/feedback-board"
-	reportsPath = boardPath + "/api/v1/reports"
+	boardPath    = "/feedback-board"
+	reportsPath  = boardPath + "/api/v1/reports"
+	commentsPath = boardPath + "/api/v1/comments"
 )
 
 // body is a report that is accepted, with the given fields changed.

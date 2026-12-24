@@ -51,6 +51,7 @@ func (b routes) register(route *routing.Router) {
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
 	api.Get("/reports", b.myReports.Index).Name("reports.index")
+	api.Get("/reports/{report}", b.myReports.Show).Name("reports.show")
 
 	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
 	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
