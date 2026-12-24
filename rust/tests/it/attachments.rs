@@ -325,6 +325,7 @@ async fn a_long_name_still_says_what_the_file_is(app: Application) -> laravel::R
 async fn a_user_adds_so_many_files_a_minute(app: Application) -> laravel::Result<()> {
     let _disk = storage::fake("local")?;
     let reporter = Reporter::new(&app).await?;
+    app.freeze_time();
 
     for _ in 0..60 {
         reporter.add(PNG, "a.png").await.assert_status(201);
