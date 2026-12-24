@@ -30,7 +30,6 @@ fn with_many_files() -> Application {
     create_with(|settings| settings.max_files = 100)
 }
 
-/// Someone who just sent a report.
 struct Reporter<'a> {
     app: &'a Application,
     user: User,
@@ -61,7 +60,6 @@ fn add(app: &Application, files: &str, contents: impl Into<Vec<u8>>, name: &str)
         .attach("file", Attachment::from_data(contents.into(), name))
 }
 
-/// Where the only file is on its disk.
 async fn path() -> laravel::Result<String> {
     let path: Option<String> = db::table("feedback_attachments").value("path").await?;
 
@@ -357,7 +355,7 @@ async fn comment(report: i64, is_internal: bool) -> laravel::Result<i64> {
         .await
 }
 
-/// Stores a file as it could be from an older version, and returns its address.
+// An older version could have stored any type and any name.
 async fn stored_file(
     disk: &FakeDisk,
     report: i64,

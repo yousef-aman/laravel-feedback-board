@@ -8,7 +8,6 @@ use crate::current_user::Access;
 use crate::http::{pages, reports};
 use crate::models::ReportType;
 
-/// The texts that the form takes from its own group under the same names.
 const FORM_TEXTS: [&str; 22] = [
     "heading",
     "intro",
@@ -35,7 +34,6 @@ const FORM_TEXTS: [&str; 22] = [
 ];
 
 impl Documents<'_> {
-    /// The report form, or only a link for someone who may not send reports any more.
     pub fn button(&self, access: Access) -> laravel::Result<Value> {
         match access {
             Access::Form => self.form(),
@@ -93,8 +91,7 @@ impl Documents<'_> {
             .collect()
     }
 
-    /// The limits are filled in here. What only the browser knows, such as the name of a file,
-    /// stays as a placeholder.
+    // What only the browser knows, such as the name of a file, stays as a placeholder.
     fn form_texts(&self) -> BTreeMap<&'static str, String> {
         let words = &self.words;
         let settings = self.settings();

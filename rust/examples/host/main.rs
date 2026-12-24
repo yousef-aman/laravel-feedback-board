@@ -82,7 +82,7 @@ async fn accounts() -> laravel::Result<impl IntoResponse> {
     ))
 }
 
-/// Signs anyone in with one click, which only an example may do.
+// Only an example may sign anyone in with one click.
 async fn login(user: User, auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.login(&user).await?;
 

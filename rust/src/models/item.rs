@@ -8,7 +8,6 @@ use serde_json::Value;
 
 use crate::current_user::CurrentUser;
 
-/// A report, with what its reporter wrote and where the developers are with it.
 #[model]
 pub struct FeedbackItem {
     pub id: i64,
@@ -64,7 +63,6 @@ impl ReportPolicy {
         report.is_sent_by(user)
     }
 
-    /// Everything on the board, with the notes that only developers read.
     pub fn manage(user: &CurrentUser) -> bool {
         user.person.is_developer
     }
@@ -119,7 +117,6 @@ pub enum Priority {
     Urgent,
 }
 
-/// What the reporter said about a report that was closed as solved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum ReporterAnswer {

@@ -25,7 +25,7 @@ impl FeedbackUser for User {
     }
 }
 
-/// Someone who sends reports, and a developer who answers them.
+// Someone who sends reports, and a developer who answers them.
 pub async fn create_accounts() -> laravel::Result<()> {
     if User::query().exists().await? {
         return Ok(());

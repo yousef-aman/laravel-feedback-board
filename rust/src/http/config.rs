@@ -13,7 +13,6 @@ pub struct Page {
     lang: Option<String>,
 }
 
-/// The document of the button, for a page that was loaded before its reader signed in.
 pub async fn show(
     Extension(user): Extension<CurrentUser>,
     texts: Inject<Texts>,

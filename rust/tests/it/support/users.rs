@@ -50,7 +50,6 @@ impl UserFactory {
     }
 }
 
-/// A user with a UUID.
 #[model]
 #[derive(Authenticatable)]
 pub struct Member {
@@ -68,7 +67,6 @@ impl FeedbackUser for Member {
     }
 }
 
-/// A user whose key is a text in a column of another name.
 #[model]
 #[derive(Authenticatable)]
 pub struct Account {

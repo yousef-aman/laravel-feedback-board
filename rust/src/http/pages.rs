@@ -10,7 +10,6 @@ use crate::models::ReportPolicy;
 use crate::settings::{Settings, Theme};
 use crate::texts::Texts;
 
-/// "My reports".
 pub async fn reports(
     Extension(user): Extension<CurrentUser>,
     texts: Inject<Texts>,
@@ -29,7 +28,6 @@ pub async fn reports(
     ))
 }
 
-/// The developers' board.
 pub async fn board(
     Extension(user): Extension<CurrentUser>,
     texts: Inject<Texts>,

@@ -1,6 +1,3 @@
-//! Removes the location, the camera, comments, and thumbnails from pictures. The picture itself is
-//! copied as it is, without a loss of quality.
-
 mod jpeg;
 mod png;
 mod webp;
@@ -11,7 +8,7 @@ pub fn is_removable(mime: &str) -> bool {
     REMOVABLE.contains(&mime)
 }
 
-/// The picture without its metadata, or `None` for bytes that are damaged or not a picture.
+// The picture itself is copied as it is, because drawing it again would lose quality.
 pub fn remove(picture: &[u8]) -> Option<Vec<u8>> {
     jpeg::remove(picture)
         .or_else(|| png::remove(picture))

@@ -20,12 +20,11 @@ pub use contract::{assert_recorded, recording};
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};
 
-/// Where the API takes a report from a program that has no page.
+// The address without a signed query, as a program without a page sends to it.
 pub const REPORTS: &str = "/feedback-board/api/v1/reports";
 
 laravel::db::migrations!(fn migrations = "tests/host/database/migrations");
 
-/// The application of most tests.
 pub fn create() -> Application {
     configure().create()
 }
@@ -34,14 +33,13 @@ pub fn configure() -> ApplicationBuilder {
     host(FeedbackBoard::<User>::new())
 }
 
-/// An application with other settings of the package.
 pub fn create_with(change: impl FnOnce(&mut Settings) + 'static) -> Application {
     configure()
         .with_config(|config, _| change(config.section_mut::<Settings>()))
         .create()
 }
 
-/// The application of the recorded answers. Fill it with a [`Scenario`].
+// The settings are those of the recordings.
 pub fn create_recorded() -> Application {
     configure()
         .with_envs([
@@ -57,7 +55,6 @@ pub fn create_recorded() -> Application {
         .create()
 }
 
-/// An application around the package, with a guard for its users and two pages with the button.
 pub fn host<U>(package: FeedbackBoard<U>) -> ApplicationBuilder
 where
     U: FeedbackUser,
@@ -92,12 +89,10 @@ where
         })
 }
 
-/// The least that a report needs.
 pub fn report() -> Value {
     json!({ "type": "bug", "title": "The button is gone" })
 }
 
-/// Sends a report, and returns what the answer says about it.
 pub async fn send_report(app: &Application, user: &User) -> Value {
     let answer = app.post(REPORTS).acting_as(user).json(report()).await;
     answer.assert_status(201);
@@ -105,7 +100,6 @@ pub async fn send_report(app: &Application, user: &User) -> Value {
     answer.json()["data"].clone()
 }
 
-/// The address that a page in a language sends its reports to.
 pub async fn report_address(app: &Application, user: &User, language: &str) -> String {
     let button = app
         .get(format!("/feedback-board/api/v1/config?lang={language}"))
@@ -118,7 +112,6 @@ pub async fn report_address(app: &Application, user: &User, language: &str) -> S
         .to_owned()
 }
 
-/// The document that a page gives to its screen or its button.
 pub fn document(page: &str) -> Option<Value> {
     let (_, rest) = page.split_once("<script type=\"application/json\">")?;
     let (document, _) = rest.split_once("</script>")?;

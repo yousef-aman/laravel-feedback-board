@@ -1,12 +1,12 @@
 const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1A\n";
 
-/// The optional chunks that change how a picture looks.
+// The optional chunks that change how a picture looks.
 const KEPT: [&[u8; 4]; 16] = [
     b"tRNS", b"gAMA", b"cHRM", b"sRGB", b"iCCP", b"sBIT", b"cICP", b"mDCV", b"cLLI", b"bKGD",
     b"pHYs", b"sPLT", b"hIST", b"acTL", b"fcTL", b"fdAT",
 ];
 
-/// The bytes of a chunk around its data: its length, its name, and a checksum.
+// The length, the name, and the checksum of a chunk.
 const FRAME: usize = 12;
 
 pub fn remove(picture: &[u8]) -> Option<Vec<u8>> {

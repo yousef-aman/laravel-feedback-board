@@ -8,14 +8,13 @@ use serde_json::{Map, Value, json};
 
 const MAX_VERSION: usize = 64;
 
-/// Tells the developers of a report which code it is about.
 pub struct Context {
     root: PathBuf,
     app: Value,
 }
 
 impl Context {
-    /// The version is read once: a later checkout is not the code that this process runs.
+    // The version is read once: a later checkout is not the code that this process runs.
     pub fn new(app: &App, version: Option<&str>) -> Self {
         let version = version
             .map(str::trim)
@@ -40,8 +39,7 @@ impl Context {
         }
     }
 
-    /// The context of a page, from its address and the name of its Inertia component. Both come
-    /// from the browser. What can't be worked out is left out.
+    // Both come from the browser, so what can't be worked out from them is left out.
     pub async fn of_page(&self, address: Option<&str>, component: Option<&str>) -> Value {
         let mut page = Map::new();
         if let Some(path) = address.and_then(path) {
@@ -65,7 +63,6 @@ impl Context {
     }
 }
 
-/// The path of a web address, without its query.
 fn path(address: &str) -> Option<String> {
     let (scheme, rest) = address.split_once("://")?;
     if !["http", "https"]

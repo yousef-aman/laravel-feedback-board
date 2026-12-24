@@ -1,9 +1,9 @@
-/// The chunks of the picture itself, of its animation, and of its colours.
+// The picture itself, its animation, and its colours.
 const KEPT: [&[u8; 4]; 7] = [
     b"VP8 ", b"VP8L", b"VP8X", b"ANIM", b"ANMF", b"ALPH", b"ICCP",
 ];
 
-/// The bits of the extended header that announce EXIF and XMP chunks.
+// The bits of the extended header that announce EXIF and XMP chunks.
 const ANNOUNCED: u8 = 0x0C;
 
 pub fn remove(picture: &[u8]) -> Option<Vec<u8>> {

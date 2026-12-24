@@ -1,5 +1,3 @@
-//! Files on their way to a disk, and back to a browser.
-
 mod kind;
 mod metadata;
 
@@ -14,11 +12,9 @@ use crate::settings::Settings;
 use crate::texts::Words;
 pub use kind::{IMAGES, is_image};
 
-/// The most characters in the name of a file, and in its extension.
 const MAX_NAME: usize = 255;
 const MAX_EXTENSION: usize = 20;
 
-/// An uploaded file of a type and a size that the settings allow.
 pub struct Upload {
     file: UploadedFile,
     mime: String,
@@ -41,7 +37,6 @@ impl Upload {
         Ok(Self { file, mime })
     }
 
-    /// Writes the file under a random name, a picture without its metadata.
     async fn write(&self, report_id: i64) -> laravel::Result<StoredFile> {
         let config = laravel::config();
         let settings = config.section::<Settings>();
@@ -78,7 +73,6 @@ impl Upload {
     }
 }
 
-/// A file on its disk, which a row still has to name.
 struct StoredFile {
     disk: String,
     path: String,
@@ -88,8 +82,7 @@ struct StoredFile {
 }
 
 impl StoredFile {
-    /// Deletes the file, unless its row is there after all: a connection can be lost during the
-    /// commit.
+    // The row can be there after all, when the connection was lost during the commit.
     async fn discard(&self) -> laravel::Result<()> {
         let is_saved = FeedbackAttachment::query()
             .filter(FeedbackAttachment::path.eq(&self.path))
@@ -104,10 +97,6 @@ impl StoredFile {
     }
 }
 
-/// Adds a file to a report, until the report has as many as it may have.
-///
-/// The file is written first, because a slow disk would keep the report locked. The work goes on
-/// when the browser goes away in the middle of it, which would leave a file without a row.
 pub async fn add_to_report(
     report: &FeedbackItem,
     upload: Upload,
@@ -115,7 +104,9 @@ pub async fn add_to_report(
 ) -> laravel::Result<FeedbackAttachment> {
     let report_id = report.id;
 
+    // A browser that goes away in the middle would leave a file without a row.
     task::spawn(async move {
+        // The file is written first, because a slow disk would keep the report locked.
         let file = upload.write(report_id).await?;
         let saved = save(report_id, &file, &words).await;
         if saved.is_err()
@@ -166,7 +157,7 @@ async fn save(
     .await
 }
 
-/// A name that fits its column. It keeps its extension, which tells whether it is a picture.
+// The extension stays, because it tells whether the file is a picture.
 fn shortened(name: &str) -> String {
     let length = name.chars().count();
     if length <= MAX_NAME {

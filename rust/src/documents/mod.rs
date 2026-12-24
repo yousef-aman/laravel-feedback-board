@@ -12,7 +12,6 @@ use crate::settings::Settings;
 use crate::signed_query::SignedQuery;
 use crate::texts::{Texts, Words};
 
-/// Writes what the screens of a page start from, for one user and in the language of the request.
 pub struct Documents<'a> {
     config: std::sync::Arc<Config>,
     texts: &'a Texts,

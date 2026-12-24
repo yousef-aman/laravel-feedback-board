@@ -1,3 +1,9 @@
+//! A feedback board for Laravel for Rust: users send reports with screenshots, and developers answer
+//! them on a board.
+//!
+//! An application implements [`FeedbackUser`] for its users and adds [`FeedbackBoard`] to its
+//! providers.
+
 mod context;
 mod current_user;
 mod directory;
@@ -29,7 +35,6 @@ pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
 
-/// The name of the package's views and assets in the application.
 const NAMESPACE: &str = "feedback-board";
 
 laravel::db::migrations!(fn migrations = "database/migrations");

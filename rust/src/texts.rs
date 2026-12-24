@@ -8,11 +8,10 @@ use serde_json::{Map, Value};
 
 use crate::locale;
 
-/// The English file, which every list of texts takes its shape from.
+// English has every text, so a list of texts takes its shape from there.
 static ENGLISH: LazyLock<Value> =
     LazyLock::new(|| read(&laravel::embed!("lang"), "en").unwrap_or_default());
 
-/// The package's words in every language, under the application's own ones.
 pub struct Texts {
     application: Option<Embedded>,
     fallback: String,
@@ -20,7 +19,6 @@ pub struct Texts {
     relative_times: Loaded<Value>,
 }
 
-/// The texts of a language by their dotted names, such as `form.title`.
 type Language = HashMap<String, String>;
 
 impl Texts {
@@ -33,13 +31,10 @@ impl Texts {
         }
     }
 
-    /// The words in the language of the request.
     pub fn current(&self) -> Words {
         self.words(&lang::locale())
     }
 
-    /// The words of a locale. A text that it doesn't have is looked up in the locale without its
-    /// region, then in the application's fallback language, then in English.
     pub fn words(&self, locale: &str) -> Words {
         let mut names: Vec<String> = Vec::new();
         for name in [locale, &self.fallback, "en"]
@@ -59,7 +54,6 @@ impl Texts {
         )
     }
 
-    /// The words for relative times, such as "5 minutes ago", in the closest language that has them.
     pub fn relative_times(&self, locale: &str) -> Option<Arc<Value>> {
         let tables = laravel::embed!("time");
 
@@ -84,7 +78,6 @@ impl Texts {
     }
 }
 
-/// The words of one language, and of the languages it falls back to.
 #[derive(Clone)]
 pub struct Words(Vec<Arc<Language>>);
 
@@ -96,7 +89,7 @@ impl Words {
             .map_or("", String::as_str)
     }
 
-    /// A text with these values for its placeholders. A placeholder without a value stays.
+    // A placeholder without a value stays, because the browser fills some of them.
     pub fn fill(&self, name: &str, values: &[(&str, &str)]) -> String {
         let mut filled = String::new();
         let mut rest = self.get(name);
@@ -118,8 +111,6 @@ impl Words {
         filled + rest
     }
 
-    /// The texts with these names, and all the texts of the groups with these names, nested as in
-    /// a language file.
     pub fn tree(&self, names: &[&str], except: &[&str]) -> Map<String, Value> {
         let is_wanted = |text: &str| {
             names
@@ -158,7 +149,6 @@ impl Words {
     }
 }
 
-/// Files that are read the first time they are needed, and kept.
 struct Loaded<T>(Mutex<HashMap<String, Arc<T>>>);
 
 impl<T> Default for Loaded<T> {
@@ -168,7 +158,7 @@ impl<T> Default for Loaded<T> {
 }
 
 impl<T> Loaded<T> {
-    /// A name without a file isn't kept, because a request can ask for any name.
+    // A name without a file isn't kept, because a request can ask for any name.
     fn get_or_load(&self, name: &str, load: impl FnOnce() -> Option<T>) -> Option<Arc<T>> {
         let mut files = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(file) = files.get(name) {

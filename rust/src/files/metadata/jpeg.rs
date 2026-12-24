@@ -55,7 +55,7 @@ pub fn remove(picture: &[u8]) -> Option<Vec<u8>> {
     })
 }
 
-/// Splits a marker from what follows it. Any number of fill bytes can be in front of it.
+// Any number of fill bytes can be in front of a marker.
 fn split_marker(bytes: &[u8]) -> Option<(u8, &[u8])> {
     let fill = bytes.iter().take_while(|&&byte| byte == 0xFF).count();
     let (&marker, after) = bytes[fill..].split_first()?;
@@ -63,7 +63,7 @@ fn split_marker(bytes: &[u8]) -> Option<(u8, &[u8])> {
     (fill > 0).then_some((marker, after))
 }
 
-/// Splits a segment, with the two bytes of its length, from what follows it.
+// The length of a segment counts its own two bytes.
 fn split_segment(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     let length = usize::from(u16::from_be_bytes(*bytes.first_chunk()?));
 
@@ -74,7 +74,7 @@ fn split_segment(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     }
 }
 
-/// Splits the data of a picture from the next marker. A few markers belong to the data.
+// A few markers belong to the data of the picture.
 fn split_scan(bytes: &[u8]) -> (&[u8], &[u8]) {
     let end = bytes
         .windows(2)
@@ -99,7 +99,6 @@ fn without_thumbnail(payload: &[u8]) -> Option<Vec<u8>> {
     Some([&[0xFF, JFIF, 0, 16], &b"JFIF\0"[..], density, &[0, 0]].concat())
 }
 
-/// How the camera was held, if it wasn't upright.
 fn orientation_in(tiff: &[u8]) -> Option<u8> {
     let is_big_endian = match tiff.get(..2)? {
         b"MM" => true,
@@ -129,12 +128,13 @@ fn orientation_in(tiff: &[u8]) -> Option<u8> {
         .map(|index| directory + 2 + index * 12)
         .find(|&entry| short(entry) == Some(ORIENTATION))?;
 
+    // An orientation of 1 is upright already.
     u8::try_from(short(entry + 8)?)
         .ok()
         .filter(|orientation| (2..=8).contains(orientation))
 }
 
-/// The smallest EXIF segment, so that the photo of a phone still stands upright.
+// Without it, the photo of a phone would lie on its side.
 fn orientation_segment(orientation: u8) -> Vec<u8> {
     let mut segment = vec![0xFF, EXIF, 0, 34];
     segment.extend(b"Exif\0\0MM\0\x2A\0\0\0\x08");
@@ -156,7 +156,6 @@ mod tests {
         [&[0xFF, marker], &length[..], payload].concat()
     }
 
-    /// EXIF data with an orientation, then bytes that stand for the location.
     fn exif(orientation: u8, is_big_endian: bool) -> Vec<u8> {
         let tiff: [&[u8]; 3] = if is_big_endian {
             [
@@ -175,7 +174,7 @@ mod tests {
         [b"Exif\0\0", &tiff.concat()[..], SECRET].concat()
     }
 
-    /// A picture's own segments: a table, a frame, and two scans with a restart marker in the first.
+    // A table, a frame, and two scans with a restart marker in the first.
     fn picture() -> Vec<u8> {
         [
             segment(0xDB, &[1; 65]),

@@ -16,9 +16,8 @@ pub use middleware::answer_as_api;
 use middleware::{identify, read_signed_query};
 pub use refusal::Refusal;
 
-/// The most bytes of an upload that the framework lets in, and the room for a form around a file.
-const USUAL_UPLOAD: u64 = 16 * 1024 * 1024;
-const FORM: u64 = 1024 * 1024;
+const FRAMEWORK_LIMIT: u64 = 16 * 1024 * 1024;
+const FORM_AROUND_A_FILE: u64 = 1024 * 1024;
 
 pub fn routes(route: &mut Router, settings: &Settings) {
     route.prefix(&settings.route_prefix).group(|route| {
@@ -43,14 +42,16 @@ pub fn routes(route: &mut Router, settings: &Settings) {
     });
 }
 
-/// A limit for one user, whatever they sign in from.
 fn limit(name: &str, per_minute: u32) -> Throttle {
     Throttle::per_minute(per_minute.max(1)).bucket(format!("{NAMESPACE}.{name}"))
 }
 
-/// Lets in a file that is a little too large, so that the answer can name it.
+// A file that is a little too large is let in, so that the answer can name it.
 fn uploads(settings: &Settings) -> LimitUploads {
-    let bytes = settings.max_bytes().saturating_add(FORM).max(USUAL_UPLOAD);
+    let bytes = settings
+        .max_bytes()
+        .saturating_add(FORM_AROUND_A_FILE)
+        .max(FRAMEWORK_LIMIT);
 
     LimitUploads::bytes(usize::try_from(bytes).unwrap_or(usize::MAX))
 }

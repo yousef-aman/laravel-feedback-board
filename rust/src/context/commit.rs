@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-/// The short hash of the commit that is checked out in a directory, without asking Git.
+// A server can run from a checkout without having Git.
 pub fn current(root: &Path) -> Option<String> {
     let git = root.join(".git");
     let head = fs::read_to_string(git.join("HEAD")).ok()?;
