@@ -83,7 +83,7 @@ func argumentsOf[A any](ctx context.Context, call *sdk.CallToolRequest) (A, erro
 	}
 	form.Header.Set("Content-Type", "application/json")
 
-	return web.NewRequest(form).Validate[A]()
+	return web.NewRequest(form).WithContext(ctx).Validate[A]()
 }
 
 // answering gives an error to the agent as the answer of the tool, as an error of the protocol would end its work.

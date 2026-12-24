@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/eventtest"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/events"
@@ -80,6 +83,15 @@ func TestTheLengthOfANote(t *testing.T) {
 	}
 	a.says("add_note", args{"id": report.ID, "body": strings.Repeat("ش", 10000)})
 	a.AssertDatabaseCount("feedback_comments", 1)
+}
+
+func TestARefusalIsInTheLanguageOfTheApp(t *testing.T) {
+	t.Parallel()
+	a := newAgent(t, models.LevelNotes, withAgents("off"), laraveltest.Env(map[string]string{"APP_LOCALE": "ar", "APP_DEBUG": "false"}), laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Translations = fstest.MapFS{"ar.json": {Data: []byte(`{"The :attribute field is required.": "حقل :attribute مطلوب.", "body": "النص"}`)}}
+	}))
+
+	a.assertRefused("حقل النص مطلوب.", "add_note", args{"id": a.report(models.Report{}).ID})
 }
 
 func TestLinkingAPullRequest(t *testing.T) {
