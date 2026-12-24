@@ -86,7 +86,7 @@ async fn create(
             title: &input.title,
             description: input.description.as_ref(),
             r#type: input.r#type,
-            meta: Some(origin.clone()),
+            meta: Some(origin),
         })
         .await?;
         create!(FeedbackActivity {
