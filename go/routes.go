@@ -1,0 +1,57 @@
+package feedbackboard
+
+import (
+	"time"
+
+	"go.laravel.com/middleware"
+	"go.laravel.com/rate"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/pin"
+)
+
+const (
+	filesPerMinute = 60
+	// uploadTimeout leaves time for a photo on a slow phone.
+	uploadTimeout = 5 * time.Minute
+)
+
+type routes struct {
+	prefix           string
+	reportsPerMinute int
+
+	people      people.Directory
+	pages       handlers.Pages
+	reports     handlers.Reports
+	attachments handlers.Attachments
+}
+
+func (b routes) register(route *routing.Router) {
+	noStore := web.MiddlewareFunc(handlers.NoStore)
+	signedIn := people.SignedIn{People: b.people}
+	board := route.Prefix(b.prefix).Name(links.Name + ".")
+
+	pages := board.Middleware(noStore, signedIn)
+	pages.Get("/feedback", b.pages.Reports).Name("page")
+	pages.Get("/feedback/board", b.pages.Board).Name("board.page")
+
+	board.Get("/attachments/{attachment}", b.attachments.Show).Name("attachments.show").Middleware(signedIn)
+
+	api := board.Prefix("/api/v1").Name("api.v1.").Middleware(noStore, pin.Middleware{}, signedIn).JSON()
+	api.Get("/config", b.pages.Config).Name("config")
+	api.Post("/reports", b.reports.Store).Name("reports.store").
+		Middleware(perMinute("reports", b.reportsPerMinute))
+	api.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
+		Middleware(perMinute("files", filesPerMinute)).
+		Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).
+		Timeout(uploadTimeout)
+}
+
+// perMinute gives a user one count for all the routes of a bucket.
+func perMinute(bucket string, requests int) web.Middleware {
+	return middleware.Throttle{Limit: rate.PerMinute(requests), Bucket: links.Name + "." + bucket}
+}

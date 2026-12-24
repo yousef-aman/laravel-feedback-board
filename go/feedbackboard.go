@@ -1,0 +1,129 @@
+// Package feedbackboard adds a feedback board to a Laravel app: a report button
+// for its pages, a page where people follow their reports, and a board where
+// developers answer them.
+//
+// Say who a user is with a [User] method on the app's user model, install the
+// package, and print the button in the app's layout:
+//
+//	Packages: []laravel.Package{feedbackboard.New[models.User]()},
+//
+//	{{ feedbackBoard }}
+package feedbackboard
+
+import (
+	"context"
+	"html/template"
+	"slices"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/links"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
+	"github.com/yousef-aman/laravel-feedback-board/go/migrations"
+)
+
+// Board is the package, for an app whose user model is U.
+type Board[U User] struct {
+	configure []func(cfg *Config)
+}
+
+// New returns the package for laravel.Options.Packages. Each function changes
+// the settings after they were read from the environment:
+//
+//	feedbackboard.New[models.User](func(cfg *feedbackboard.Config) {
+//		cfg.Attachments.MaxFiles = 5
+//	})
+func New[U User](configure ...func(cfg *Config)) *Board[U] {
+	return &Board[U]{configure: configure}
+}
+
+// Register implements [laravel.Package].
+func (b *Board[U]) Register(app *laravel.Registrar) error {
+	cfg := readConfig(app.Env())
+	for _, change := range b.configure {
+		change(&cfg)
+	}
+	if err := cfg.check(app.Config()); err != nil {
+		return err
+	}
+
+	catalog, err := texts.NewCatalog(folder("lang"), cfg.Texts, app.Config().App.FallbackLocale)
+	if err != nil {
+		return err
+	}
+	times, err := texts.NewTimes(folder("time"))
+	if err != nil {
+		return err
+	}
+	users, err := people.NewUsers(cfg.UserType, describe[U])
+	if err != nil {
+		return err
+	}
+
+	storage := cfg.Attachments.storage()
+	documents := screens.New(screens.Settings{
+		Theme:  cfg.Theme,
+		Files:  storage.Policy,
+		Levels: cfg.MCP.levels(),
+	}, catalog, times)
+
+	var router *routing.Router
+	pages := pagecontext.NewRoutes(func() []web.Route { return router.Routes() })
+	button := &launcher.Launcher{People: users, Documents: documents, Inertia: pages.HasInertia}
+
+	app.Migrations(migrations.All...)
+	app.Assets(links.Name, folder("dist"))
+	app.Views(links.Name, folder("views"))
+	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
+		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
+	})
+	app.Web(func(route *routing.Router, _ *config.Config) {
+		router = route
+		routes{
+			prefix:           cfg.RoutePrefix,
+			reportsPerMinute: cfg.ReportsPerMinute,
+			people:           users,
+			pages:            handlers.Pages{Documents: documents},
+			reports: handlers.Reports{
+				Project:  cfg.Project,
+				MaxFiles: storage.Policy.MaxFiles,
+				Context: pagecontext.Collector{
+					Enabled:    cfg.Context.Enabled,
+					AppVersion: pagecontext.AppVersion(cfg.Context.AppVersion),
+					Routes:     pages,
+				},
+			},
+			attachments: handlers.Attachments{Files: storage, Texts: catalog},
+		}.register(route)
+	})
+
+	return nil
+}
+
+func (a Attachments) storage() files.Storage {
+	return files.Storage{
+		Policy:        files.Policy{MaxFiles: a.MaxFiles, MaxKB: a.MaxKB, Extensions: a.Extensions},
+		Disk:          a.Disk,
+		Directory:     a.Directory,
+		StripMetadata: a.StripMetadata,
+	}
+}
+
+// levels always has notes, and as much more as the app allows.
+func (m MCP) levels() []models.Level {
+	if !m.Enabled {
+		return nil
+	}
+
+	return models.Levels[:slices.Index(outcomes, m.Outcomes)+1]
+}
