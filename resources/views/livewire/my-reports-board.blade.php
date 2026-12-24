@@ -17,6 +17,8 @@
         </header>
     @endunless
 
+    @include('feedback-board::partials.session-ended', ['class' => 'fb-notice fb-notice--warning'])
+
     <div class="fb-segmented" role="group" aria-label="{{ __('feedback-board::feedback-board.reports.filter_label') }}">
         @foreach (\YousefAman\FeedbackBoard\Livewire\MyReportsBoard::FILTERS as $option)
             <button type="button" @class(['fb-segmented__btn', 'fb-tint' => $filter === $option]) aria-pressed="{{ $filter === $option ? 'true' : 'false' }}" wire:click="filterBy('{{ $option }}')">

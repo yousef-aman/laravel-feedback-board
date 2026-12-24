@@ -29,6 +29,7 @@
                     <button type="button" class="fb-btn" wire:click="$set('sent', false)">{{ __('feedback-board::feedback-board.form.send_another') }}</button>
                 </div>
             </div>
+            @include('feedback-board::partials.session-ended')
         </div>
     @else
         <form wire:submit="submit" class="fb-sheet">
@@ -106,6 +107,8 @@
                     <x-feedback-board::icon name="information-circle" />
                     <p>{{ $contextNote }} <span class="fb-context-note__url" dir="ltr">{{ $pageUrl }}</span></p>
                 </div>
+
+                @include('feedback-board::partials.session-ended')
             </div>
 
             <div class="fb-sheet__foot">

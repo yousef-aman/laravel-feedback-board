@@ -24,6 +24,7 @@
     @endif
 
     @error('move') <p class="fb-notice fb-notice--warning" role="alert">{{ $message }}</p> @enderror
+    @include('feedback-board::partials.session-ended', ['class' => 'fb-notice fb-notice--warning'])
 
     <div class="fb-kanban__columns">
         @foreach ($columns as $status => $items)

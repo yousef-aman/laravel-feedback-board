@@ -5,7 +5,8 @@ use Livewire\{Component, Livewire};
 use Livewire\Mechanisms\HandleComponents\Checksum;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Filament\Pages\MyFeedbackPage;
-use YousefAman\FeedbackBoard\Livewire\{FeedbackDetail, FeedbackForm, FeedbackItemModal, MyReportsBoard};
+use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, MyReportsBoard};
+use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Tests\Filament\FilamentTestUser;
 use YousefAman\FeedbackBoard\Tests\Guards\TestClient;
@@ -95,6 +96,19 @@ it('refuses every update of a component once the person it was rendered for is g
 
     $open->call('$refresh')->assertUnauthorized();
 })->with(fbComponents())->with(['another developer is signed in on it' => 'Dev two', 'nobody is signed in on it' => null]);
+
+it('has a place in every component that says so in the language of the page', function (string $component) {
+    config()->set('feedback-board.mcp.enabled', true);
+    if ($component === AgentKeys::class && ! AgentAccess::available()) {
+        $this->markTestSkipped('Without laravel/mcp the component shows nothing to press.');
+    }
+
+    app()->setLocale('ar');
+    $this->signIn($this->dev, 'web');
+
+    Livewire::test($component, property_exists($component, 'item') ? ['item' => $this->report] : [])
+        ->assertSeeHtml('<template data-fb-session')->assertSee('انتهت الجلسة');
+})->with(fbComponents());
 
 it('saves nothing for the person who signed in on the same guard since', function () {
     $this->signIn($this->client, 'client');

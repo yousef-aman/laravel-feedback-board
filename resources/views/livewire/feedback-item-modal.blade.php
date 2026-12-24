@@ -134,6 +134,7 @@
         @if ($imagesFailed)
             <p class="fb-error">{{ __('feedback-board::feedback-board.composer.images_failed') }}</p>
         @endif
+        @include('feedback-board::partials.session-ended')
     </form>
 
     @include('feedback-board::partials.lightbox')
