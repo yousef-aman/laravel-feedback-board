@@ -92,6 +92,7 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 
 	app.Services(&installed{people: users, documents: documents})
 	app.Migrations(migrations.All...)
+	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(handlers.NoStoreUnder{Path: cfg.RoutePrefix + apiPath}) })
 	app.Assets(links.Name, folder("dist"))
 	app.Views(links.Name, folder("views"))
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {

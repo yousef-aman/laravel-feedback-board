@@ -6,6 +6,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"reflect"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -37,7 +38,11 @@ func (u *Users[U]) Current(ctx context.Context) *Person {
 	if auth.ID(ctx) == "" {
 		return nil
 	}
-	person := u.person(*auth.User[U](ctx))
+	user := userOf[U](ctx)
+	if user == nil {
+		return nil
+	}
+	person := u.person(*user)
 
 	return &person
 }
@@ -56,6 +61,18 @@ func (u *Users[U]) SignIn(ctx context.Context, ref models.UserRef) (context.Cont
 	}
 
 	return auth.WithUser(ctx, &user), nil
+}
+
+// userOf gives nil for someone of another user type of the app. The framework tells it by a panic alone.
+func userOf[U any](ctx context.Context) *U {
+	defer func() {
+		raised := recover()
+		if text, _ := raised.(string); raised != nil && !strings.HasPrefix(text, "auth: this route's authentication logs in ") {
+			panic(raised)
+		}
+	}()
+
+	return auth.User[U](ctx)
 }
 
 func (u *Users[U]) Find(ctx context.Context, refs []models.UserRef) (map[models.UserRef]Person, error) {

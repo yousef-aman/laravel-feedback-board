@@ -28,7 +28,7 @@ func (p Person) Label() string {
 }
 
 type Directory interface {
-	// Current is nil for a guest.
+	// Current is nil for a guest, and for someone of another user type of the app.
 	Current(ctx context.Context) *Person
 	// SignIn makes a user the current one, without a session. Nobody is, if the user is gone.
 	SignIn(ctx context.Context, ref models.UserRef) (context.Context, error)
