@@ -1,5 +1,6 @@
 mod contract;
 pub mod pictures;
+mod rows;
 mod scenario;
 mod users;
 
@@ -17,6 +18,7 @@ use laravel::view::Html;
 use serde_json::{Value, json};
 
 pub use contract::{assert_recorded, recording};
+pub use rows::{comment_by, file_of};
 pub use scenario::Scenario;
 pub use users::{Account, Member, User};
 

@@ -1,5 +1,6 @@
 pub mod attachments;
 pub mod config;
+pub mod my_reports;
 pub mod reports;
 
 mod middleware;
@@ -31,9 +32,11 @@ pub fn routes(route: &mut Router, settings: &Settings) {
             .middleware((read_signed_query, Authenticate, identify))
             .group(|route| {
                 route.get("/config", config::show);
+                route.get("/reports", my_reports::index);
                 route
                     .post("/reports", reports::store)
                     .middleware(limit("reports", settings.reports_per_minute));
+                route.get("/reports/{feedback_item}", my_reports::show);
                 route
                     .post("/reports/{feedback_item}/attachments", attachments::store)
                     .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));

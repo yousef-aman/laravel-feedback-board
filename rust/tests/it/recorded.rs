@@ -3,7 +3,9 @@ use laravel::http::client::Attachment;
 use laravel::model::update;
 use laravel::testing::prelude::*;
 
-use crate::support::{Scenario, assert_recorded, create_recorded, document, pictures, recording};
+use crate::support::{
+    REPORTS, Scenario, assert_recorded, create_recorded, document, pictures, recording,
+};
 
 #[laravel::test(app = create_recorded)]
 async fn the_button_of_a_reporter(app: Application) -> laravel::Result<()> {
@@ -96,6 +98,43 @@ async fn a_new_report_and_its_file(app: Application) -> laravel::Result<()> {
 
     file.assert_status(201);
     assert_recorded("report-attachment", &file.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn the_reports_of_a_reporter(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    let answer = app.get(REPORTS).acting_as(scenario.person("lena")).await;
+
+    answer.assert_ok();
+    assert_recorded("reports", &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn a_report_as_its_reporter_reads_it(app: Application) -> laravel::Result<()> {
+    let scenario = Scenario::insert(&app).await?;
+
+    for (recording, person, id) in [
+        ("report-closed", "lena", 1),
+        ("report-declined", "lena", 2),
+        ("report-confirmed", "lena", 3),
+        ("report-reopened", "lena", 4),
+        ("report-conversation", "lena", 5),
+        ("report-asking", "lena", 8),
+        ("report-waiting", "lena", 10),
+        ("report-suggestion", "yara", 7),
+        ("report-own", "omar", 6),
+    ] {
+        let answer = app
+            .get(format!("{REPORTS}/{id}"))
+            .acting_as(scenario.person(person))
+            .await;
+
+        answer.assert_ok();
+        assert_recorded(recording, &answer.json());
+    }
     Ok(())
 }
 

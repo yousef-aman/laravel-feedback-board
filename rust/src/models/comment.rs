@@ -1,7 +1,11 @@
 use laravel::Enum;
-use laravel::model::model;
+use laravel::db::Condition;
+use laravel::model::{HasMany, model};
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use super::FeedbackAttachment;
+use crate::current_user::CurrentUser;
 
 #[model]
 pub struct FeedbackComment {
@@ -16,6 +20,20 @@ pub struct FeedbackComment {
     pub is_internal: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub attachments: HasMany<FeedbackAttachment>,
+}
+
+impl FeedbackComment {
+    // Everyone but the developers must only get comments through this.
+    pub fn is_public() -> Condition {
+        Self::is_internal.eq(false)
+    }
+
+    pub fn is_written_by(&self, user: &CurrentUser) -> bool {
+        self.author_type.as_ref() == Some(&user.kind) && self.author_id.as_ref() == Some(&user.id)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
