@@ -64,7 +64,7 @@ type Meta struct {
 	Context   *Context `json:"context,omitzero"`
 }
 
-// UnmarshalJSON takes an empty list too, as an older row may hold one in place of an empty object.
+// UnmarshalJSON takes an empty list too, as a row of the package for PHP may hold one in place of an empty object.
 func (m *Meta) UnmarshalJSON(data []byte) error {
 	if string(data) == "[]" {
 		*m = Meta{}
