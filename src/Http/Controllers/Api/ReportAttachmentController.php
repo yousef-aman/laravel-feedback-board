@@ -17,18 +17,19 @@ final class ReportAttachmentController
 
     public const PER_MINUTE = 60;
 
-    public function store(Request $request, FeedbackItem $report, AttachmentStorage $storage): JsonResponse
+    public function store(Request $request, AttachmentStorage $storage, string $report): JsonResponse
     {
         $user = app(FeedbackBoard::class)->resolveUser()['user'] ?? null;
+        $item = FeedbackItem::query()->findOrFail($report);
 
-        abort_unless($report->isReportedBy($user), 403);
+        abort_unless($item->isReportedBy($user), 403);
 
-        if ($report->created_at->lt(now()->subMinutes(self::WINDOW_MINUTES))) {
+        if ($item->created_at->lt(now()->subMinutes(self::WINDOW_MINUTES))) {
             throw Refusal::because('expired', 'The window for adding files to this report has closed.');
         }
 
         $data = $request->validate(['file' => ['required', ...$storage->allowedRules()]]);
-        $attachment = $storage->add($data['file'], $report);
+        $attachment = $storage->add($data['file'], $item);
 
         return response()->json(['data' => [
             'id' => $attachment->id,

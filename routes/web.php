@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\AnswerController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\CommentAttachmentController;
@@ -40,7 +41,8 @@ Route::middleware([AcceptJson::class, NoStore::class, ApplyReportPin::class, ...
 
         Route::post('reports', [ReportController::class, 'store'])
             ->middleware('throttle:feedback-board-reports')->name('reports.store');
-        Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])
+        // Published as {report} in 1.2; without the bindings, a host's own "report" does not replace it.
+        Route::post('reports/{report}/attachments', [ReportAttachmentController::class, 'store'])->withoutMiddleware(SubstituteBindings::class)
             ->whereNumber('report')->middleware('throttle:feedback-board-attachments')->name('reports.attachments.store');
 
         Route::get('reports', [MyReportsController::class, 'index'])->name('reports.index');
