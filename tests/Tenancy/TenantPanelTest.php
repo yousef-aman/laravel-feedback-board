@@ -62,6 +62,19 @@ it('saves a report submitted inside a tenant panel', function () {
     expect(FeedbackItem::where('title', 'Broken invoice')->exists())->toBeTrue();
 });
 
+it('updates My reports on a tenant panel page for the person who opened it only', function () {
+    $this->actingAs($client = TenantUser::create(['name' => 'Client']));
+    $report = FeedbackItem::factory()->for($client, 'reporter')->create(['title' => 'Client report']);
+    $html = $this->get(MyFeedbackPage::getUrl(panel: 'admin', tenant: $this->team))->assertOk()->getContent();
+    $page = $this->snapshotsIn($html)['feedback-board::my-reports-board'];
+
+    $opened = $this->updateComponents([$page, 'open', $report->id])->assertOk()->json('components.0.effects.html');
+    expect($opened)->toContain('Client report');
+
+    $this->actingAs(TenantUser::create(['name' => 'Another client']));
+    $this->updateComponents([$page, 'open', $report->id])->assertUnauthorized();
+});
+
 it('links the standalone My reports page from a tenant panel page that has no tenant', function () {
     $this->actingAs(TenantUser::create(['name' => 'Client']));
     Filament::setCurrentPanel(Filament::getPanel('admin'));

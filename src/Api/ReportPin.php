@@ -71,6 +71,24 @@ final class ReportPin
         return $pinned === null || self::matches($pinned, fn (string $key) => self::digest($guard, $user, $key));
     }
 
+    /** @return array{guard: string, user: string}|null whom this request acts for: its pin, or the person signed in on it */
+    public static function of(Request $request): ?array
+    {
+        $guard = $request->attributes->get(self::ATTRIBUTE);
+        $user = $request->attributes->get(self::USER_ATTRIBUTE);
+
+        if (is_string($guard) && is_string($user)) {
+            return ['guard' => $guard, 'user' => $user];
+        }
+
+        $person = app(FeedbackBoard::class)->resolveUser();
+
+        return $person === null ? null : [
+            'guard' => $person['guard'],
+            'user' => self::digest($person['guard'], $person['user'], self::keys()[0]),
+        ];
+    }
+
     public static function isLocale(string $locale): bool
     {
         return preg_match('/^[A-Za-z0-9_@-]{1,35}$/D', $locale) === 1;

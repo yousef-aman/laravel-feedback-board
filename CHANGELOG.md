@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Livewire screens stay with the person who opened them.** When someone else signed in in another tab, a report or a comment sent from a page that was already open was saved under their name, and "My reports" turned into theirs. An open page now goes on for the person who opened it, also when someone signs in on another guard. When another user signs in on the same guard, or nobody is signed in on it any more, nothing is saved.
 - **Relative times in Kurdish and Uzbek use the script of the other texts.** Times such as "5 minutes ago" were in Latin letters in Kurdish (`ku`) and in Cyrillic letters in Uzbek (`uz`). They are now in Arabic letters in Kurdish and in Latin letters in Uzbek.
 - **The board no longer gets slower in a long-running worker.** With Octane, for example, writing the median time to resolve took longer at each view of the board, until the worker restarted.
 - **The image of a prepared reply shows for every developer.** A developer whose browser was also signed in as a reporter, on another guard, could get a `403` instead of it.

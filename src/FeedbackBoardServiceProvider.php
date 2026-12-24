@@ -132,6 +132,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
             \YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class,
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
+        \YousefAman\FeedbackBoard\Support\ComponentPin::register();
 
         $this->limitPerUser('feedback-board-reports', fn () => (int) config('feedback-board.api.rate_limit', 10));
         $this->limitPerUser('feedback-board-attachments', fn () => \YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE);
