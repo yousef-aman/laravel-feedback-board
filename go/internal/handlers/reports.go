@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/lang"
+	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -120,21 +121,34 @@ func (h Reports) created(r *web.Request, report models.Report) (createdReport, e
 	}, nil
 }
 
-const maxAddressLength = 2048
+const (
+	maxAddressLength = 2048
+	maxBrowserLength = 2048
+)
 
 func (h Reports) meta(r *web.Request, page any) models.Meta {
 	// The page says its address, as a browser may send no Referer header, or only a part of it.
-	address := api.Clean(textAt(page, "url"))
-	if address == "" || utf8.RuneCountInString(address) > maxAddressLength {
-		address = api.Clean(r.Referer())
+	address := addressOf(textAt(page, "url"))
+	if address == "" {
+		address = addressOf(r.Referer())
 	}
 
 	return models.Meta{
 		URL:       address,
-		UserAgent: api.Clean(r.UserAgent()),
+		UserAgent: str.Take(api.Clean(r.UserAgent()), maxBrowserLength),
 		Locale:    lang.Locale(r),
 		Context:   h.Context.Collect(r, address, textAt(page, "inertia", "component")),
 	}
+}
+
+// addressOf is empty for an address that is too long, as a part of one leads elsewhere.
+func addressOf(text string) string {
+	address := api.Clean(text)
+	if utf8.RuneCountInString(address) > maxAddressLength {
+		return ""
+	}
+
+	return address
 }
 
 func textAt(input any, keys ...string) string {

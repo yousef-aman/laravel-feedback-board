@@ -195,6 +195,19 @@ func TestBrokenBytesInAHeaderAreKeptAsText(t *testing.T) {
 	}
 }
 
+func TestALongHeaderDoesNotFillTheReport(t *testing.T) {
+	t.Parallel()
+	client := testapp.New(t)
+	lena := client.ActingAs(testapp.CreateUser(t, client, testapp.User{}))
+
+	lena.WithHeader("User-Agent", strings.Repeat("é", 6000)).WithHeader("Referer", "https://app.test/"+strings.Repeat("x", 2048)).
+		PostJSON(reportsPath, body(nil)).AssertCreated()
+
+	if meta := onlyReport(t, client).Meta.V; meta.UserAgent != strings.Repeat("é", 2048) || meta.URL != "" {
+		t.Errorf("the report keeps %d bytes of the browser and the address %q", len(meta.UserAgent), meta.URL)
+	}
+}
+
 func TestReportsAreLimitedPerUser(t *testing.T) {
 	t.Parallel()
 	client := testapp.New(t, testapp.Configure(func(cfg *feedbackboard.Config) { cfg.ReportsPerMinute = 2 }))
