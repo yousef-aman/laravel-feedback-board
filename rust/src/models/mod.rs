@@ -9,7 +9,7 @@ mod read;
 pub use activity::{ActivityAction, FeedbackActivity};
 pub use agent_key::AgentLevel;
 pub use attachment::FeedbackAttachment;
-pub use comment::FeedbackComment;
+pub use comment::{AuthorRole, FeedbackComment};
 pub use item::{FeedbackItem, Priority, ReportPolicy, ReportType, ReporterAnswer, Status};
 
 #[cfg_attr(

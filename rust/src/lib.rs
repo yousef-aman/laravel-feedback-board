@@ -36,7 +36,7 @@ extern crate self as feedback_board;
 )]
 mod support;
 
-pub use events::FeedbackStatusChanged;
+pub use events::{FeedbackReplied, FeedbackStatusChanged};
 pub use models::Status;
 pub use person::{FeedbackUser, Person};
 pub use provider::FeedbackBoard;

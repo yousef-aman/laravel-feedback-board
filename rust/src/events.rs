@@ -3,6 +3,18 @@ use laravel::queue::Queueable;
 
 use crate::models::Status;
 
+/// A report got a comment: a reply, or a note between developers.
+#[derive(Clone, Debug, Event, Queueable)]
+pub struct FeedbackReplied {
+    pub report_id: i64,
+    pub comment_id: i64,
+    /// Whether only developers may read it.
+    pub is_internal: bool,
+    /// Whether another event of the same change already tells about it, such as
+    /// [`FeedbackStatusChanged`].
+    pub is_quiet: bool,
+}
+
 /// A report got another status.
 #[derive(Clone, Debug, Event, Queueable)]
 pub struct FeedbackStatusChanged {
