@@ -10,8 +10,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/events"
@@ -354,6 +356,19 @@ func TestAReplyIsSent(t *testing.T) {
 	}
 }
 
+func TestASentReplyHasTheMomentOfItsResolution(t *testing.T) {
+	t.Parallel()
+	d := newDesk(t, testapp.New(t))
+	report := d.report(models.Report{})
+	reply := d.prepared(models.PreparedReply{ReportID: report.ID})
+
+	d.must(d.replies.Send(d.Context(), reply, reply.Fingerprint(), d.omar.Ref(), models.ViaBoard))
+
+	if sent, resolved := d.reply(reply).SentAt, d.stored(report).ResolvedAt; sent == nil || !same(sent, resolved) {
+		t.Errorf("the reply was sent at %v, and the report was resolved at %v", sent, resolved)
+	}
+}
+
 func TestReleasingAReply(t *testing.T) {
 	t.Parallel()
 	d := newDesk(t, testapp.New(t))
@@ -520,6 +535,37 @@ func TestReturningTheApprovalsOfAKey(t *testing.T) {
 			t.Errorf("the reply was stored as %+v, want %+v", got, reply)
 		}
 	}
+}
+
+func TestABusyReplyStaysApprovedAndIsReported(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var reported []error
+		d := newDesk(t, testapp.New(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+			options.Errors.Report = func(_ context.Context, err error) { reported = append(reported, err) }
+		})))
+		approved := func() models.PreparedReply {
+			return d.approved(models.PreparedReply{ReportID: d.report(models.Report{}).ID, AgentKeyID: new(int64(7))}, d.omar, models.ViaTerminal)
+		}
+		busy, free := approved(), approved()
+		if held, err := cache.Lock(fmt.Sprintf("feedback-board:prepared:%d", busy.ReportID), time.Hour).Acquire(d.Context()); !held || err != nil {
+			t.Fatal("the lock is not free", err)
+		}
+
+		returned, err := d.replies.ReturnToDraft(d.Context(), 7)
+
+		if returned != 1 || err != nil {
+			t.Errorf("returned %d and %v, want 1", returned, err)
+		}
+		if got := d.reply(busy); got.State != models.ReplyApproved {
+			t.Errorf("the busy reply was stored as %+v, want an approved one", got)
+		}
+		if got := d.reply(free); !isDraft(got) {
+			t.Errorf("the free reply was stored as %+v, want a draft", got)
+		}
+		if len(reported) != 1 {
+			t.Errorf("reported %v, want one error for the busy reply", reported)
+		}
+	})
 }
 
 func TestEndingAReportDiscardsItsReply(t *testing.T) {

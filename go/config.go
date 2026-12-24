@@ -77,10 +77,11 @@ type MCP struct {
 	// replies that a developer sends, or "send". FEEDBACK_BOARD_MCP_OUTCOMES
 	// sets it.
 	Outcomes string
+	// ReplyMaxChars is the most characters in a reply that an agent wrote, also
+	// after a developer has edited it.
+	ReplyMaxChars int
 	// RequestsPerMinute is how many requests one key may send in a minute.
 	RequestsPerMinute int
-	// MaxReplyChars is the most characters in a reply that an agent prepares.
-	MaxReplyChars int
 	// MaxImages is the most screenshots in one answer.
 	MaxImages int
 	// MaxImageKB is the most kilobytes of a screenshot in an answer. A larger
@@ -118,7 +119,7 @@ func readConfig(env *config.Env) Config {
 			Enabled:           env.Bool("FEEDBACK_BOARD_MCP", false),
 			Outcomes:          env.Value("FEEDBACK_BOARD_MCP_OUTCOMES", "off", oneOf(outcomes)),
 			RequestsPerMinute: 60,
-			MaxReplyChars:     2000,
+			ReplyMaxChars:     2000,
 			MaxImages:         4,
 			MaxImageKB:        3 * 1024,
 		},
@@ -163,7 +164,7 @@ func (c *Config) check(app *config.Config) error {
 	require(!c.MCP.Enabled || c.MCP.Server != nil, "MCP is enabled, but MCP.Server is missing: set it to mcp.Server, from github.com/yousef-aman/laravel-feedback-board/go/mcp")
 	require(slices.Contains(outcomes, c.MCP.Outcomes), "MCP.Outcomes is %q, which isn't one of %s", c.MCP.Outcomes, strings.Join(outcomes, ", "))
 	require(c.MCP.RequestsPerMinute > 0, "MCP.RequestsPerMinute must be at least 1")
-	require(c.MCP.MaxReplyChars > 0, "MCP.MaxReplyChars must be at least 1")
+	require(c.MCP.ReplyMaxChars > 0, "MCP.ReplyMaxChars must be at least 1")
 	require(c.MCP.MaxImages > 0, "MCP.MaxImages must be at least 1")
 	require(c.MCP.MaxImageKB > 0, "MCP.MaxImageKB must be at least 1")
 

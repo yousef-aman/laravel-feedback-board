@@ -29,6 +29,8 @@ type Reports struct {
 	Once     once.Guard
 }
 
+const maxTextLength = 16000
+
 type newReport struct {
 	Type        models.Type `json:"type"`
 	Title       string      `json:"title"`
@@ -45,7 +47,7 @@ func (f *newReport) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Type, rule.Required, rule.In(models.Types...)),
 		rule.Field(&f.Title, rule.Required, api.Text, rule.Max(255)),
-		rule.Field(&f.Description, api.Text, rule.Max(16000)),
+		rule.Field(&f.Description, api.Text, rule.Max(maxTextLength)),
 	)
 }
 

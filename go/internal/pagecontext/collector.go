@@ -83,12 +83,15 @@ func routeURI(route web.Route) string {
 	return strings.TrimPrefix(route.URI, "/")
 }
 
+// filament serves every page of a panel with one function, and only the route's name tells them apart.
+const filament = "github.com/filamentphp/filament-laravel-go"
+
 func handler(route web.Route) *models.HandlerContext {
 	// The board's own pages are where the reporter happened to be, not what the report is about.
 	own := strings.HasPrefix(route.Name, links.Name+".")
 	// The framework writes "view", "inertia Orders/Show" or "redirect to /" for a route without a function.
 	isFunction := strings.Contains(route.Handler, ".") && !strings.Contains(route.Handler, " ")
-	if own || !isFunction {
+	if own || !isFunction || strings.HasPrefix(route.Handler, filament) {
 		return nil
 	}
 

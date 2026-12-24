@@ -77,7 +77,7 @@ func finishReport(settings agents.Settings) tool {
 			if call.arguments.Reply != nil {
 				text = *call.arguments.Reply
 			}
-			text, err := reports.AgentText(api.Clean(text), config.From(ctx).App.URL, settings.MaxReplyChars)
+			text, err := reports.AgentText(api.Clean(text), config.From(ctx).App.URL, settings.ReplyMaxChars)
 			if err != nil {
 				return nil, err
 			}

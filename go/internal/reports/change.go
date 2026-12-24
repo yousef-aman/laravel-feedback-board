@@ -217,7 +217,8 @@ func change(ctx context.Context, id int64, work func(ctx context.Context, report
 // tell dispatches an event after the commit. A listener that fails keeps no other event from being heard.
 func tell(ctx context.Context, happened any) error {
 	return db.AfterCommit(ctx, func(ctx context.Context) error {
-		if err := event.Dispatch(ctx, happened); err != nil {
+		// The change is saved, so it is told even when the browser that made it has gone.
+		if err := event.Dispatch(context.WithoutCancel(ctx), happened); err != nil {
 			laravel.Report(ctx, err)
 		}
 

@@ -27,7 +27,6 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/agents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/commands"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
@@ -37,7 +36,6 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 	"github.com/yousef-aman/laravel-feedback-board/go/migrations"
@@ -82,7 +80,6 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	}
 
 	storage := cfg.Attachments.storage()
-	replies := reports.PreparedReplies{Enabled: cfg.MCP.highestLevel().AtLeast(models.LevelDrafts), People: users}
 	documents := screens.New(screens.Settings{
 		Theme:  cfg.Theme,
 		Files:  storage.Policy,
@@ -101,6 +98,8 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
 	app.Commands(&commands.AgentKey{People: users, UserType: cfg.UserType, Levels: cfg.MCP.levels()})
+	guard := once.Guard{Texts: catalog}
+	comments := handlers.NewComment{Files: storage, Texts: catalog, Once: guard}
 	app.Web(func(route *routing.Router, _ *config.Config) {
 		router = route
 		routes{
@@ -116,28 +115,17 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 					AppVersion: pagecontext.AppVersion(cfg.Context.AppVersion),
 					Routes:     pages,
 				},
-				Once: once.Guard{Texts: catalog},
+				Once: guard,
 			},
+			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
+			board:       newBoard(cfg, users, catalog, comments),
 			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Texts: catalog},
 		}.register(route)
 	})
 	if cfg.MCP.Enabled {
-		app.Bare(func(route *routing.Router, _ *config.Config) {
-			agentRoutes{
-				prefix:            cfg.RoutePrefix,
-				requestsPerMinute: cfg.MCP.RequestsPerMinute,
-				authenticate:      agents.Authenticate{People: users, Highest: cfg.MCP.highestLevel()},
-				server: cfg.MCP.Server(agents.Settings{
-					Replies:       replies,
-					MaxReplyChars: cfg.MCP.MaxReplyChars,
-					AcceptsImages: len(storage.Policy.Images().Extensions) > 0,
-					MaxImages:     cfg.MCP.MaxImages,
-					MaxImageKB:    cfg.MCP.MaxImageKB,
-				}),
-				afterImages: handlers.AfterImages{Replies: replies, Files: storage, Texts: catalog},
-			}.register(route)
-		})
+		agents := newAgentRoutes(cfg, users, catalog, storage)
+		app.Bare(func(route *routing.Router, _ *config.Config) { agents.register(route) })
 	}
 
 	return nil
@@ -163,4 +151,9 @@ func (m MCP) levels() []models.Level {
 
 func (m MCP) highestLevel() models.Level {
 	return models.Levels[slices.Index(outcomes, m.Outcomes)]
+}
+
+// outcomesOn is whether agents may prepare replies.
+func (m MCP) outcomesOn() bool {
+	return len(m.levels()) > 1
 }

@@ -12,9 +12,10 @@ import (
 
 var ErrNoDisk = errors.New("the app has no such disk")
 
-// Remove deletes a file that no row needs any more. A failure is reported, as the change that led here is saved.
+// Remove deletes a file that no row needs any more. The change that led here is saved, so a failure is only
+// reported, and the end of the request stops nothing.
 func Remove(ctx context.Context, disk, path string) {
-	if err := remove(ctx, disk, path); err != nil {
+	if err := remove(context.WithoutCancel(ctx), disk, path); err != nil {
 		laravel.Report(ctx, fmt.Errorf("files: removing %s from the disk %s: %w", path, disk, err))
 	}
 }

@@ -3,6 +3,8 @@ package links
 
 import (
 	"context"
+	"crypto/sha1"
+	"encoding/hex"
 	"fmt"
 	"net/url"
 
@@ -63,6 +65,13 @@ func secured(ctx context.Context, route string, params ...any) (string, error) {
 	}
 
 	return address.String(), nil
+}
+
+// PreparedImage is another address for another file, so that no browser shows the image before from its cache.
+func PreparedImage(ctx context.Context, reply int64, path string) (string, error) {
+	version := sha1.Sum([]byte(path))
+
+	return urls.Route(ctx, Name+".prepared-replies.image", "prepared_reply", reply, "v", hex.EncodeToString(version[:])[:12])
 }
 
 // API takes the end of a route's name, such as reports.store.

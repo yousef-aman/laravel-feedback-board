@@ -335,6 +335,34 @@ func TestAListenerThatFails(t *testing.T) {
 	}
 }
 
+func TestAChangeIsToldAfterItsBrowserHasGone(t *testing.T) {
+	t.Parallel()
+	told, stopped := false, false
+	d := newDesk(t, testapp.New(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Listeners = []laravel.Listener{laravel.Listen(func(ctx context.Context, _ events.StatusChanged) error {
+			told, stopped = true, ctx.Err() != nil
+
+			return nil
+		})}
+	})))
+	report := d.report(models.Report{})
+	ctx, leave := context.WithCancel(d.Context())
+
+	d.must(db.Transaction(ctx, func(ctx context.Context) error {
+		d.must(db.AfterCommit(ctx, func(context.Context) error {
+			leave()
+
+			return nil
+		}))
+
+		return reports.ChangeStatus(ctx, report.ID, reports.Move{To: models.StatusInReview}, d.omar.Ref())
+	}))
+
+	if !told || stopped {
+		t.Errorf("the listener was told: %v, and stopped: %v", told, stopped)
+	}
+}
+
 func TestNothingIsToldOfAChangeThatIsUndone(t *testing.T) {
 	t.Parallel()
 	d := newDesk(t, testapp.New(t))

@@ -10,7 +10,7 @@ import (
 // Settings is what a [Server] needs from the board.
 type Settings struct {
 	Replies       reports.PreparedReplies
-	MaxReplyChars int
+	ReplyMaxChars int
 	// AcceptsImages is for an app whose settings allow a type of image.
 	AcceptsImages bool
 	MaxImages     int
