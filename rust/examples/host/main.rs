@@ -1,14 +1,12 @@
 //! A small application with the feedback board.
 //!
-//! `cargo run --example host` prepares a database and serves the application at
-//! <http://127.0.0.1:8000>. `SERVER_PORT` chooses another port, and `APP_LOCALE=ar` another
-//! language. The data stays next to the program, in the `target` directory.
+//! `cargo run --example host` serves it at <http://127.0.0.1:8000>. `SERVER_PORT` chooses another
+//! port, and `APP_LOCALE=ar` another language. The data stays in `target/example`.
 
 mod user;
 
-use std::path::PathBuf;
-use std::process::{Command, ExitCode};
-use std::{env, fs, io};
+use std::fs;
+use std::process::ExitCode;
 
 use feedback_board::FeedbackBoard;
 use laravel::Application;
@@ -16,66 +14,39 @@ use laravel::auth::{Auth, Authenticate};
 use laravel::config::filesystems::{Filesystems, LocalDisk};
 use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
-use laravel::{lang, model};
+use laravel::{db, lang, model};
 
 use crate::user::User;
 
 const BASE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/host");
+const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/target/example");
 
-laravel::db::migrations!(fn migrations = "examples/host/database/migrations");
+db::migrations!(fn migrations = "examples/host/database/migrations");
 
 fn main() -> ExitCode {
-    match start() {
-        Ok(code) => code,
-        Err(error) => {
-            eprintln!("The example can't keep its data next to its program: {error}");
-
-            ExitCode::FAILURE
-        }
-    }
+    configure().run()
 }
 
-fn start() -> io::Result<ExitCode> {
-    let program = env::current_exe()?;
-    let data = program.with_extension("data");
-    fs::create_dir_all(&data)?;
-
-    // Without a command the program serves, and then the tables have to be there.
-    if env::args_os().len() == 1 {
-        let prepared = Command::new(program).args(["migrate", "--seed"]).status()?;
-        if !prepared.success() {
-            return Ok(ExitCode::FAILURE);
-        }
-    }
-
-    Ok(configure(data).run())
-}
-
-fn configure(data: PathBuf) -> ApplicationBuilder {
-    let database = format!(
-        "sqlite://{}?mode=rwc",
-        data.join("database.sqlite").display()
-    );
-
+fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_envs([
             ("APP_BASE_PATH", BASE_PATH),
             ("APP_ENV", "local"),
             ("APP_KEY", "a key that only the example uses"),
             ("APP_NAME", "Acme"),
-            ("DATABASE_URL", &database),
+            (
+                "DATABASE_URL",
+                &format!("sqlite://{DATA}/database.sqlite?mode=rwc"),
+            ),
         ])
-        .with_config(move |config, _| {
-            let files = LocalDisk::new(data.join("files"));
+        .with_config(|config, _| {
+            let files = LocalDisk::new(format!("{DATA}/files"));
             config.section_mut::<Filesystems>().add_disk("local", files);
         })
         .with_providers(|providers| {
             providers.add(FeedbackBoard::<User>::new());
         })
         .with_migrations(migrations())
-        .with_seeders(|seeders, _| {
-            seeders.discover(env!("CARGO_CRATE_NAME"));
-        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
             auth.discover(env!("CARGO_CRATE_NAME"));
@@ -87,6 +58,12 @@ fn configure(data: PathBuf) -> ApplicationBuilder {
                 route.post("/login/{user}", login);
                 route.post("/logout", logout);
             });
+        })
+        .booted(async |_| {
+            fs::create_dir_all(DATA)?;
+            db::migrate().await?;
+
+            user::create_accounts().await
         })
 }
 

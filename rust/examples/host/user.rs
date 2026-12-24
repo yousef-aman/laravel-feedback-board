@@ -1,6 +1,5 @@
 use feedback_board::{FeedbackUser, Person};
 use laravel::auth::{Authenticatable, RememberToken};
-use laravel::db::seeder;
 use laravel::hash::PasswordHash;
 use laravel::model::{create, model};
 
@@ -27,8 +26,7 @@ impl FeedbackUser for User {
 }
 
 /// Someone who sends reports, and a developer who answers them.
-#[seeder(default)]
-async fn accounts() -> laravel::Result<()> {
+pub async fn create_accounts() -> laravel::Result<()> {
     if User::query().exists().await? {
         return Ok(());
     }
