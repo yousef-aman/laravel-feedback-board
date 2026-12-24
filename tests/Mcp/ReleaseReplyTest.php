@@ -84,6 +84,16 @@ it('names a draft that nobody approved', function () {
     release($dev, $item->id)->assertHasErrors(["Report {$item->id} has a draft that nobody approved yet", FeedbackBoard::reportUrl($item, 'developer')]);
 });
 
+it('names the draft, and that nothing waits, also to a key or client that cannot send', function (string $level, bool $trusted) {
+    $key = $this->keyFor($dev = $this->developer(), $level, 'send');
+    trustFor($trusted);
+    prepare($item = openReport(), 'Fixed.', $key);
+    $other = openReport();
+
+    release($dev, $item->id)->assertHasErrors(["Report {$item->id} has a draft that nobody approved yet", FeedbackBoard::reportUrl($item, 'developer')]);
+    release($dev, $other->id)->assertHasErrors(["Report {$other->id} has no approved reply waiting."]);
+})->with([['drafts', true], ['send', false]]);
+
 it('says when no reply is waiting', function () {
     $this->keyFor($dev = $this->developer(), 'send', 'send');
     trustFor(true);

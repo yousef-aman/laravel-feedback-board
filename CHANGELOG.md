@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The board no longer gets slower in a long-running worker.** With Octane, for example, writing the median time to resolve took longer at each view of the board, until the worker restarted.
 - **The board opens in a moment with thousands of reports.** On SQLite and PostgreSQL, counting the files of each card read the whole table of files again. With 10,000 reports on SQLite, that took 19 seconds, and takes one with the new indexes.
 - **A title stays on its line for a coding agent.** In the text of `list_reports`, a title with line breaks could look like more reports than there were.
+- **An agent is no longer sent to a button that is not there.** For a draft that nobody had approved, `release_reply` told a key or client that cannot send to have "Fix is live" pressed, which a draft's card does not have. It now says that the draft waits for a review.
 - **The image of a prepared reply shows for every developer.** A developer whose browser was also signed in as a reporter, on another guard, could get a `403` instead of it.
 - **The React button works in a locale such as `sr_RS@latin`.** Every report sent with it got `403` when the app's locale contained an `@`.
 - **The React button does not wait forever.** When the server gives no answer for 30 seconds, or an upload does not move for 60 seconds, the form stops waiting and says that sending failed.
