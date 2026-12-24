@@ -388,6 +388,12 @@ return [
         'image_alt' => '回复中附带的截图',
         'image_type_unknown' => '无法识别此图片的类型。',
     ],
+    'screens' => [
+        'load_failed' => '内容加载失败。',
+        'retry' => '重试',
+        'not_saved' => '未能保存。请重试。',
+        'too_many' => '短时间内请求过多。请稍等一分钟后重试。',
+    ],
     'standalone' => [
         'back' => '返回应用',
     ],

@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Captura de pantalla adjunta a la resposta',
         'image_type_unknown' => 'No s’ha pogut reconèixer el tipus d’aquesta imatge.',
     ],
+    'screens' => [
+        'load_failed' => 'No s’ha pogut carregar el contingut.',
+        'retry' => 'Tornar-ho a provar',
+        'not_saved' => 'Això no s’ha desat. Torna-ho a provar.',
+        'too_many' => 'Massa sol·licituds en poc temps. Espera un minut i torna-ho a provar.',
+    ],
     'standalone' => [
         'back' => 'Tornar a l’aplicació',
     ],

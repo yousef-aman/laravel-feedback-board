@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Schermafbeelding bij het antwoord',
         'image_type_unknown' => 'Het type van deze afbeelding kon niet worden herkend.',
     ],
+    'screens' => [
+        'load_failed' => 'Dit kon niet worden geladen.',
+        'retry' => 'Opnieuw proberen',
+        'not_saved' => 'Dit is niet opgeslagen. Probeer het opnieuw.',
+        'too_many' => 'Te veel verzoeken in korte tijd. Wacht een minuut en probeer het opnieuw.',
+    ],
     'standalone' => [
         'back' => 'Terug naar de app',
     ],

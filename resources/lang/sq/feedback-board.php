@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Pamje ekrani e bashkëngjitur te përgjigjja',
         'image_type_unknown' => 'Lloji i këtij imazhi nuk u njoh dot.',
     ],
+    'screens' => [
+        'load_failed' => 'Përmbajtja nuk u ngarkua dot.',
+        'retry' => 'Provo përsëri',
+        'not_saved' => 'Kjo nuk u ruajt. Provoni përsëri.',
+        'too_many' => 'Tepër shumë kërkesa brenda një kohe të shkurtër. Prisni një minutë dhe provoni përsëri.',
+    ],
     'standalone' => [
         'back' => 'Kthehu te aplikacioni',
     ],

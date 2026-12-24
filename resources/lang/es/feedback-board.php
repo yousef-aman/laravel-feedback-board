@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Captura de pantalla adjunta a la respuesta',
         'image_type_unknown' => 'No se pudo reconocer el tipo de esta imagen.',
     ],
+    'screens' => [
+        'load_failed' => 'No se pudo cargar el contenido.',
+        'retry' => 'Intentar de nuevo',
+        'not_saved' => 'Esto no se ha guardado. Inténtelo de nuevo.',
+        'too_many' => 'Demasiadas solicitudes en poco tiempo. Espere un minuto e inténtelo de nuevo.',
+    ],
     'standalone' => [
         'back' => 'Volver a la aplicación',
     ],

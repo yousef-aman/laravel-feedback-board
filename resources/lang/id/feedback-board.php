@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Tangkapan layar yang dilampirkan pada balasan',
         'image_type_unknown' => 'Jenis gambar ini tidak dapat dikenali.',
     ],
+    'screens' => [
+        'load_failed' => 'Konten gagal dimuat.',
+        'retry' => 'Coba lagi',
+        'not_saved' => 'Gagal disimpan. Silakan coba lagi.',
+        'too_many' => 'Terlalu banyak permintaan dalam waktu singkat. Tunggu satu menit, lalu coba lagi.',
+    ],
     'standalone' => [
         'back' => 'Kembali ke aplikasi',
     ],

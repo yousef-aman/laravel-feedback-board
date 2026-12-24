@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Ảnh chụp màn hình đính kèm câu trả lời',
         'image_type_unknown' => 'Không nhận dạng được loại của ảnh này.',
     ],
+    'screens' => [
+        'load_failed' => 'Không tải được nội dung.',
+        'retry' => 'Thử lại',
+        'not_saved' => 'Nội dung này chưa được lưu. Vui lòng thử lại.',
+        'too_many' => 'Quá nhiều yêu cầu trong thời gian ngắn. Vui lòng đợi một phút rồi thử lại.',
+    ],
     'standalone' => [
         'back' => 'Quay lại ứng dụng',
     ],

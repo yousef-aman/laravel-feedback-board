@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Picha ya skrini iliyoambatishwa kwenye jibu',
         'image_type_unknown' => 'Aina ya picha hii haikuweza kutambuliwa.',
     ],
+    'screens' => [
+        'load_failed' => 'Maudhui hayakuweza kupakiwa.',
+        'retry' => 'Jaribu tena',
+        'not_saved' => 'Hii haikuhifadhiwa. Jaribu tena.',
+        'too_many' => 'Maombi mengi mno kwa muda mfupi. Subiri dakika moja kisha ujaribu tena.',
+    ],
     'standalone' => [
         'back' => 'Rudi kwenye programu',
     ],

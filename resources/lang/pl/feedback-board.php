@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Zrzut ekranu dołączony do odpowiedzi',
         'image_type_unknown' => 'Nie udało się rozpoznać typu tego obrazu.',
     ],
+    'screens' => [
+        'load_failed' => 'Nie udało się załadować treści.',
+        'retry' => 'Spróbuj ponownie',
+        'not_saved' => 'Nie udało się tego zapisać. Spróbuj ponownie.',
+        'too_many' => 'Zbyt wiele żądań w krótkim czasie. Poczekaj minutę i spróbuj ponownie.',
+    ],
     'standalone' => [
         'back' => 'Wróć do aplikacji',
     ],

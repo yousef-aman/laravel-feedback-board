@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Snimak ekrana priložen uz odgovor',
         'image_type_unknown' => 'Vrstu ove slike nije bilo moguće prepoznati.',
     ],
+    'screens' => [
+        'load_failed' => 'Sadržaj nije bilo moguće učitati.',
+        'retry' => 'Pokušajte ponovo',
+        'not_saved' => 'Ovo nije sačuvano. Pokušajte ponovo.',
+        'too_many' => 'Previše zahtjeva u kratkom vremenu. Sačekajte minutu i pokušajte ponovo.',
+    ],
     'standalone' => [
         'back' => 'Nazad u aplikaciju',
     ],

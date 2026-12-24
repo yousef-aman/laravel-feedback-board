@@ -388,6 +388,12 @@ return [
         'image_alt' => 'An die Antwort angehängter Screenshot',
         'image_type_unknown' => 'Der Typ dieses Bildes konnte nicht erkannt werden.',
     ],
+    'screens' => [
+        'load_failed' => 'Der Inhalt konnte nicht geladen werden.',
+        'retry' => 'Erneut versuchen',
+        'not_saved' => 'Das wurde nicht gespeichert. Versuchen Sie es noch einmal.',
+        'too_many' => 'Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann noch einmal.',
+    ],
     'standalone' => [
         'back' => 'Zurück zur App',
     ],

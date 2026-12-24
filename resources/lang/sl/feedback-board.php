@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Posnetek zaslona, priložen odgovoru',
         'image_type_unknown' => 'Vrste te slike ni bilo mogoče prepoznati.',
     ],
+    'screens' => [
+        'load_failed' => 'Vsebine ni bilo mogoče naložiti.',
+        'retry' => 'Poskusi znova',
+        'not_saved' => 'To ni bilo shranjeno. Poskusite znova.',
+        'too_many' => 'Preveč zahtev v kratkem času. Počakajte minuto in poskusite znova.',
+    ],
     'standalone' => [
         'back' => 'Nazaj v aplikacijo',
     ],

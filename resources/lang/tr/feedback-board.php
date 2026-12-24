@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Yanıta eklenen ekran görüntüsü',
         'image_type_unknown' => 'Bu görselin türü tanınamadı.',
     ],
+    'screens' => [
+        'load_failed' => 'İçerik yüklenemedi.',
+        'retry' => 'Tekrar dene',
+        'not_saved' => 'Kaydedilemedi. Tekrar deneyin.',
+        'too_many' => 'Kısa sürede çok fazla istek gönderildi. Bir dakika bekleyip tekrar deneyin.',
+    ],
     'standalone' => [
         'back' => 'Uygulamaya dön',
     ],
