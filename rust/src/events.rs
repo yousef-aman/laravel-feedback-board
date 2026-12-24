@@ -32,3 +32,11 @@ pub struct FeedbackStatusChanged {
     /// The ID of the comment that explains the change, if there is one.
     pub reply_id: Option<i64>,
 }
+
+/// The reporter of a resolved report said that the problem is still there.
+#[derive(Clone, Debug, Event, Queueable)]
+pub struct FeedbackReopened {
+    pub report_id: i64,
+    /// The ID of the comment that says what is still wrong, if the reporter wrote one.
+    pub reply_id: Option<i64>,
+}

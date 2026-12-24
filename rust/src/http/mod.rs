@@ -1,3 +1,4 @@
+pub mod answers;
 pub mod attachments;
 pub mod config;
 pub mod my_reports;
@@ -46,6 +47,9 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                 route
                     .post("/reports/{feedback_item}/replies", replies::store)
                     .middleware((limit("replies", replies::PER_MINUTE), uploads(settings)));
+                route
+                    .post("/reports/{feedback_item}/answer", answers::store)
+                    .middleware(limit("replies", replies::PER_MINUTE));
             });
     });
 }

@@ -6,7 +6,7 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-use crate::support::{REPORTS, User, comment_by, create, file_of, send_report};
+use crate::support::{REPORTS, User, comment_by, create, file_of, send_report, time_of};
 
 async fn list(app: &Application, user: &User) -> Value {
     let answer = app.get(REPORTS).acting_as(user).await;
@@ -187,14 +187,7 @@ async fn a_report_says_until_when_it_was_read_before(app: Application) -> larave
     );
     let lena = User::factory().create().await?;
     let [report, other] = [sent_by(&app, &lena).await, sent_by(&app, &lena).await];
-    let column =
-        async |report: i64, column: &str| -> laravel::Result<Option<laravel::time::Timestamp>> {
-            db::table("feedback_items")
-                .filter(db::col("id").eq(report))
-                .value(column)
-                .await
-        };
-    let changed = column(report, "updated_at").await?;
+    let changed = time_of(report, "updated_at").await?;
     app.travel(1.days());
 
     let first = open(&app, &lena, report).await;
@@ -213,11 +206,11 @@ async fn a_report_says_until_when_it_was_read_before(app: Application) -> larave
         "2026-10-31T09:00:00+00:00"
     );
     assert_eq!(
-        column(report, "reporter_read_at").await?,
+        time_of(report, "reporter_read_at").await?,
         Some(laravel::now().timestamp())
     );
-    assert_eq!(column(report, "updated_at").await?, changed);
-    assert_eq!(column(other, "reporter_read_at").await?, None);
+    assert_eq!(time_of(report, "updated_at").await?, changed);
+    assert_eq!(time_of(other, "reporter_read_at").await?, None);
     Ok(())
 }
 
