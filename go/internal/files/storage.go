@@ -42,21 +42,24 @@ func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment m
 }
 
 func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64) (*models.Attachment, error) {
-	file, err := s.Save(ctx, upload, reportID, func(ctx context.Context) (*int64, error) {
+	var file *models.Attachment
+	err := s.Save(ctx, upload, reportID, func(ctx context.Context, written []models.Attachment) error {
 		// One upload at a time: two at once would both count the files before the other's.
 		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID); err != nil {
-			return nil, err
+			return err
 		}
 		count, err := model.Query[models.Attachment]().
 			WhereEq("feedback_item_id", reportID).WhereEq("feedback_comment_id", commentID).Count(ctx)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if count >= s.Policy.MaxFiles {
-			return nil, ErrFull
+			return ErrFull
 		}
+		file = &written[0]
+		file.CommentID = commentID
 
-		return commentID, nil
+		return model.Create(ctx, file)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("files: saving a file of report %d: %w", reportID, err)
@@ -65,40 +68,28 @@ func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, co
 	return file, nil
 }
 
-// Save stores a file together with what save writes, or neither of them. Without an upload only save runs.
-// save returns the key of the comment that has the file, or nil when it is the report's own.
-func (s Storage) Save(ctx context.Context, upload *web.Upload, reportID int64, save func(ctx context.Context) (*int64, error)) (*models.Attachment, error) {
-	var file *models.Attachment
-	if upload != nil {
-		var err error
-		if file, err = s.write(ctx, upload, reportID); err != nil {
-			return nil, fmt.Errorf("files: writing a file of report %d: %w", reportID, err)
-		}
+// Save writes an upload to the disk, then runs save in a transaction with the row that it has to create. Without an
+// upload there is no row. When nothing was saved, the file goes again.
+func (s Storage) Save(ctx context.Context, upload *web.Upload, reportID int64, save func(ctx context.Context, written []models.Attachment) error) error {
+	if upload == nil {
+		return db.Transaction(ctx, func(ctx context.Context) error { return save(ctx, nil) })
 	}
-
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		commentID, err := save(ctx)
-		if err != nil || file == nil {
-			return err
-		}
-		file.CommentID = commentID
-
-		return model.Create(ctx, file)
-	})
+	// The disk comes first, as a slow one would keep rows locked.
+	file, err := s.write(ctx, upload, reportID)
 	if err != nil {
-		if file != nil {
-			if left := s.discard(ctx, file); left != nil {
-				laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
-			}
-		}
-
-		return nil, err
+		return fmt.Errorf("files: writing a file of report %d: %w", reportID, err)
 	}
 
-	return file, nil
+	err = db.Transaction(ctx, func(ctx context.Context) error { return save(ctx, []models.Attachment{*file}) })
+	if err != nil {
+		if left := s.discard(ctx, *file); left != nil {
+			laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
+		}
+	}
+
+	return err
 }
 
-// write comes before the transaction, as a slow disk would keep rows locked.
 func (s Storage) write(ctx context.Context, upload *web.Upload, reportID int64) (*models.Attachment, error) {
 	opened, err := upload.Open()
 	if err != nil {
@@ -139,7 +130,7 @@ func (s Storage) content(upload *web.Upload, opened *os.File) (io.Reader, int64,
 	return bytes.NewReader(image), int64(len(image)), nil
 }
 
-func (s Storage) discard(ctx context.Context, file *models.Attachment) error {
+func (s Storage) discard(ctx context.Context, file models.Attachment) error {
 	ctx = context.WithoutCancel(ctx)
 	// A commit can succeed although its answer got lost, and that row needs its file.
 	saved, err := model.Query[models.Attachment]().WhereEq("path", file.Path).Exists(db.Writer(ctx))
