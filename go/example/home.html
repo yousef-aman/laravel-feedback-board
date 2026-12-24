@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="{{ htmlLang }}" dir="{{ if eq htmlLang "ar" }}rtl{{ else }}ltr{{ end }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ config.App.Name }}</title>
+    <style>
+        body { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+        form { display: inline; }
+    </style>
+</head>
+<body>
+    <h1>{{ config.App.Name }}</h1>
+{{- if auth }}
+    <p>{{ user.Name }}</p>
+    <ul>
+        <li><a href="{{ route "feedback-board.page" }}">My reports</a></li>
+{{- if user.IsAdmin }}
+        <li><a href="{{ route "feedback-board.board.page" }}">Board of the developers</a></li>
+{{- end }}
+    </ul>
+    <form method="post" action="{{ route "sign-out" }}">{{ csrfField }}<button>Sign out</button></form>
+{{- else }}
+    <form method="post" action="{{ route "sign-in" "user" 1 }}">{{ csrfField }}<button>Sign in as a reporter</button></form>
+    <form method="post" action="{{ route "sign-in" "user" 2 }}">{{ csrfField }}<button>Sign in as a developer</button></form>
+{{- end }}
+    <p><a href="{{ route "language" "locale" "en" }}" lang="en">English</a> · <a href="{{ route "language" "locale" "ar" }}" lang="ar">العربية</a></p>
+    {{ feedbackBoard }}
+</body>
+</html>
