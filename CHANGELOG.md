@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
 
 - **Photos lose their metadata.** The location, the camera details and other metadata are removed from JPEG, PNG and WebP uploads before they are stored, in reports, replies and the agent's "after" image. The picture is not compressed again, and a JPEG's orientation is kept. New config key: `attachments.strip_metadata` (default `true`).
@@ -155,7 +157,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.0.2...v1.1.0

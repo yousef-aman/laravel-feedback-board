@@ -822,7 +822,7 @@ Reference implementations:
 
 Shipped in 1.0: destination drivers (signed webhook, Slack, GitHub Issues), in-app AI triage (Level A) and the AI runner contract (Level B/C).
 
-Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps. Shipped in 1.3: ending a report over MCP, the reporter's answer to a resolved report, and the board numbers.
+Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps. Shipped in 1.3: ending a report over MCP, the reporter's answer to a resolved report, and the board numbers. Shipped in 1.4: metadata removed from uploaded photos, and forgetting a reporter whose account is deleted.
 
 Planned: receiving signed reports from another system, and Filament Neo support once Neo reaches beta.
 
