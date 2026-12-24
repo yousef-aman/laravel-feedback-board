@@ -248,6 +248,32 @@ func TestADeveloperSendsFromTheTerminal(t *testing.T) {
 	told.AssertDispatchedTimes[events.StatusChanged](3)
 }
 
+func TestAReplyIsSentWhenTheAgentGoesAway(t *testing.T) {
+	t.Parallel()
+	type clientKey struct{}
+	a := newSender(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.QueryListener = func(ctx context.Context, query db.ExecutedQuery) {
+			if leave, ok := ctx.Value(clientKey{}).(context.CancelFunc); ok && strings.HasPrefix(query.SQL, "insert") {
+				leave()
+			}
+		}
+	}))
+	a.connection = a.connection.WithContext(func(ctx context.Context) context.Context {
+		ctx, leave := context.WithCancel(ctx)
+
+		return context.WithValue(ctx, clientKey{}, leave)
+	})
+	report := a.report(models.Report{})
+	told := eventtest.New(a.Client, eventtest.Only(events.StatusChanged{}))
+
+	a.says("finish_report", args{"id": report.ID, "reply": "Done.", "live": true})
+
+	if stored := a.stored(report); stored.Status != models.StatusResolved {
+		t.Errorf("the report is %s, want resolved", stored.Status)
+	}
+	told.AssertDispatchedTimes[events.StatusChanged](1)
+}
+
 func TestOnlyADeveloperWhoWasAskedSends(t *testing.T) {
 	t.Parallel()
 

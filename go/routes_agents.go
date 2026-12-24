@@ -46,7 +46,7 @@ func newAgentRoutes(cfg Config, replies reports.PreparedReplies, catalog *texts.
 }
 
 func (a agentRoutes) register(route *routing.Router) {
-	board := route.Prefix(a.prefix).Name(links.Name + ".")
+	board := route.Prefix(a.prefix).Name(links.Name + ".").Middleware(web.MiddlewareFunc(handlers.ToTheEnd))
 
 	board.Middleware(a.authenticate, perKey("mcp", a.requestsPerMinute)).JSON().
 		Handle("/mcp", a.server).Name("mcp")
