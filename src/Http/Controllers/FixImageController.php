@@ -67,7 +67,10 @@ class FixImageController
     public function show(string $preparedReply): StreamedResponse
     {
         abort_unless(AgentAccess::outcomesOn(), 404);
-        abort_unless(FeedbackItemPolicy::isDeveloper(app(FeedbackBoard::class)->user()), 403);
+        // Like an attachment: the browser may also hold a reporter's session.
+        abort_unless(collect(app(FeedbackBoard::class)->recognisedUsers())->contains(
+            fn (array $entry): bool => FeedbackItemPolicy::isDeveloper($entry['user']),
+        ), 403);
         $reply = ctype_digit($preparedReply) ? FeedbackPreparedReply::find((int) $preparedReply) : null;
         abort_unless($reply !== null && $reply->hasImage() && Images::matches($reply->image_mime, $reply->image_name), 404);
 
