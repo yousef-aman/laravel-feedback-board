@@ -1,10 +1,12 @@
 mod current_user;
 mod directory;
 mod files;
+mod locale;
 mod models;
 mod person;
 mod provider;
 mod settings;
+mod texts;
 
 #[cfg(test)]
 extern crate self as feedback_board;

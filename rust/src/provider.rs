@@ -2,11 +2,13 @@ use std::sync::Arc;
 
 use laravel::config::{Config, Env};
 use laravel::container::Registrar;
+use laravel::embed::Embedded;
 use laravel::foundation::ServiceProvider;
 
 use crate::directory::{Directory, Users};
 use crate::migrations;
 use crate::person::FeedbackUser;
+use crate::texts::Texts;
 
 /// Adds the feedback board to an application whose users are `U`.
 ///
@@ -31,6 +33,7 @@ use crate::person::FeedbackUser;
 /// ```
 pub struct FeedbackBoard<U> {
     users: Users<U>,
+    texts: Option<Embedded>,
 }
 
 impl<U> FeedbackBoard<U> {
@@ -38,7 +41,24 @@ impl<U> FeedbackBoard<U> {
     pub const fn new() -> Self {
         Self {
             users: Users::new(),
+            texts: None,
         }
+    }
+
+    /// Replaces texts of the screens, and adds languages.
+    ///
+    /// The files are named after their locale, such as `ar.json`. They have the shape of the
+    /// package's own files, and only need the texts that differ:
+    ///
+    /// ```json
+    /// { "launcher": "Tell us", "form": { "submit": "Send" } }
+    /// ```
+    ///
+    /// Embed the directory: `.texts(laravel::embed!("lang/feedback-board"))`.
+    #[must_use]
+    pub const fn texts(mut self, files: Embedded) -> Self {
+        self.texts = Some(files);
+        self
     }
 }
 
@@ -54,7 +74,10 @@ impl<U: FeedbackUser> ServiceProvider for FeedbackBoard<U> {
     }
 
     fn register(&self, app: &mut Registrar) {
+        let fallback = app.config().app.fallback_locale.clone();
+
         app.instance_as(Arc::new(self.users) as Arc<dyn Directory>);
+        app.instance(Texts::new(self.texts, fallback));
         app.migrations().add(migrations());
     }
 }
