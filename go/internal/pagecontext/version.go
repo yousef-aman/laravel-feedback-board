@@ -15,18 +15,25 @@ func AppVersion(configured string) string {
 	if len(version) > 0 {
 		return string(version[:min(len(version), maxVersionLength)])
 	}
+	revision := Revision()
+
+	return revision[:min(len(revision), shortCommitLength)]
+}
+
+// Revision is the commit that the program was built from, or empty.
+func Revision() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return ""
 	}
 
-	return commit(info.Settings)
+	return revisionIn(info.Settings)
 }
 
-func commit(settings []debug.BuildSetting) string {
+func revisionIn(settings []debug.BuildSetting) string {
 	for _, setting := range settings {
-		if setting.Key == "vcs.revision" && len(setting.Value) >= shortCommitLength {
-			return setting.Value[:shortCommitLength]
+		if setting.Key == "vcs.revision" {
+			return setting.Value
 		}
 	}
 

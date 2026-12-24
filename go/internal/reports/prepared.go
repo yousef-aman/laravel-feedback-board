@@ -44,12 +44,32 @@ func (p PreparedReplies) Waiting(ctx context.Context, report models.Report) (*mo
 	if !p.Enabled || !report.Status.Open() {
 		return nil, nil
 	}
-	waiting, err := waitingReplies(ctx, report.ID)
+
+	return NewestWaiting(ctx, report.ID)
+}
+
+// NewestWaiting is nil for a report without a prepared reply that waits.
+func NewestWaiting(ctx context.Context, reportID int64) (*models.PreparedReply, error) {
+	waiting, err := waitingReplies(ctx, reportID)
 	if err != nil || len(waiting) == 0 {
 		return nil, err
 	}
 
 	return &waiting[0], nil
+}
+
+// ApprovedFixes are the replies that wait until their fix is live.
+func ApprovedFixes(ctx context.Context) ([]models.PreparedReply, error) {
+	approved, err := model.Query[models.PreparedReply]().
+		WhereEq("state", models.ReplyApproved).
+		WhereEq("outcome", models.StatusResolved).
+		OrderBy("id").
+		Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reports: finding the approved replies: %w", err)
+	}
+
+	return approved, nil
 }
 
 // AgentReply is what an agent wrote for the reporter of a report that it finished.

@@ -28,6 +28,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/commands"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/launcher"
@@ -37,6 +38,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/once"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/pagecontext"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/screens"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 	"github.com/yousef-aman/laravel-feedback-board/go/migrations"
@@ -116,6 +118,14 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
 		return template.FuncMap{"feedbackBoard": button.ForPage(ctx)}
 	})
+	app.Commands(
+		&commands.ForgetReporter{UserType: cfg.UserType},
+		&commands.ReleaseReplies{
+			Replies:  reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users},
+			SendsAll: cfg.MCP.Outcomes == "send",
+			Revision: pagecontext.Revision(),
+		},
+	)
 	guard := once.Guard{Texts: catalog}
 	comments := handlers.NewComment{Files: storage, Texts: catalog, Once: guard}
 	app.Web(func(route *routing.Router, _ *config.Config) {
