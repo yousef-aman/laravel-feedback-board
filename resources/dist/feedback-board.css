@@ -2065,6 +2065,34 @@
     letter-spacing: 0.01em;
 }
 
+/* The badges make room for the mark, however long its word is. A cover does not: it lies under the mark. */
+@supports (float: inline-end) {
+    .fb-card__news {
+        position: relative;
+        inset: auto;
+        float: inline-end;
+        margin-block-start: 0.5rem;
+        margin-inline: 0.375rem 0.5rem;
+    }
+
+    .fb-card__news + .fb-card__cover {
+        float: inline-start;
+        margin-inline-end: -100%;
+    }
+
+    .fb-card__news + .fb-card__cover + .fb-card__body {
+        clear: both;
+    }
+
+    .fb-card__news + .fb-card__body {
+        display: block;
+    }
+
+    .fb-card__news + .fb-card__body > * + * {
+        margin-block-start: 0.5rem;
+    }
+}
+
 .fb-card__cover {
     display: block;
     inline-size: 100%;

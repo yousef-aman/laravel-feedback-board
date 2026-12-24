@@ -239,6 +239,13 @@ it('positions the scrollers of the report dialog, so those spans cannot make its
     expect($rules->pluck('body')->implode(';'))->toMatch('/(?:^|;|\s)position:\s*relative;/');
 })->with(['.fb-dialog__main', '.fb-dialog__side']);
 
+it('gives the mark on a card a place of its own, so it cannot lie on the badges', function () {
+    $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => str_contains((string) $r['at'], 'float: inline-end') && $r['selector'] === '.fb-card__news');
+
+    expect($rule['body'])->toMatch('/(?:^|;|\s)position:\s*relative;/')
+        ->and($rule['body'])->toMatch('/(?:^|;|\s)float:\s*inline-end;/');
+});
+
 it('sizes the reply input to two rows', function () {
     $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-reply__input');
 
