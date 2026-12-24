@@ -26,7 +26,16 @@
               /* What a person sends again may be refused again, and is then said again; a poll repeats nothing. */
               if (components.some(({ calls }) => calls.some(({ method }) => ! method.startsWith('$')))) tell([]);
 
+              let panels;
+              const restore = () => panels && setTimeout(() => { window.filamentErrorNotifications = panels; });
+
               alone && respond(({ response }) => {
+                  /* A Filament panel with debug off would also send a notice of its own, and the request for that notice leads to the login page. */
+                  if (response.redirected || response.status === 401 || response.status === 419) {
+                      panels = window.filamentErrorNotifications;
+                      window.filamentErrorNotifications = null;
+                  }
+
                   /* A redirect leads to a login page, and Livewire would follow it. */
                   const take = ({ ok, status, redirected }) => Object.defineProperties(response, { ok: { value: ok && ! redirected }, status: { value: redirected ? 401 : status } });
                   if (response.redirected) return take(response);
@@ -47,8 +56,9 @@
                       }
                   };
               });
-              succeed(() => tell([]));
+              succeed(() => { restore(); tell([]); });
               fail(({ status, preventDefault }) => {
+                  restore();
                   /* In Livewire 4, wire:loading puts back the disabled state that wire:submit gave to the send button. */
                   setTimeout(() => ours.forEach(({ id }) => document.querySelectorAll(`[wire\\:id='${id}'] form[wire\\:submit] [type=submit]`).forEach((button) => { button.disabled = false; })));
                   if (status !== 401 && status !== 419) return;

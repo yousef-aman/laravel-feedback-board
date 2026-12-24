@@ -144,6 +144,27 @@ describe('requests of the host', () => {
     })
 })
 
+it('keeps the notice of a Filament panel from following a refusal, since asking for it would leave the page', async () => {
+    const notices = { '': { title: 'Error while loading page' } }
+    const page = window as { filamentErrorNotifications?: object | null }
+    const seen: unknown[] = []
+    const wait = () => new Promise((resolve) => setTimeout(resolve))
+    // The hook of Filament is registered first, so it looks before the one of the package.
+    hooks.push(({ fail }) => fail(() => seen.push(page.filamentErrorNotifications)))
+    start('<div wire:id="form"><place id="form"></div>')
+
+    for (const response of [answer(401), answer(419), answer(200, true), answer(500)]) {
+        page.filamentErrorNotifications = notices
+        await send([{ id: 'form' }], response)
+        await wait()
+        expect(page.filamentErrorNotifications).toBe(notices)
+    }
+    expect(seen).toEqual([null, null, null, notices])
+
+    await send([{ id: 'counter', ours: false }], answer(401))
+    expect(seen[seen.length - 1]).toBe(notices)
+})
+
 it('gives back the send button that Livewire 4 leaves disabled, whatever the refusal was', async () => {
     start('<div wire:id="form"><form wire:submit="submit"><button type="submit"></button><place id="form"></form></div><div wire:id="other"><form wire:submit="save"><button type="submit" disabled></button></form></div>')
     const [button, other] = document.querySelectorAll('button')
