@@ -187,11 +187,11 @@ describe('the texts', function () {
         $form = ['uploading', 'max_files_reached', 'file_too_large', 'file_type_not_allowed', 'error_session', 'attachments_hint'];
         $whole = ['close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'standalone', 'screens'];
 
-        expect(FeedbackBoard::reportsConfig()['strings'])->toEqualCanonicalizing([
+        expect(FeedbackBoard::reportsConfig()['strings'])->toEqual([
             ...Arr::only($english, [...$whole, 'reports', 'item']),
             'form' => Arr::only($english['form'], [...$form, 'cancel']),
             'board' => Arr::only($english['board'], ['my_reports', 'new_report', 'empty_reports', 'attachments']),
-        ])->and(FeedbackBoard::boardConfig()['strings'])->toEqualCanonicalizing([
+        ])->and(FeedbackBoard::boardConfig()['strings'])->toEqual([
             ...Arr::only($english, [...$whole, 'priority', 'activity', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board']),
             'form' => Arr::only($english['form'], $form),
             'item' => Arr::only($english['item'], ['description', 'no_description']),
