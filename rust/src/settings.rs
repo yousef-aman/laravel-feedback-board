@@ -65,6 +65,15 @@ pub struct Settings {
     #[env("FEEDBACK_BOARD_APP_VERSION")]
     pub app_version: Option<String>,
 
+    /// Who hears by mail about a new report and what its reporter writes, unless the application
+    /// names its developers with [`notify_developers`](crate::FeedbackBoard::notify_developers).
+    #[env("FEEDBACK_BOARD_DEVELOPER_EMAIL", separator = ",")]
+    pub developer_emails: Vec<String>,
+
+    /// Whether the package sends mail.
+    #[section(default = true)]
+    pub mail: bool,
+
     /// The name for the application's users in the `*_type` columns.
     #[section(default = "user")]
     pub user_type: String,

@@ -5,8 +5,10 @@
 //! providers.
 
 mod actions;
+mod commands;
 mod context;
 mod current_user;
+mod deployed;
 mod directory;
 mod documents;
 mod events;
@@ -16,6 +18,7 @@ mod files;
 mod http;
 mod launcher;
 mod locale;
+mod mail;
 mod models;
 mod names;
 pub mod pages;
@@ -39,9 +42,10 @@ extern crate self as feedback_board;
 )]
 mod support;
 
+pub use actions::{delete_report, forget_reporter};
 pub use events::{FeedbackCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
 pub use models::Status;
-pub use person::{FeedbackUser, IntoEmail, Person};
+pub use person::{FeedbackUser, IntoText, Person};
 pub use provider::FeedbackBoard;
 pub use screens::{Screen, board_screen, button, reports_screen};
 pub use settings::{McpOutcomes, McpSettings, Settings, Theme};
