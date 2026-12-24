@@ -199,8 +199,8 @@ final class Ui
     /** @internal Whether the panels of Filament 4 or 5, which are Livewire, run in this app. */
     public static function livewirePanels(): bool
     {
-        // Not by class: Filament may be installed but not booted, and its React panels have a provider of the same name.
-        return app()->bound('filament');
+        // Not by class: Filament may be installed but not booted. Its React panels have a provider of this name too, but not the binding.
+        return app()->providerIsLoaded(\Filament\FilamentServiceProvider::class) && app()->bound('filament');
     }
 
     private static function insidePanel(): bool

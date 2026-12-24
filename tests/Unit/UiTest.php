@@ -66,3 +66,9 @@ it('links "My reports" on the standalone page, optionally opening one report', f
         ->and(Ui::reportsUrl(5))->toBe(route('feedback-board.page').'?report=5')
         ->and(Ui::reportLink('https://app.test/admin/my-feedback?tab=x', 7))->toBe('https://app.test/admin/my-feedback?tab=x&report=7');
 });
+
+it('links the standalone page in an app that binds a "filament" of its own', function () {
+    app()->instance('filament', new stdClass);
+
+    expect(Ui::reportsUrl())->toBe('http://localhost/feedback-board/feedback');
+});
