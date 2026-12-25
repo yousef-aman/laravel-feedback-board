@@ -1,0 +1,24 @@
+{{/* Dir is rtl or ltr, and Align the side where its lines start. Route is the name of the page that shows the report with
+     the number Report. Greeting, Lines, Button, LinkHelp and Salutation are texts in the language of whoever gets the
+     mail. Some lines hold what a user wrote. */}}
+{{ template "mail::layout" . }}
+
+{{ define "head" }}{{ if eq .Dir "rtl" }}<style>.header, .footer { direction: rtl; text-align: right; }</style>{{ end }}{{ end }}
+
+{{ define "content" }}
+<div dir="{{ .Dir }}" style="text-align: {{ .Align }};">
+<h1>{{ .Greeting }}</h1>
+{{- range .Lines }}
+<p>{{ . }}</p>
+{{- end }}
+{{ template "mail::button" (dict "Label" .Button "URL" (route .Route "report" .Report) "Align" .Align) }}
+<p>{{ .Salutation }}<br>{{ config.App.Name }}</p>
+</div>
+{{ end }}
+
+{{ define "subcopy" }}{{ template "mail::subcopy" (render "link" .) }}{{ end }}
+
+{{ define "link" }}
+{{- $url := route .Route "report" .Report -}}
+<div dir="{{ .Dir }}" style="text-align: {{ .Align }};">{{ .LinkHelp }} <a href="{{ $url }}">{{ $url }}</a></div>
+{{- end }}

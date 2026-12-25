@@ -245,9 +245,11 @@ Both screens open the report that the address names, for example `/support?repor
 
 Filament for Laravel PHP, Rust and Go, also called Filament Neo, draws its panels with React and Inertia. There is no Livewire on their pages, so they need the shared screens.
 
-This Filament is not released yet, and a change in it can break what follows. The steps are tested with Filament for Laravel PHP at commit `1222f49748` of the `5.x` branch (December 18, 2026).
+This Filament is not released yet, and a change in it can break what follows.
 
 ### In Laravel PHP
+
+These steps are tested with Filament for Laravel PHP at commit `1222f49748` of the `5.x` branch (December 18, 2026).
 
 Install the package [as in any app](../README.md#installation), and turn the shared screens on. Leave out `FeedbackBoardPlugin`: it is for Filament 4 and 5.
 
@@ -346,7 +348,334 @@ FeedbackBoardPage::make('feedback-board')->content([
 ]),
 ```
 
+A panel without pages of its own has a dashboard, and `pages()` replaces it. To keep it, put `Page::make('dashboard')` before the two.
+
 The form and the e-mails still link to the [package's own pages](#links-to-a-report). In a panel with the id `admin`, the routes to use in `FeedbackBoard::linkReportsUsing()` are `filament.admin.pages.my-reports` and `filament.admin.pages.feedback-board`.
+
+### In Laravel for Rust
+
+These steps are tested with Filament for Laravel Rust at commit `f501b186ab` of the `5.x` branch (December 23, 2026).
+
+**The package.** Add the crate with `cargo add laravel-feedback-board`, and the package to your providers. For "Connect your agent" on the board, add the crate with [`--features mcp`](../rust/README.md#your-coding-agent), and set `FEEDBACK_BOARD_MCP=true`:
+
+```rust
+// src/app.rs: the import at the top, the provider first inside with_providers()
+use feedback_board::FeedbackBoard;
+
+providers.add(FeedbackBoard::<User>::new());
+```
+
+Your user model says who sends a report, and who the developers are. Then run your migrations:
+
+```rust
+// src/models/user.rs
+use feedback_board::{FeedbackUser, Person};
+
+impl FeedbackUser for User {
+    fn feedback_person(&self) -> Person {
+        Person::new(&self.name)
+            .email(&self.email)
+            .developer(self.is_admin)
+    }
+}
+```
+
+**The button.** Print it in your root view, after the page, and share the prop `feedbackBoard`. If your app shares props already, add this one to them:
+
+```html
+<!-- resources/views/app.html -->
+{{ inertia }}
+{{ feedback_board() }}
+```
+
+```rust
+// src/http/middleware/handle_inertia_requests.rs
+use laravel::http::Request;
+use laravel::inertia::{self, Props, props};
+
+pub struct HandleInertiaRequests;
+
+impl inertia::Middleware for HandleInertiaRequests {
+    async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        Ok(props! {
+            feedbackBoard => feedback_board::button(request).await?,
+        })
+    }
+}
+```
+
+In a panel the prop is always required. All pages of a panel, the sign-in page too, are one Inertia page component, so without the prop the button does not notice a sign-in.
+
+**"My reports" and the board.** Their React components are in the crate. Name it where your app names Filament's own, in the Vite plugin and in the `postinstall` script, then run `npm install`:
+
+```ts
+// vite.config.ts
+filament({
+    path: '../filament/ui',
+    packages: ['laravel-feedback-board'],
+}),
+```
+
+```json
+{
+    "scripts": {
+        "postinstall": "filament-ui --path ../filament/ui --package laravel-feedback-board"
+    }
+}
+```
+
+On the server, each screen is a page with one component. A user who may not open a screen gets a `403`:
+
+```rust
+// src/filament/feedback.rs
+use filament::schemas::CustomComponent;
+use filament::{Context, Page};
+
+pub fn my_reports() -> Page {
+    Page::new("my-reports").content([CustomComponent::new(
+        "feedback-board-reports",
+        |context: Context| async move {
+            let screen = feedback_board::reports_screen(context.request()).await?;
+            laravel::abort_if(screen.config.is_none(), 403)?;
+
+            Ok(screen)
+        },
+    )])
+}
+
+pub fn board() -> Page {
+    Page::new("feedback-board").content([CustomComponent::new(
+        "feedback-board-kanban",
+        |context: Context| async move {
+            let screen = feedback_board::board_screen(context.request()).await?;
+            laravel::abort_if(screen.config.is_none(), 403)?;
+
+            Ok(screen)
+        },
+    )])
+}
+```
+
+The navigation of a panel is the same for everyone who can enter it. So add the board to a panel that only developers can enter, if you have one, and build your assets:
+
+```rust
+// src/filament/admin.rs: the import at the top, the pages inside pages([])
+use crate::filament::feedback;
+
+feedback::my_reports(),
+feedback::board(),
+```
+
+A panel without pages of its own has a dashboard, and `pages()` replaces it. To keep it, put `Page::new("dashboard")` before the two.
+
+If your only panel is for everyone, keep the board out of the navigation. Developers get a link to it at the top of "My reports":
+
+```rust
+// src/filament/account.rs: the imports at the top, the pages inside pages([])
+use filament::actions::Action;
+use filament::{Color, Context};
+
+use crate::filament::feedback;
+
+feedback::my_reports().header_actions([Action::new("feedback-board")
+    .label("Feedback board")
+    .color(Color::Gray)
+    .url("/account/feedback-board")
+    .visible(|context: Context| async move {
+        let board = feedback_board::board_screen(context.request()).await?;
+
+        Ok(board.config.is_some())
+    })]),
+feedback::board().register_navigation(false),
+```
+
+A page takes its title from its slug, in English. For a panel in another language, give both pages a title with `title()`.
+
+The form and the e-mails still link to the [package's own pages](#links-to-a-report). A guest who opens one of them needs a sign-in page that Laravel knows. If your app only has the one of a panel, name a route that leads to it:
+
+```rust
+// src/filament/feedback.rs: with the address of "My reports" in your panel
+use laravel::http::Redirect;
+
+#[laravel::auth::page(login)]
+pub async fn login() -> Redirect {
+    Redirect::to("/account/my-reports")
+}
+```
+
+```rust
+// src/app.rs: inside routing.web()
+route.get("/login", feedback::login);
+```
+
+After the sign-in, this guest sees "My reports", not the report that the link names.
+
+### In Laravel for Go
+
+These steps are tested with Filament for Laravel Go at commit `f501b186ab` of the `5.x` branch (December 23, 2026).
+
+**The package.** Add the module with `go get github.com/yousef-aman/laravel-feedback-board/go`, and the package to your packages. For "Connect your agent" on the board, add the [MCP server](../go/README.md#your-coding-agent) to it as well, and set `FEEDBACK_BOARD_MCP=true`:
+
+```go
+// bootstrap/app.go: the import at the top, the package inside Packages
+import feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+
+feedbackboard.New[models.User](),
+```
+
+Your user model says who sends a report, and who the developers are. Then run your migrations:
+
+```go
+// models/user.go
+import feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+
+func (u User) FeedbackPerson() feedbackboard.Person {
+	return feedbackboard.Person{
+		Name:      u.Name,
+		Email:     u.Email,
+		Developer: u.IsAdmin,
+	}
+}
+```
+
+**The button.** Print it in your root view, after the page, and share the prop `feedbackBoard`. If your app shares props already, add this one to them:
+
+```html
+<!-- resources/views/app.html -->
+{{.Body}}
+{{feedbackBoard}}
+```
+
+```go
+// bootstrap/app.go: the imports at the top, Share in your Inertia middleware, the function at the end
+import (
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+)
+
+stack.Web.Append(inertia.Middleware{Share: share})
+
+func share(*web.Request) (inertia.Props, error) {
+	return inertia.Props{
+		"feedbackBoard": inertia.Lazy(feedbackboard.Button),
+	}, nil
+}
+```
+
+In a panel the prop is always required. All pages of a panel, the sign-in page too, are one Inertia page component, so without the prop the button does not notice a sign-in.
+
+**"My reports" and the board.** Their React components are in the module. Name it where your app names Filament's own, in the Vite plugin and in the `postinstall` script, then run `npm install`:
+
+```ts
+// vite.config.ts
+filament({
+    path: '../filament/ui',
+    packages: ['github.com/yousef-aman/laravel-feedback-board/go'],
+}),
+```
+
+```json
+{
+    "scripts": {
+        "postinstall": "filament-ui --path ../filament/ui --package github.com/yousef-aman/laravel-feedback-board/go"
+    }
+}
+```
+
+On the server, each screen is a page with one component. A user who may not open a screen gets a `403`:
+
+```go
+// filament/feedback/feedback.go
+package feedback
+
+import (
+	"context"
+
+	"github.com/filamentphp/filament-laravel-go"
+	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+	"go.laravel.com/auth"
+)
+
+type screen struct {
+	name string
+	load func(ctx context.Context) (feedbackboard.Screen, error)
+}
+
+var _ filament.Renderer = screen{}
+
+func (s screen) Node() filament.Node {
+	return filament.Node{Type: s.name}
+}
+
+func (s screen) Render(ctx *filament.Context) (filament.Node, error) {
+	props, err := s.load(ctx)
+	if err == nil {
+		err = auth.Allow(props.Config != nil)
+	}
+
+	return filament.Node{Type: s.name, Props: props}, err
+}
+
+func MyReports() *filament.Page {
+	return filament.NewPage("my-reports").Content([]filament.Component{
+		screen{"feedback-board-reports", feedbackboard.ReportsScreen},
+	})
+}
+
+func Board() *filament.Page {
+	return filament.NewPage("feedback-board").Content([]filament.Component{
+		screen{"feedback-board-kanban", feedbackboard.BoardScreen},
+	})
+}
+```
+
+The navigation of a panel is the same for everyone who can enter it. So add the board to a panel that only developers can enter, if you have one, and build your assets:
+
+```go
+// filament/admin/panel.go: the import at the top, the pages inside Pages()
+import "app/filament/feedback"
+
+feedback.MyReports(),
+feedback.Board(),
+```
+
+A panel without pages of its own has a dashboard, and `Pages()` replaces it. To keep it, put `filament.NewPage("dashboard")` before the two.
+
+If your only panel is for everyone, keep the board out of the navigation. Developers get a link to it at the top of "My reports":
+
+```go
+// filament/account/panel.go: the imports at the top, the pages inside Pages()
+import (
+	"github.com/filamentphp/filament-laravel-go/actions"
+	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
+
+	"app/filament/feedback"
+)
+
+feedback.MyReports().HeaderActions(
+	actions.NewAction("feedback-board").
+		Label("Feedback board").
+		Color(filament.ColorGray).
+		URL("/account/feedback-board").
+		Visible(func(ctx *filament.Context) (bool, error) {
+			board, err := feedbackboard.BoardScreen(ctx)
+
+			return board.Config != nil, err
+		}),
+),
+feedback.Board().RegisterNavigation(false),
+```
+
+A page takes its title from its slug, in English. For a panel in another language, give both pages a title with `Title()`.
+
+The form and the e-mails still link to the [package's own pages](#links-to-a-report). A guest who opens one of them needs a sign-in page that Laravel knows. If your app only has the one of a panel, name a route that leads to it:
+
+```go
+// routes/web.go: inside Web(), with the address of "My reports" in your panel
+route.Redirect("/login", "/account/my-reports").Name("login")
+```
+
+After the sign-in, this guest sees "My reports", not the report that the link names.
 
 ### Colour and width
 

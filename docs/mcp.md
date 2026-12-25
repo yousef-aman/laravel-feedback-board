@@ -304,8 +304,8 @@ when the developer says the fix is live.
 
 It sends the stored reply as it stands, with its image and any edit a developer made on the
 board. The reply rules of `finish_report` are not applied again. It needs the level `send` and a
-trusted client (section 7); otherwise it fails with the board link and "press Fix is live on the
-card". It returns `Reply sent to the reporter; report 42 is resolved.`
+trusted client (section 7); otherwise, for an approved reply, it fails with the board link and
+"press Fix is live on the card". It returns `Reply sent to the reporter; report 42 is resolved.`
 
 Errors: `Report 42 has no approved reply waiting.`; a draft that nobody approved yet, with the
 board link; `The person who approved the reply on report 42 can no longer manage the board, so

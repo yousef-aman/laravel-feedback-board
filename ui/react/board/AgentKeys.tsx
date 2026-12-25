@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createAgentKey, listAgentKeys, ReportApiError, revokeAgentKey } from '../../core'
 import type { AgentLevel, IssuedAgentKey } from '../../core'
@@ -46,7 +46,15 @@ function Keys({ levels, titleId, creating, onClose }: KeysProps) {
     const [made, setMade] = useState<IssuedAgentKey | null>(null)
     const [problems, setProblems] = useState<Problems>({})
     const closeButton = useRef<HTMLButtonElement>(null)
+    const revoked = useRef(false)
     const choice = levels.length > 1
+
+    useEffect(() => {
+        if (!revoked.current) return
+        revoked.current = false
+        // The pressed button is gone with its key.
+        if (document.activeElement === document.body) closeButton.current?.focus({ preventScroll: true })
+    }, [keys.data])
 
     function whyNot(error: unknown): Problems {
         const code = refusalOf(error)
@@ -78,7 +86,12 @@ function Keys({ levels, titleId, creating, onClose }: KeysProps) {
         if (!window.confirm(t('agents.revoke_confirm'))) return
         setProblems({})
         try {
-            await keys.change(() => turns.take(() => revokeAgentKey(api, id)))
+            await keys.change(async () => {
+                const left = await turns.take(() => revokeAgentKey(api, id))
+                revoked.current = true
+
+                return left
+            })
             setMade((now) => (now?.key.id === id ? null : now))
         } catch (error) {
             setProblems({ revoke: errorText(error, 'write') })

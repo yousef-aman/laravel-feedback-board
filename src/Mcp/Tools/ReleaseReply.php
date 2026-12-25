@@ -43,10 +43,6 @@ final class ReleaseReply extends AgentTool
         $item = $this->findReport($request);
         $url = FeedbackBoard::reportUrl($item, 'developer');
 
-        if (AgentAccess::level() !== AgentLevel::Send || ! app(TrustedClient::class)->trusted($request)) {
-            throw new ToolError("This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: {$url}");
-        }
-
         $reply = $item->preparedReply()->first();
 
         if ($reply === null) {
@@ -55,6 +51,10 @@ final class ReleaseReply extends AgentTool
 
         if ($reply->state === PreparedReplyState::Draft) {
             throw new ToolError("Report {$item->id} has a draft that nobody approved yet. Tell the developer to review and send it from the board: {$url}");
+        }
+
+        if (AgentAccess::level() !== AgentLevel::Send || ! app(TrustedClient::class)->trusted($request)) {
+            throw new ToolError("This key or client cannot send replies. Tell the developer to press \"Fix is live\" on the card: {$url}");
         }
 
         try {

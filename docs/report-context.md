@@ -55,7 +55,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 | `page.route.name` | string | server | The route name, when it has one. |
 | `page.route.uri` | string | server | The route's URI pattern, for example `orders/{order}`. |
 | `page.handler` | object | server | The code that handles the route. |
-| `page.handler.kind` | string | server | What kind of handler it is. This package writes `controller`, `livewire`, `filament`, `closure` or `view`. See below. |
+| `page.handler.kind` | string | server | What kind of handler it is. This package writes `controller`, `livewire`, `filament`, `closure` or `view`. See below. The Rust package writes `function`: `class` is then the full path of the handler function, for example `app::http::orders::show`, and there is no `method`, `file` or `line`. |
 | `page.handler.class` | string | server | The handler's class. Not set for closures and views. |
 | `page.handler.method` | string | server | The controller method (`__invoke` for an invokable controller). Only for `controller`. |
 | `page.handler.file` | string | server | The file that holds the handler. |

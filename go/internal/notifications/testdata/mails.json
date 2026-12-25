@@ -1,0 +1,340 @@
+{
+	"en": {
+		"created": {
+			"subject": "New feedback: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"A new report was submitted.",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reporter replied": {
+			"subject": "Reporter replied: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"The reporter replied on report #{id}.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reporter sent an image": {
+			"subject": "Reporter replied: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"The reporter replied on report #{id}.",
+				"A reply with images was added.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reopened": {
+			"subject": "Not fixed yet: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"The reporter says the problem in report #{id} is still there. The report is back in review.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reopened with a note": {
+			"subject": "Not fixed yet: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"The reporter says the problem in report #{id} is still there. The report is back in review.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"replied": {
+			"subject": "New reply on your feedback: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"There is a new reply on report #{id}.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"replied with an image": {
+			"subject": "New reply on your feedback: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"There is a new reply on report #{id}.",
+				"A reply with images was added.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"resolved": {
+			"subject": "Resolved: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was resolved.",
+				"If the problem is still there, open the report and tell us.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"resolved with a reply": {
+			"subject": "Resolved: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was resolved.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"If the problem is still there, open the report and tell us.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"closed": {
+			"subject": "Closed: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was closed.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"closed with a reply": {
+			"subject": "Closed: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was closed.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"declined": {
+			"subject": "Declined: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was declined.",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"declined with a reply": {
+			"subject": "Declined: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "ltr",
+			"lines": [
+				"Hello!",
+				"Your report was declined.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"View report",
+				"Regards, Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "If the “View report” button does not work, copy this link into your browser: https://app.test/feedback-board/feedback?report={id}"
+		}
+	},
+	"ar": {
+		"created": {
+			"subject": "ملاحظة جديدة: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم رفع ملاحظة جديدة.",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reporter replied": {
+			"subject": "ردّ المُبلِّغ على: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"ردّ المُبلِّغ على البلاغ رقم {id}.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reporter sent an image": {
+			"subject": "ردّ المُبلِّغ على: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"ردّ المُبلِّغ على البلاغ رقم {id}.",
+				"أُضيف رد يحتوي على صور.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reopened": {
+			"subject": "لم تُحلّ بعد: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"يقول المُبلِّغ إن المشكلة في البلاغ رقم {id} ما زالت موجودة. عاد البلاغ إلى المراجعة.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"reopened with a note": {
+			"subject": "لم تُحلّ بعد: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"يقول المُبلِّغ إن المشكلة في البلاغ رقم {id} ما زالت موجودة. عاد البلاغ إلى المراجعة.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback/board?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback/board?report={id}"
+		},
+		"replied": {
+			"subject": "رد جديد على ملاحظتك: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"وصل رد جديد على البلاغ رقم {id}.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"replied with an image": {
+			"subject": "رد جديد على ملاحظتك: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"وصل رد جديد على البلاغ رقم {id}.",
+				"أُضيف رد يحتوي على صور.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"resolved": {
+			"subject": "تم الحل: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم حل ملاحظتك.",
+				"إذا كانت المشكلة ما زالت موجودة، فافتح البلاغ وأخبرنا.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"resolved with a reply": {
+			"subject": "تم الحل: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم حل ملاحظتك.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"إذا كانت المشكلة ما زالت موجودة، فافتح البلاغ وأخبرنا.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"closed": {
+			"subject": "تم الإغلاق: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم إغلاق ملاحظتك.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"closed with a reply": {
+			"subject": "تم الإغلاق: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم إغلاق ملاحظتك.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"declined": {
+			"subject": "تم الرفض: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم رفض ملاحظتك.",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		},
+		"declined with a reply": {
+			"subject": "تم الرفض: زر *الحفظ* <b>(Orders)</b> رقم 15",
+			"dir": "rtl",
+			"lines": [
+				"مرحبًا!",
+				"تم رفض ملاحظتك.",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"عرض البلاغ",
+				"مع التحية، Acme"
+			],
+			"url": "https://app.test/feedback-board/feedback?report={id}",
+			"help": "إذا لم يعمل زر «عرض البلاغ»، انسخ هذا الرابط إلى المتصفح: https://app.test/feedback-board/feedback?report={id}"
+		}
+	}
+}

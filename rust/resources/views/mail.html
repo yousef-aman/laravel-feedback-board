@@ -1,0 +1,25 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% set side = "right" if dir == "rtl" else "left" %}
+
+{% block head %}
+{% if dir == "rtl" %}<style>.header, .footer { direction: rtl; text-align: right; }</style>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div dir="{{ dir }}" style="text-align: {{ side }};">
+<h1>{{ greeting }}</h1>
+<p>{{ line }}</p>
+{# The marks around a line give it the direction of its own first letter. #}
+{% if quote %}<p>{% for text in quote %}&#8296;{{ text }}&#8297;{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+{% if ask %}<p>{{ ask }}</p>{% endif %}
+{{ mail.button(button, url, align=side) }}
+<p>{{ salutation }}<br>{{ app_name }}</p>
+</div>
+{% endblock %}
+
+{% block subcopy %}
+{% call mail.subcopy() %}
+<div dir="{{ dir }}" style="text-align: {{ side }};">{{ link_help }} <a href="{{ url }}">{{ url }}</a></div>
+{% endcall %}
+{% endblock %}

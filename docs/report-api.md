@@ -12,6 +12,8 @@ The React report button and the [shared screens](screens.md) use it, and so can 
 
 This page describes the API so you can call it from another front end. Its shape is versioned: the version is the `v1` in the path.
 
+The packages for [Laravel for Rust and Go](../README.md#laravel-for-rust-and-go) have the same routes and documents. One status differs there: without a valid CSRF token they answer `403` with the header `X-CSRF-Error`, not `419`.
+
 ## Who may call it
 
 The API is not public. A request must come from a signed-in user, in the same session the package's pages use.
@@ -298,7 +300,7 @@ Response `201`:
 { "data": { "id": 9, "name": "search.png", "size": 70 } }
 ```
 
-`size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent.
+`size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent. A damaged image that the package cannot read is stored as it was sent.
 
 ## My reports
 

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="{{ locale }}" dir="{{ dir }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="color-scheme" content="{{ color_scheme }}">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="{{ vendor_asset("feedback-board", "feedback-board.css") }}"{% if csp_nonce() %} nonce="{{ csp_nonce() }}"{% endif %}>
+</head>
+<body class="fb-scope fb-standalone" data-fb-theme="{{ theme }}">
+    <{{ screen }} class="fb-scope" standalone>
+        <script type="application/json">{{ document|tojson }}</script>
+    </{{ screen }}>
+    <script type="module" src="{{ vendor_asset("feedback-board", "screens.js") }}"{% if csp_nonce() %} nonce="{{ csp_nonce() }}"{% endif %}></script>
+</body>
+</html>

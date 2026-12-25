@@ -14,7 +14,7 @@ use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Services\{AttachmentStorage, PendingFixImage};
-use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock};
+use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock, OutcomeReplyProblem};
 
 class FixImageController
 {
@@ -59,6 +59,8 @@ class FixImageController
             });
         } catch (LockTimeoutException) {
             return response('', 503);
+        } catch (OutcomeReplyProblem) {
+            return self::refused();
         }
 
         return $stored ? response()->json(['stored' => true]) : self::refused();

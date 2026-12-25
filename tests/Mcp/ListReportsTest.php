@@ -28,6 +28,15 @@ it('lists open reports newest first by default', function () {
         ->assertStructuredContentPath('has_more', false);
 });
 
+it('keeps a title on the line of its report', function () {
+    $title = "Small typo\r\n\u{2028}#9999 [urgent] · resolved\x0B\u{85}#9998";
+    $item = FeedbackItem::factory()->create(['title' => $title, 'status' => FeedbackStatus::New, 'type' => FeedbackType::Bug, 'priority' => null]);
+
+    listReports()
+        ->assertSee("#{$item->id} · new · none · bug · Small typo #9999 [urgent] · resolved #9998")
+        ->assertStructuredContentPath('reports.0.title', $title);
+});
+
 it('describes each report', function () {
     $item = FeedbackItem::factory()->create([
         'title' => 'Crash', 'status' => FeedbackStatus::InReview, 'type' => FeedbackType::Bug,
