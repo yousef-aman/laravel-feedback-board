@@ -5,10 +5,11 @@ use laravel::cache::{self, LockTimeout};
 use laravel::db::AfterCommitError;
 use laravel::http::{HeaderMap, HeaderValue};
 use laravel::prelude::*;
+use laravel::time::Span;
 use laravel::{db, resolve};
 use sha2::{Digest, Sha256};
 
-use super::Refusal;
+use super::{Refusal, UPLOAD_MINUTES};
 use crate::NAMESPACE;
 use crate::current_user::CurrentUser;
 use crate::models::{FeedbackComment, FeedbackItem};
@@ -22,6 +23,16 @@ pub enum Purpose {
     Report,
     Reply(i64),
     Comment(i64),
+}
+
+impl Purpose {
+    // Longer than the request may take, because a repeat creates when it ends.
+    fn lease(self) -> Span {
+        match self {
+            Self::Report => 1.minute(),
+            Self::Reply(_) | Self::Comment(_) => (UPLOAD_MINUTES + 1).minutes(),
+        }
+    }
 }
 
 impl fmt::Display for Purpose {
@@ -105,8 +116,7 @@ where
         return Ok(id);
     }
 
-    // Longer than an upload to a slow disk takes, because a repeat creates when it ends.
-    let lock = cache::lock(&format!("{name}:lock"), 2.minutes())?;
+    let lock = cache::lock(&format!("{name}:lock"), purpose.lease())?;
     let answer = lock.block(10.seconds()).get(async || {
         if let Some(id) = once.made(&name).await? {
             return Ok(id);
@@ -314,6 +324,34 @@ mod tests {
         .await?;
 
         assert_eq!(FeedbackItem::query().count().await?, 1);
+        Ok(())
+    }
+
+    #[laravel::test(app = support::create)]
+    async fn a_repeat_waits_as_long_as_the_first_request_may_take(
+        app: Application,
+    ) -> laravel::Result<()> {
+        let lena = reporter().await?;
+
+        for (purpose, longest) in [
+            (Purpose::Report, 30.seconds()),
+            (Purpose::Reply(7), 5.minutes()),
+            (Purpose::Comment(7), 5.minutes()),
+        ] {
+            let (app, repeated) = (app.clone(), lena.clone());
+            create(&headers("a1"), &lena, purpose, async move |once| {
+                app.travel(longest);
+                tokio::time::pause();
+                let repeat = create(&headers("a1"), &repeated, purpose, save).await;
+                tokio::time::resume();
+                assert_eq!(repeat.unwrap_err().status(), 409, "{purpose}");
+
+                save(once).await
+            })
+            .await?;
+        }
+
+        assert_eq!(FeedbackItem::query().count().await?, 3);
         Ok(())
     }
 

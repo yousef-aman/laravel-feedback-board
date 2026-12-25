@@ -28,6 +28,7 @@ pub use refusal::Refusal;
 
 const FRAMEWORK_LIMIT: u64 = 16 * 1024 * 1024;
 const FORM_AROUND_A_FILE: u64 = 1024 * 1024;
+const UPLOAD_MINUTES: i64 = 5;
 
 pub fn routes(route: &mut Router, settings: &Settings) {
     route.prefix(&settings.route_prefix).group(|route| {
@@ -91,6 +92,6 @@ pub fn uploads(settings: &Settings) -> (LimitUploads, Timeout) {
 
     (
         LimitUploads::bytes(usize::try_from(bytes).unwrap_or(usize::MAX)),
-        Timeout::after(5.minutes()),
+        Timeout::after(UPLOAD_MINUTES.minutes()),
     )
 }
