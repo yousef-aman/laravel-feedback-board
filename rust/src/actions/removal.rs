@@ -16,6 +16,9 @@ const REPORTS_AT_ONCE: u64 = 100;
 /// Their name, address and ID, the page they were on, and the files they attached are deleted. The
 /// reports stay for the developers, with what others wrote.
 ///
+/// A new report that the user is sending at that moment can still arrive after the call. To be
+/// certain, call it once more a minute later.
+///
 /// ```no_run
 /// # async fn delete_account(user_id: i64) -> laravel::Result<()> {
 /// feedback_board::forget_reporter(user_id).await?;
