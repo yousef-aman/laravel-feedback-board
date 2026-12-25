@@ -20,6 +20,8 @@ const (
 	filesPerMinute = 60
 	// repliesPerMinute counts the answers to "Did this fix the problem?", too.
 	repliesPerMinute = 20
+
+	requestTimeout = 30 * time.Second
 	// uploadTimeout leaves time for a photo on a slow phone.
 	uploadTimeout = 5 * time.Minute
 )
@@ -48,9 +50,7 @@ func (b routes) register(route *routing.Router) {
 
 	board.Get("/attachments/{attachment}", b.attachments.Show).Name("attachments.show").Middleware(signedIn)
 
-	api := board.Prefix(apiPath).Name("api.v1.").Middleware(web.MiddlewareFunc(handlers.ToTheEnd), pin.Middleware{}, signedIn).
-		// An app that has only panels of Filament takes these two out of its own middleware.
-		Middleware(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{}).JSON()
+	api := b.api(board, requestTimeout)
 	api.Get("/config", b.pages.Config).Name("config")
 	api.Post("/reports", b.reports.Store).Name("reports.store").
 		Middleware(perMinute("reports", b.reportsPerMinute))
@@ -59,7 +59,7 @@ func (b routes) register(route *routing.Router) {
 	api.Post("/reports/{report}/answer", b.myReports.Answer).Name("reports.answer.store").
 		Middleware(perMinute("replies", repliesPerMinute))
 
-	withFile := api.Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()}).Timeout(uploadTimeout)
+	withFile := b.api(board, uploadTimeout).Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()})
 	withFile.Post("/reports/{report}/attachments", b.attachments.Store).Name("reports.attachments.store").
 		Middleware(perMinute("files", filesPerMinute))
 	withFile.Post("/reports/{report}/replies", b.myReports.Reply).Name("reports.replies.store").
@@ -74,6 +74,13 @@ func (b routes) register(route *routing.Router) {
 	b.registerBoard(api, withFile)
 	board.Get("/prepared-replies/{prepared_reply}/image", b.board.PreparedImage).Name("prepared-replies.image").
 		Middleware(signedIn, web.MiddlewareFunc(handlers.DevelopersOnly))
+}
+
+func (b routes) api(board *routing.Router, timeout time.Duration) *routing.Router {
+	return board.Prefix(apiPath).Name("api.v1.").Timeout(timeout).
+		Middleware(handlers.ToTheEnd(timeout), pin.Middleware{}, people.SignedIn{People: b.people}).
+		// An app that has only panels of Filament takes these two out of its own middleware.
+		Middleware(middleware.TrimStrings{}, middleware.ConvertEmptyStrings{}).JSON()
 }
 
 // perMinute gives a user one count for all the routes of a bucket.

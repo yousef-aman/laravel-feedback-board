@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -113,6 +114,9 @@ func listReports(settings agents.Settings) tool {
 	}
 }
 
+// lineBreaks are all those of Unicode. On a line of its own, a part of a title would look like another report.
+var lineBreaks = regexp.MustCompile(`[\n-\r\x{85}\x{2028}\x{2029}]+`)
+
 func describeList(found *pagination.SimplePaginator[models.Report], page int, withReplies bool) *sdk.CallToolResult {
 	lines := []string{titlesAreData + "\n"}
 	rows := []any{}
@@ -121,7 +125,7 @@ func describeList(found *pagination.SimplePaginator[models.Report], page int, wi
 		if report.Priority != nil {
 			priority = *report.Priority
 		}
-		lines = append(lines, fmt.Sprintf("#%d · %s · %s · %s · %s", report.ID, report.Status, priority, report.Type, report.Title))
+		lines = append(lines, fmt.Sprintf("#%d · %s · %s · %s · %s", report.ID, report.Status, priority, report.Type, lineBreaks.ReplaceAllString(report.Title, " ")))
 
 		row := listedReport{
 			ID:         report.ID,

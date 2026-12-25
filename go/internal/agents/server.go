@@ -3,13 +3,16 @@ package agents
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 )
 
 // Settings is what a [Server] needs from the board.
 type Settings struct {
-	Replies       reports.PreparedReplies
+	Replies reports.PreparedReplies
+	// Timeout is how long a tool may take.
+	Timeout       time.Duration
 	ReplyMaxChars int
 	// AcceptsImages is for an app whose settings allow a type of image.
 	AcceptsImages bool

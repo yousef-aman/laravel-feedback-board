@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
@@ -44,6 +45,11 @@ type Report struct {
 
 func (Report) TableName() string { return "feedback_items" }
 
+// AllowReporter is asked again under the lock of a change, as the reporter can be forgotten while they send it.
+func (r Report) AllowReporter(user UserRef) error {
+	return auth.Allow(r.Reporter == user)
+}
+
 func ReportedBy(user UserRef) func(*model.Builder[Report]) *model.Builder[Report] {
 	return func(q *model.Builder[Report]) *model.Builder[Report] {
 		return q.WhereEq("reporter", user)
@@ -58,7 +64,7 @@ type Meta struct {
 	Context   *Context `json:"context,omitzero"`
 }
 
-// UnmarshalJSON takes an empty list too, as an older row may hold one in place of an empty object.
+// UnmarshalJSON takes an empty list too, as a row of the package for PHP may hold one in place of an empty object.
 func (m *Meta) UnmarshalJSON(data []byte) error {
 	if string(data) == "[]" {
 		*m = Meta{}

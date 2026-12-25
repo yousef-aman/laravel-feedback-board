@@ -167,7 +167,8 @@ func assignee(activity models.Activity) models.UserRef {
 		return models.UserRef{}
 	}
 	assignee := models.UserRef(*activity.Properties.V.Assignee)
-	// An old entry has the key alone, which is sure to be of a user only when they took the report themselves.
+	// An older row of the package for PHP has the key alone, which is sure to be of a user only when they took the report
+	// themselves.
 	if assignee.Type == "" && assignee.ID == activity.Actor.ID {
 		return activity.Actor
 	}

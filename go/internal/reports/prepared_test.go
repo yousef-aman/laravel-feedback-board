@@ -259,7 +259,7 @@ func TestAnApprovalStartsTheWork(t *testing.T) {
 			}
 			var want []events.StatusChanged
 			if test.from != test.to {
-				want = append(want, events.StatusChanged{ReportID: report.ID, From: string(test.from), To: "in_progress", ActorID: d.dana.AuthIdentifier()})
+				want = append(want, events.StatusChanged{ReportID: report.ID, From: events.Status(test.from), To: "in_progress", ActorID: d.dana.AuthIdentifier()})
 			}
 			if got := told.Dispatched[events.StatusChanged](); !slices.Equal(got, want) {
 				t.Errorf("listeners heard %+v, want %+v", got, want)
@@ -348,7 +348,7 @@ func TestAReplyIsSent(t *testing.T) {
 			if got := told.Dispatched[events.Replied](); !slices.Equal(got, wantReplied) {
 				t.Errorf("listeners heard %+v, want %+v", got, wantReplied)
 			}
-			wantChanged := []events.StatusChanged{{ReportID: report.ID, From: "new", To: string(outcome), ActorID: d.dana.AuthIdentifier(), ReplyID: comment.ID}}
+			wantChanged := []events.StatusChanged{{ReportID: report.ID, From: "new", To: events.Status(outcome), ActorID: d.dana.AuthIdentifier(), CommentID: comment.ID}}
 			if got := told.Dispatched[events.StatusChanged](); !slices.Equal(got, wantChanged) {
 				t.Errorf("listeners heard %+v, want %+v", got, wantChanged)
 			}

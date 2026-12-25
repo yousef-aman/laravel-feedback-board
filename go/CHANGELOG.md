@@ -16,8 +16,9 @@ The first release, for `go.laravel.com` 0.5.
 - **The board of the developers.** Six statuses, priorities, assignees, replies, internal notes, the history of each report, and the numbers of the last 30 days.
 - **Mail** to the developers about a new report, a reply and a problem that is still there, and to the reporter about the answer. It needs no queue worker. `FEEDBACK_BOARD_DEVELOPER_EMAIL` or `NotifyDevelopers` chooses the developers.
 - **Forgetting a reporter.** `feedback-board:forget-reporter` and `ForgetReporter` remove a person from the reports they sent, and `DeleteReport` deletes a report with its files.
-- **Coding agents.** A developer connects one with a key of their own, over MCP. It reads reports, writes notes, links pull requests, and prepares replies when the app allows it.
-- **Screens in a page of the app.** `ReportsScreen` and `BoardScreen` return what such a page needs, with Inertia or without.
+- **Coding agents.** With the package `mcp`, each developer can connect their own agent over MCP. It reads reports and their screenshots, writes notes and links pull requests. With `FEEDBACK_BOARD_MCP_OUTCOMES`, it also prepares the reply that ends a report. `feedback-board:agent-key` creates a key, and `feedback-board:release-replies` sends approved replies whose fix is live.
+- **A skill** for agents, `feedback-board-reports`, that says how to work a report.
+- **Screens in a page of the app.** `ReportsScreen` and `BoardScreen` return what such a page needs, with Inertia or without, also in a React panel of Filament.
 - **The JSON API** behind the screens, the same as in the package for PHP.
 - **Events** for a new report, a reply, a new status, and a problem that is still there.
 - **65 languages**, right-to-left ones too, a dark mode, and texts and colours that an app can replace.

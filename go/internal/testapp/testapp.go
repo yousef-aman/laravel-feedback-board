@@ -4,6 +4,9 @@ package testapp
 import (
 	"cmp"
 	"context"
+	"flag"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -11,6 +14,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -36,6 +40,16 @@ const URL = "https://app.test"
 
 var views = fstest.MapFS{
 	"home.html": {Data: []byte(`<!doctype html><title>Home</title>{{ feedbackBoard }}`)},
+}
+
+// The transactions of two tests that both keep a visit end in a deadlock on MySQL, so there one test runs at a time.
+func init() {
+	if strings.HasPrefix(os.Getenv("DATABASE_URL"), "mysql") {
+		testing.Init()
+		if err := flag.Set("test.parallel", "1"); err != nil {
+			panic(err)
+		}
+	}
 }
 
 // New uses SQLite, or the database of the variable DATABASE_URL.
@@ -109,6 +123,37 @@ func start(t testing.TB, databaseURL string, with []laraveltest.Option) *laravel
 func Configure(change func(cfg *feedbackboard.Config)) laraveltest.Option {
 	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
 		options.Packages = []laravel.Package{feedbackboard.New[User](withServer, change)}
+	})
+}
+
+// TimeLeft keeps how long the context of the latest change still lasted, or 0 when it had no end.
+func TimeLeft(left *time.Duration) laraveltest.Option {
+	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.QueryListener = func(ctx context.Context, query db.ExecutedQuery) {
+			if strings.HasPrefix(query.SQL, "select") || !strings.Contains(query.SQL, "feedback_") {
+				return
+			}
+			*left = 0
+			if deadline, ok := ctx.Deadline(); ok {
+				*left = time.Until(deadline)
+			}
+		}
+	})
+}
+
+// RemoteDisk is the disk "remote", whose files are on a server.
+func RemoteDisk(t testing.TB, serve http.HandlerFunc) laraveltest.Option {
+	t.Helper()
+	server := httptest.NewServer(serve)
+	t.Cleanup(server.Close)
+
+	return laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Configure = func(cfg *config.Config, _ *config.Env) {
+			cfg.Filesystems.Disks["remote"] = config.S3Disk{
+				Bucket: "files", Region: "us-east-1", Endpoint: server.URL, PathStyle: true,
+				Credentials: config.AWSCredentials{AccessKeyID: "key", SecretAccessKey: "secret"},
+			}
+		}
 	})
 }
 

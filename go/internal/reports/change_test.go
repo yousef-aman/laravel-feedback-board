@@ -317,7 +317,7 @@ func TestAListenerThatFails(t *testing.T) {
 		options.Listeners = []laravel.Listener{
 			laravel.Listen(func(context.Context, events.Replied) error { return errDeaf }),
 			laravel.Listen(func(_ context.Context, e events.StatusChanged) error {
-				heard = append(heard, e.ReplyID)
+				heard = append(heard, e.CommentID)
 
 				return nil
 			}),
@@ -395,6 +395,7 @@ func TestLinkingAPullRequest(t *testing.T) {
 		"https://github.com/o/r/pull/2",
 		"HTTPS://git.test:8443/o/r/-/merge_requests/5?tab=files#note_1",
 		longest,
+		strings.ReplaceAll(longest, "a", "é"),
 	} {
 		for _, id := range []int64{report.ID, bare.ID} {
 			d.must(reports.LinkPullRequest(d.Context(), id, address))

@@ -8,13 +8,17 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/str"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/events"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 )
 
-const filesWindow = 30 * time.Minute
+const (
+	filesWindow       = 30 * time.Minute
+	maxReporterLength = 255
+)
 
 type Draft struct {
 	Type        models.Type
@@ -28,8 +32,8 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 	report := &models.Report{
 		Project:            project,
 		Reporter:           reporter.Ref,
-		ReporterName:       optional(reporter.Name),
-		ReporterEmail:      optional(reporter.Email),
+		ReporterName:       optional(str.Take(reporter.Name, maxReporterLength)),
+		ReporterEmail:      optional(str.Take(reporter.Email, maxReporterLength)),
 		Title:              draft.Title,
 		Description:        draft.Description,
 		Type:               draft.Type,

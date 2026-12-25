@@ -52,8 +52,10 @@ func newSender(t *testing.T) sender {
 func (s sender) try(key, purpose string, create creating) (*models.Report, error) {
 	request := httptest.NewRequest("POST", "/", nil)
 	request.Header.Set("Idempotency-Key", key)
+	ctx, cancel := context.WithTimeout(people.With(s.client.Context(), s.person), 5*time.Minute)
+	defer cancel()
 
-	return s.guard.Create(web.NewRequest(request).WithContext(people.With(s.client.Context(), s.person)), purpose, create)
+	return s.guard.Create(web.NewRequest(request).WithContext(ctx), purpose, create)
 }
 
 // send gives the id of the report that came back.
@@ -266,6 +268,29 @@ func TestRequestsAtTheSameTimeMakeOneReport(t *testing.T) {
 		if made[0] != made[1] || made[1] != made[2] {
 			t.Errorf("the requests got the reports %v, want the same one", made)
 		}
+		s.client.AssertDatabaseCount("feedback_items", 1)
+	})
+}
+
+func TestARepeatOfASlowUploadStillWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := newSender(t)
+		var group sync.WaitGroup
+		group.Go(func() {
+			time.Sleep(4*time.Minute - 5*time.Second)
+			s.send("a1")
+		})
+
+		_, err := s.try("a1", "report", func(ctx context.Context, remember once.Remember) (*models.Report, error) {
+			time.Sleep(4 * time.Minute)
+
+			return s.create(ctx, remember)
+		})
+		if err != nil {
+			t.Error(err)
+		}
+		group.Wait()
+
 		s.client.AssertDatabaseCount("feedback_items", 1)
 	})
 }

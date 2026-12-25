@@ -4,12 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
@@ -170,6 +174,36 @@ func TestADeletedReportTakesItsFilesWithIt(t *testing.T) {
 		"feedback_items": 1, "feedback_prepared_replies": 1, "feedback_comments": 0, "feedback_activities": 0,
 	} {
 		d.AssertDatabaseCount(table, count)
+	}
+}
+
+func TestARemovalReadsUnderALock(t *testing.T) {
+	t.Parallel()
+	if os.Getenv("DATABASE_URL") == "" {
+		t.Skip("SQLite has no locks on rows")
+	}
+	var reads []string
+	d := newDesk(t, testapp.New(t, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.QueryListener = func(_ context.Context, query db.ExecutedQuery) {
+			if strings.HasPrefix(query.SQL, "select") && strings.Contains(query.SQL, "feedback_") {
+				reads = append(reads, query.SQL)
+			}
+		}
+	})))
+	report := d.report(models.Report{})
+	reads = nil
+
+	_, forgetting := reports.Forget(d.Context(), d.lena.Ref())
+	_, deleting := reports.Delete(d.Context(), report.ID)
+
+	d.must(errors.Join(forgetting, deleting))
+	if len(reads) != 8 {
+		t.Errorf("a removal reads %d times, want 8", len(reads))
+	}
+	for _, read := range reads {
+		if !strings.HasSuffix(read, " for update") {
+			t.Errorf("a read without a lock: %s", read)
+		}
 	}
 }
 

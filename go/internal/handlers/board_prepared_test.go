@@ -14,6 +14,7 @@ import (
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/events"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 )
 
@@ -67,7 +68,7 @@ func TestSendingAPreparedReply(t *testing.T) {
 	if opened := openReport(t, desk.ActingAs(desk.lena), report); textOf(opened.AskedAt) == "" || len(opened.Comments) != 1 {
 		t.Errorf("the reporter sees %+v, want the reply and the question", opened)
 	}
-	want := events.StatusChanged{ReportID: report.ID, From: "new", To: "resolved", ActorID: desk.omar.AuthIdentifier(), ReplyID: comment.ID}
+	want := events.StatusChanged{ReportID: report.ID, From: "new", To: "resolved", ActorID: desk.omar.AuthIdentifier(), CommentID: comment.ID}
 	if got := told.Dispatched[events.StatusChanged](); len(got) != 1 || got[0] != want {
 		t.Errorf("listeners heard %+v, want %+v", got, want)
 	}
@@ -327,4 +328,6 @@ func TestAPreparedReplyWithoutAnImageToShow(t *testing.T) {
 	open(db.Values{"image_name": "a.html"}).AssertNotFound()
 	open(db.Values{"image_name": "a.svg", "image_mime": "image/svg+xml"}).AssertNotFound()
 	open(db.Values{"image_name": "a.png", "image_mime": "text/html"}).AssertNotFound()
+	open(db.Values{"image_mime": "image/png", "image_disk": "old"}).AssertNotFound()
+	desk.AssertReported(files.ErrNoDisk)
 }

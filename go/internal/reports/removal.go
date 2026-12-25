@@ -69,19 +69,26 @@ func forget(ctx context.Context, person models.UserRef, batch []sentReport) erro
 		}
 	}
 
-	theirs := model.Query[models.Attachment]().
+	theirs, err := model.Query[models.Comment]().
 		WhereIn("feedback_item_id", ids).
-		WhereGroup(func(q *model.Builder[models.Attachment]) *model.Builder[models.Attachment] {
-			return q.WhereNull("feedback_comment_id").OrWhereRelationEq("comment", "author_role", models.RoleReporter)
-		})
-	if err := deleteFiles(ctx, theirs); err != nil {
+		WhereEq("author_role", models.RoleReporter).
+		LockForUpdate().
+		Pluck[int64](ctx, "id")
+	if err != nil {
 		return err
+	}
+	for _, which := range []*model.Builder[models.Attachment]{
+		model.Query[models.Attachment]().WhereIn("feedback_item_id", ids).WhereNull("feedback_comment_id"),
+		model.Query[models.Attachment]().WhereIn("feedback_comment_id", theirs),
+	} {
+		if err := deleteFiles(ctx, which); err != nil {
+			return err
+		}
 	}
 
 	// Past the models, as this is no change of a report, so its times stay.
-	_, err := db.Table("feedback_comments").
-		WhereIn("feedback_item_id", ids).
-		WhereEq("author_role", models.RoleReporter).
+	_, err = db.Table("feedback_comments").
+		WhereIn("id", theirs).
 		Update(ctx, db.Values{"author_type": nil, "author_id": nil})
 	if err != nil {
 		return err
@@ -118,9 +125,17 @@ func Delete(ctx context.Context, id int64) (bool, error) {
 		if err := deleteFiles(ctx, model.Query[models.Attachment]().WhereEq("feedback_item_id", id)); err != nil {
 			return err
 		}
-		// Their images are no attachments yet.
-		if err := discardWaiting(ctx, id); err != nil {
+		prepared, err := model.Query[models.PreparedReply]().WhereEq("feedback_item_id", id).LockForUpdate().Get(ctx)
+		if err != nil {
 			return err
+		}
+		for _, reply := range prepared {
+			// It is no attachment yet.
+			if image := reply.Image(); image != nil {
+				if err := removeAfterCommit(ctx, *image); err != nil {
+					return err
+				}
+			}
 		}
 
 		// The database deletes what else belongs to it.
@@ -133,8 +148,10 @@ func Delete(ctx context.Context, id int64) (bool, error) {
 	return err == nil, err
 }
 
+// deleteFiles locks what it reads, as every read of a removal does: in the transaction of an app, a plain read of MySQL
+// can be older than the lock on the report.
 func deleteFiles(ctx context.Context, which *model.Builder[models.Attachment]) error {
-	gone, err := which.Get(ctx)
+	gone, err := which.LockForUpdate().Get(ctx)
 	if err != nil || len(gone) == 0 {
 		return err
 	}

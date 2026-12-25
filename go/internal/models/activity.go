@@ -32,7 +32,7 @@ type ActivityProperties struct {
 }
 
 // Assignee is a [UserRef] in the names of an activity. It is nobody for a report that was given back,
-// and is missing altogether from some older rows.
+// and is missing altogether from some rows of the package for PHP, which has the same tables.
 type Assignee struct {
 	Type RefText `json:"assignee_type"`
 	ID   RefText `json:"assignee_id"`

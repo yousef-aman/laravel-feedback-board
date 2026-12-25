@@ -2,6 +2,7 @@ package people_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -49,6 +50,8 @@ func (a Account) AuthIdentifier() string  { return a.ID }
 func (Account) AuthPassword() string      { return "" }
 func (Account) AuthRememberToken() string { return "" }
 
+func (Account) FeedbackPerson() feedbackboard.Person { return feedbackboard.Person{Developer: true} }
+
 var createMembersTable = db.Migration{
 	Name: "2026_01_01_000000_create_members_table",
 	Run: func(ctx context.Context) error {
@@ -68,12 +71,12 @@ var withMembers = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Opt
 	options.Migrations = append(options.Migrations, createMembersTable)
 })
 
-func newMembersApp(t *testing.T) *laraveltest.Client {
+func newAppOf[U feedbackboard.User](t *testing.T) *laraveltest.Client {
 	t.Helper()
 
 	return testapp.New(t, withMembers, laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
-		options.Packages = []laravel.Package{feedbackboard.New[Member]()}
-		options.Middleware = func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[Member]{}) }
+		options.Packages = []laravel.Package{feedbackboard.New[U]()}
+		options.Middleware = func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[U]{}) }
 	}))
 }
 
@@ -97,7 +100,7 @@ func find[U auth.Authenticatable](t *testing.T, client *laraveltest.Client, desc
 
 func TestUsersWithUUIDKeys(t *testing.T) {
 	t.Parallel()
-	client := newMembersApp(t)
+	client := newAppOf[Member](t)
 	lena, yara := &Member{Name: "Lena"}, &Member{Name: "Yara"}
 	for _, member := range []*Member{lena, yara} {
 		if err := model.Create(client.Context(), member); err != nil {
@@ -123,7 +126,7 @@ func TestUsersWithUUIDKeys(t *testing.T) {
 
 func TestUsersWithTextKeys(t *testing.T) {
 	t.Parallel()
-	client := newMembersApp(t)
+	client := newAppOf[Member](t)
 	if err := model.Create(client.Context(), &Account{ID: `le"na`}); err != nil {
 		t.Fatal(err)
 	}
@@ -131,6 +134,34 @@ func TestUsersWithTextKeys(t *testing.T) {
 	found := find(t, client, func(Account) people.Person { return people.Person{} }, ref(`le"na`), ref("yara"))
 	if len(found) != 1 || found[ref(`le"na`)].Label() != `#le"na` {
 		t.Errorf("found %v, want one account", found)
+	}
+}
+
+func TestAKeyCanHave255Characters(t *testing.T) {
+	t.Parallel()
+	client := newAppOf[Account](t)
+	key := strings.Repeat("k", 255)
+	account := &Account{ID: key}
+	if err := model.Create(client.Context(), account); err != nil {
+		t.Fatal(err)
+	}
+	board := client.ActingAs(account)
+
+	const api = "/feedback-board/api/v1/"
+	board.PostJSON(api+"reports", map[string]any{"type": "bug", "title": "Save fails"}).AssertCreated()
+	report, err := model.Query[models.Report]().WhereEq("reporter_id", key).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := fmt.Sprintf("%sboard/reports/%d", api, report.ID)
+	board.PostJSON(at+"/assignee", map[string]any{"assignee": "me"}).AssertOK()
+	board.PostJSON(at+"/comments", map[string]any{"body": "Seen.", "internal": true}).AssertCreated()
+
+	for table, column := range map[string]string{
+		"feedback_items": "assignee_id", "feedback_comments": "author_id",
+		"feedback_activities": "actor_id", "feedback_reads": "reader_id",
+	} {
+		client.AssertDatabaseHas(table, db.Values{column: key})
 	}
 }
 

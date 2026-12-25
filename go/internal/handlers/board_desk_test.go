@@ -30,7 +30,12 @@ type desk struct {
 
 func newDesk(t *testing.T, with ...laraveltest.Option) desk {
 	t.Helper()
-	client := testapp.New(t, with...)
+
+	return deskOf(t, testapp.New(t, with...))
+}
+
+func deskOf(t *testing.T, client *laraveltest.Client) desk {
+	t.Helper()
 
 	return desk{
 		Client: client,

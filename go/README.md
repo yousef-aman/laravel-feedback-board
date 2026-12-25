@@ -21,7 +21,7 @@ The same package exists for [Laravel in PHP](https://github.com/yousef-aman/lara
 
 - Go 1.27 or newer.
 - `go.laravel.com` 0.5 with a database. The package is tested on SQLite, MySQL 8.4 and PostgreSQL 17.
-- Users who sign in with Laravel's session guard, `auth.Session`, and whose model has a field `ID`. The package knows one user model. For the board, someone of another user type is a guest.
+- Users who sign in with Laravel's session guard, `auth.Session`, and whose model has a field `ID`. `AuthIdentifier` has to return that ID as text. With anything else there, such as a UUID of its own column, the package cannot find a user again: names are missing, and nobody gets mail. The package knows one user model. For the board, someone of another user type is a guest.
 - An app at the root of its domain or subdomain. Laravel for Go makes no addresses for an app under a path such as `example.com/shop`.
 
 ## Installation
@@ -142,6 +142,8 @@ A mail has the language of the page of whoever caused it. When your app knows th
 func (u User) PreferredLocale() string { return u.Locale }
 ```
 
+A coding agent or a terminal command has no page. The mail it causes is in your app's default language (`APP_LOCALE`), unless the user model names the person's own.
+
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
 To change how a mail looks, edit a copy of its view, `resources/views/vendor/feedback-board/mail.html`. This command makes the copy:
@@ -150,7 +152,7 @@ To change how a mail looks, edit a copy of its view, `resources/views/vendor/fee
 laravel vendor:publish feedback-board mail
 ```
 
-What the mail says is among the [texts that you can change](#languages-and-texts).
+What the mail says is among the [texts that you can change](#languages-and-texts). Only its last line, "All rights reserved.", is Laravel's: it comes from your app's language files, such as `lang/ar.json`, like the messages of failed validation.
 
 ## Inertia
 
@@ -210,7 +212,7 @@ The attribute `standalone` adds the bar of the package's own pages, and `no-head
 
 | Setting | Variable | Default | |
 |---|---|---|---|
-| `Project` | `FEEDBACK_BOARD_PROJECT` | `default` | The project that new reports are filed under, for apps that share a database. |
+| `Project` | `FEEDBACK_BOARD_PROJECT` | `default` | The name that new reports are filed under. It is only a label: apps with different users must not share these tables. |
 | `Theme` | `FEEDBACK_BOARD_THEME` | `class` | When the screens are dark. See [Dark mode and colours](#dark-mode-and-colours). |
 | `Attachments.Disk` | `FEEDBACK_BOARD_DISK` | `local` | The disk for the files. Use a private one: the package checks who may open a file. |
 | `Context.Enabled` | `FEEDBACK_BOARD_CONTEXT` | `true` | Whether a report keeps [the code of its page and your app's version](#what-a-report-keeps). |
@@ -425,7 +427,7 @@ import (
 )
 
 func CountFixedReports(ctx context.Context, e events.StatusChanged) error {
-	if e.To != "resolved" {
+	if e.To != events.StatusResolved {
 		return nil
 	}
 	_, err := cache.IncrementOrAdd(ctx, "fixed-reports", 1, 30*24*time.Hour)
@@ -438,7 +440,7 @@ Add it to your listeners as `laravel.Listen(CountFixedReports)`.
 
 ## Personal data
 
-**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
+**Photos.** A photo from a phone can carry the place it was taken and the device. The package removes that from JPEG, PNG and WebP files before it stores them. The picture itself is not compressed again. A damaged picture that the package cannot read is stored as it was sent. Other files are stored as they were sent. `Attachments.StripMetadata = false` turns this off.
 
 A report keeps the name and the e-mail address that its reporter had when they sent it. Developers see them, and other reporters never do.
 
@@ -460,6 +462,8 @@ found, err := feedbackboard.DeleteReport(ctx, reportID)
 - What they wrote: the title, the description and the replies. If the text has to go too, delete the report.
 - The replies, notes and files of your developers, and the code of the page.
 - Mail that was already sent.
+
+A reply or a file that the person is sending at that moment is refused. A new report that was already on its way can still arrive after the call, with their name. To be certain, call the function once more a minute later: a call that finds no report changes nothing.
 
 ## The JSON API
 

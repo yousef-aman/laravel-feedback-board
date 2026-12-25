@@ -2,11 +2,13 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"mime"
 	"net/http"
 	"strconv"
 	"strings"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/lang"
@@ -115,7 +117,10 @@ func (h Attachments) Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	disk := storage.From(r).Disk(file.Disk)
+	disk, err := diskOf(r, file.Disk)
+	if err != nil {
+		return web.Fail(err)
+	}
 	if !files.IsImage(file) {
 		return web.DiskDownload(disk, file.Path, file.OriginalName).WithHeader("Cache-Control", "private, no-cache")
 	}
@@ -124,6 +129,18 @@ func (h Attachments) Show(r *web.Request) *web.Response {
 		WithHeader("Content-Type", strings.ToLower(*file.MIME)).
 		WithHeader("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": file.OriginalName})).
 		Then(imageHeaders)
+}
+
+func diskOf(r *web.Request, name string) (*storage.Disk, error) {
+	disk, err := files.Disk(r, name)
+	if err != nil {
+		// Nobody can open the file, so whoever runs the app has to hear of it.
+		laravel.Report(r, fmt.Errorf("handlers: opening a file on the disk %s: %w", name, err))
+
+		return nil, &web.Error{Status: http.StatusNotFound, Err: err}
+	}
+
+	return disk, nil
 }
 
 // imageHeaders come after the framework's own, which would keep the image from showing.

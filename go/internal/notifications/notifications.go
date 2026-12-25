@@ -89,7 +89,7 @@ func (s Sender) statusChanged(ctx context.Context, e events.StatusChanged) error
 		return nil
 	}
 	s.later(ctx, e.ReportID, func(ctx context.Context, _ models.Report) (letter, error) {
-		quote, err := bodyOf(ctx, e.ReplyID)
+		quote, err := bodyOf(ctx, e.CommentID)
 
 		return letter{kind: kind, quote: quote, actor: models.NewUserRef(s.UserType, e.ActorID)}, err
 	})

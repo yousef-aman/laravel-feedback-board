@@ -3,6 +3,7 @@ package mcp_test
 import (
 	"crypto/sha256"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -10,11 +11,13 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/files"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
 
@@ -23,7 +26,13 @@ var uploadCommand = regexp.MustCompile(`^curl -sS -F image=@FILE "(http://exampl
 // newPainter is an agent with a draft on a report, for which it wants to upload an image.
 func newPainter(t testing.TB, change ...func(cfg *feedbackboard.Config)) (agent, models.Report) {
 	t.Helper()
-	a := newAgent(t, models.LevelDrafts, withAgents("drafts", change...))
+
+	return newPainterIn(t, withAgents("drafts", change...))
+}
+
+func newPainterIn(t testing.TB, with ...laraveltest.Option) (agent, models.Report) {
+	t.Helper()
+	a := newAgent(t, models.LevelDrafts, with...)
 	report := a.report(models.Report{})
 	a.prepared(models.PreparedReply{ReportID: report.ID})
 
@@ -204,6 +213,38 @@ func TestALinkEndsWithItsDraft(t *testing.T) {
 				t.Errorf("the reply was stored as %+v, want no image", reply)
 			}
 		})
+	}
+}
+
+func TestAReplyThatWasApprovedWhileTheDiskWroteTakesNoImage(t *testing.T) {
+	t.Parallel()
+	var files []string
+	approve := func() {}
+	disk := testapp.RemoteDisk(t, func(_ http.ResponseWriter, r *http.Request) {
+		files = append(files, r.Method+" "+r.URL.Path)
+		if r.Method == http.MethodPut {
+			approve()
+		}
+	})
+	a, report := newPainterIn(t, disk, withAgents("drafts", func(cfg *feedbackboard.Config) { cfg.Attachments.Disk = "remote" }))
+	link := a.uploadLink(report)
+	approve = func() {
+		// The lock of the reply lasts ten seconds.
+		a.Travel(11 * time.Second)
+		shown := a.reply(report)
+		err := reports.PreparedReplies{Enabled: true}.Approve(a.Context(), shown, shown.Fingerprint(), a.omar.Ref(), models.ViaBoard)
+		if err != nil {
+			t.Error(err)
+		}
+	}
+
+	assertNotFoundAndEmpty(t, a.upload(link, after("a.png")))
+
+	if reply := a.reply(report); reply.State != models.ReplyApproved || reply.ImagePath != nil {
+		t.Errorf("the reply was stored as %+v", reply)
+	}
+	if len(files) != 2 || files[1] != strings.Replace(files[0], "PUT", "DELETE", 1) {
+		t.Errorf("the disk was asked for %v", files)
 	}
 }
 

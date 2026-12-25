@@ -51,7 +51,7 @@ func (t RefText) MarshalJSON() ([]byte, error) {
 	return json.Marshal(string(t))
 }
 
-// UnmarshalJSON takes a number too, as an older row may hold the key of a user as one.
+// UnmarshalJSON takes a number too, as a row of the package for PHP holds the key of a user as one.
 func (t *RefText) UnmarshalJSON(data []byte) error {
 	if jsontext.Value(data).Kind() == jsontext.KindNumber {
 		*t = RefText(data)

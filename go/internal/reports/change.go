@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"unicode/utf8"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
@@ -50,7 +51,7 @@ func ChangeStatus(ctx context.Context, id int64, move Move, actor models.UserRef
 	return withReplyLock(ctx, id, work)
 }
 
-func changeStatus(ctx context.Context, report *models.Report, to models.Status, actor models.UserRef, replyID int64) error {
+func changeStatus(ctx context.Context, report *models.Report, to models.Status, actor models.UserRef, commentID int64) error {
 	from := report.Status
 	if from == to {
 		return nil
@@ -84,11 +85,11 @@ func changeStatus(ctx context.Context, report *models.Report, to models.Status, 
 	}
 
 	return tell(ctx, events.StatusChanged{
-		ReportID: report.ID,
-		From:     string(from),
-		To:       string(to),
-		ActorID:  string(actor.ID),
-		ReplyID:  replyID,
+		ReportID:  report.ID,
+		From:      events.Status(from),
+		To:        events.Status(to),
+		ActorID:   string(actor.ID),
+		CommentID: commentID,
 	})
 }
 
@@ -137,6 +138,12 @@ func Assign(ctx context.Context, id int64, assignee, actor models.UserRef) error
 // AddComment stores the comment with its attachments. A public one is news for the reporter.
 func AddComment(ctx context.Context, comment *models.Comment) error {
 	return change(ctx, comment.ReportID, func(ctx context.Context, report *models.Report) error {
+		if comment.AuthorRole == models.RoleReporter {
+			if err := report.AllowReporter(comment.Author); err != nil {
+				return err
+			}
+		}
+
 		return addComment(ctx, report, comment, false)
 	})
 }
@@ -183,7 +190,7 @@ var ErrPullRequest = fmt.Errorf("reports: a pull request needs an https address 
 func LinkPullRequest(ctx context.Context, id int64, address string) error {
 	// Developers open it from the board, so nothing in it may hide where it leads.
 	parsed, err := url.Parse(address)
-	if err != nil || len(address) > maxPullRequestLength || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil {
+	if err != nil || utf8.RuneCountInString(address) > maxPullRequestLength || parsed.Scheme != "https" || parsed.Hostname() == "" || parsed.User != nil {
 		return ErrPullRequest
 	}
 

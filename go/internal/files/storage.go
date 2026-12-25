@@ -33,20 +33,32 @@ type Storage struct {
 
 // AddToReport takes an upload that has passed the rules of the policy.
 func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
-	return s.add(ctx, upload, report.ID, nil)
+	return s.add(ctx, upload, report.ID, nil, &report.Reporter)
 }
 
 // AddToComment takes an upload that has passed the rules of the policy for images.
 func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment models.Comment) (*models.Attachment, error) {
-	return s.add(ctx, upload, comment.ReportID, &comment.ID)
+	var reporter *models.UserRef
+	if comment.AuthorRole == models.RoleReporter {
+		reporter = &comment.Author
+	}
+
+	return s.add(ctx, upload, comment.ReportID, &comment.ID, reporter)
 }
 
-func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64) (*models.Attachment, error) {
+// add needs the reporter when it is they who send the file.
+func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64, reporter *models.UserRef) (*models.Attachment, error) {
 	var file *models.Attachment
 	err := s.Save(ctx, upload, reportID, func(ctx context.Context, written []models.Attachment) error {
 		// One upload at a time: two at once would both count the files before the other's.
-		if _, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID); err != nil {
+		report, err := model.Query[models.Report]().LockForUpdate().Find(ctx, reportID)
+		if err != nil {
 			return err
+		}
+		if reporter != nil {
+			if err := report.AllowReporter(*reporter); err != nil {
+				return err
+			}
 		}
 		count, err := model.Query[models.Attachment]().
 			WhereEq("feedback_item_id", reportID).WhereEq("feedback_comment_id", commentID).Count(ctx)
@@ -77,14 +89,17 @@ func (s Storage) Save(ctx context.Context, upload *web.Upload, reportID int64, s
 	// The disk comes first, as a slow one would keep rows locked.
 	file, err := s.write(ctx, upload, reportID)
 	if err != nil {
+		// Out of time, the app may only have missed the answer of a disk that has the file.
+		if file != nil && ctx.Err() != nil {
+			s.discard(ctx, *file)
+		}
+
 		return fmt.Errorf("files: writing a file of report %d: %w", reportID, err)
 	}
 
 	err = db.Transaction(ctx, func(ctx context.Context) error { return save(ctx, []models.Attachment{*file}) })
 	if err != nil {
-		if left := s.discard(ctx, *file); left != nil {
-			laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, left))
-		}
+		s.discard(ctx, *file)
 	}
 
 	return err
@@ -130,8 +145,15 @@ func (s Storage) content(upload *web.Upload, opened *os.File) (io.Reader, int64,
 	return bytes.NewReader(image), int64(len(image)), nil
 }
 
-func (s Storage) discard(ctx context.Context, file models.Attachment) error {
-	ctx = context.WithoutCancel(ctx)
+func (s Storage) discard(ctx context.Context, file models.Attachment) {
+	discarding, cancel := context.WithTimeout(context.WithoutCancel(ctx), removalTime)
+	defer cancel()
+	if err := removeUnsaved(discarding, file); err != nil {
+		laravel.Report(ctx, fmt.Errorf("files: removing %s, which belongs to no report: %w", file.Path, err))
+	}
+}
+
+func removeUnsaved(ctx context.Context, file models.Attachment) error {
 	// A commit can succeed although its answer got lost, and that row needs its file.
 	saved, err := model.Query[models.Attachment]().WhereEq("path", file.Path).Exists(db.Writer(ctx))
 	if err != nil || saved {
