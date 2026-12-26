@@ -1,4 +1,5 @@
 import { cleanup, render } from '@testing-library/react'
+import { version } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { components } from '../../../ui/filament/components'
@@ -15,7 +16,8 @@ afterEach(() => {
     document.head.innerHTML = ''
 })
 
-describe('the components for a Filament panel', () => {
+// The panel's package asks for React 19, which loads a script once however often it is rendered.
+describe.skipIf(Number.parseInt(version) < 19)('the components for a Filament panel', () => {
     it('gives each element its configuration, and loads its script once', () => {
         const { container } = render(
             <>
