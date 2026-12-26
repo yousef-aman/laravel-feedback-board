@@ -5,6 +5,8 @@
 # All Ears
 
 [![Latest version on Packagist](https://img.shields.io/packagist/v/yousefaman/laravel-feedback-board?label=packagist)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
+[![Latest version on crates.io](https://img.shields.io/crates/v/laravel-feedback-board?label=crates.io)](https://crates.io/crates/laravel-feedback-board)
+[![Go reference](https://pkg.go.dev/badge/github.com/yousef-aman/laravel-feedback-board/go.svg)](https://pkg.go.dev/github.com/yousef-aman/laravel-feedback-board/go)
 [![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/tests.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/tests.yml)
 [![Total downloads](https://img.shields.io/packagist/dt/yousefaman/laravel-feedback-board)](https://packagist.org/packages/yousefaman/laravel-feedback-board/stats)
 [![PHP version](https://img.shields.io/packagist/dependency-v/yousefaman/laravel-feedback-board/php)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
@@ -12,13 +14,23 @@
 
 **Let your users talk. You're all ears.**
 
-A self-hosted feedback board for Laravel apps, in PHP, [Rust and Go](#laravel-for-rust-and-go).
+A self-hosted feedback board for Laravel apps, in PHP, Rust and Go.
 
 Your users press a button on the page where something went wrong, write a line and paste a screenshot. You get the report on a board, with the page, the browser and the version it happened on. Your coding agent can read it over MCP, fix it and write the answer. You approve it, and the person who reported the problem is asked: "Did this fix the problem?"
 
-The package is `yousefaman/laravel-feedback-board`, and everything stays in your own app and your own database.
+Everything stays in your own app and your own database.
 
 ![Demo: a customer reports a bug with a screenshot; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; then the same board in other languages, right to left included](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
+
+## Pick your language
+
+| Your app | Install | Guide |
+|----------|---------|-------|
+| Laravel for PHP | `composer require yousefaman/laravel-feedback-board` | [This page](#laravel-for-php) |
+| Laravel for Rust | `cargo add laravel-feedback-board` | [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) |
+| Laravel for Go | `go get github.com/yousef-aman/laravel-feedback-board/go` | [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md) |
+
+Each package is written in the language of its app: the ones for Rust and Go need no PHP. All three draw the same screens, and have the same JSON API and the same MCP tools.
 
 ## Positioning
 
@@ -26,16 +38,13 @@ All Ears is self-hosted by design. Reports are captured inside the authenticated
 
 ## Laravel for Rust and Go
 
-This page describes the package for Laravel in PHP. Apps in Laravel for Rust and in Laravel for Go have a package in their own language, with no PHP in it:
-
-| Your app | Install | Guide |
-|----------|---------|-------|
-| Laravel for Rust | `cargo add laravel-feedback-board` | [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) |
-| Laravel for Go | `go get github.com/yousef-aman/laravel-feedback-board/go` | [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md) |
-
-All three packages draw the same screens, and have the same JSON API and the same MCP tools. Not in the Rust and Go packages: the destinations (webhook, Slack, GitHub Issues), AI triage, the AI runner, captured server errors, and reporters on another guard.
+How to install and set them up is in their own guides, [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) and [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md). They do not have these parts of the package for PHP: the destinations (webhook, Slack, GitHub Issues), AI triage, the AI runner, captured server errors, and reporters on another guard.
 
 Laravel for Rust and Go is at version 0.5 itself. Until it is stable, both packages stay at 0.x, and a new version of the framework can need a new version of the package.
+
+## Laravel for PHP
+
+The rest of this page is the guide for Laravel in PHP. The other two guides are [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) and [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md).
 
 ## Requirements
 
