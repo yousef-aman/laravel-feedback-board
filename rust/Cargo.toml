@@ -41,7 +41,7 @@ unsafe_code = "forbid"
 base64 = { version = "0.23", optional = true }
 hex = "0.4"
 hmac = "0.13"
-infer = "0.19"
+infer = "0.22"
 laravel-rust = { version = "0.5", default-features = false, features = ["database", "minijinja"] }
 regex = { version = "1", optional = true }
 rmcp = { version = "3.17", default-features = false, optional = true }
