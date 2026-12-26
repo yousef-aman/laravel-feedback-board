@@ -30,3 +30,6 @@
 /rust/resources/skills/** text eol=lf linguist-generated
 /rust/time/** text eol=lf linguist-generated
 /rust/ui/** text eol=lf linguist-generated
+
+# Texts, not code: kept out of GitHub's language bar, as in go/ and rust/.
+/resources/lang/** -linguist-detectable
