@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::model::{create, update};
 use serde_json::json;
 
+use super::places::Place;
 use super::prepared_replies;
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackStatusChanged;
@@ -22,6 +23,16 @@ pub async fn move_to(
     shown: Status,
     user: &CurrentUser,
 ) -> laravel::Result<()> {
+    put(report_id, to, Place::default(), shown, user).await
+}
+
+pub async fn put(
+    report_id: i64,
+    to: Status,
+    place: Place,
+    shown: Status,
+    user: &CurrentUser,
+) -> laravel::Result<()> {
     let ends_replies = !to.is_open() && laravel::config().section::<McpSettings>().outcomes_on();
     let save = async || {
         db::transaction(async |_| {
@@ -32,7 +43,12 @@ pub async fn move_to(
             {
                 Err(ReopenedByReporter)?;
             }
+            // A new place in the column that the report has left meanwhile.
+            if place.is_given() && shown == to && report.status != to {
+                return Ok(());
+            }
 
+            place.take(report_id, to).await?;
             change_status(&mut report, to, user, None).await?;
             if ends_replies {
                 prepared_replies::discard_waiting(report_id).await?;

@@ -463,7 +463,7 @@ These routes are for [developers](#who-may-call-it).
 
 ### All reports
 
-`GET {prefix}/api/v1/board` gives every report as a card, the newest first, and the board's numbers (`BoardDocument`). There are no pages.
+`GET {prefix}/api/v1/board` gives every report as a card, and the board's numbers (`BoardDocument`). There are no pages. The newest report is first, except where a developer has [put a card somewhere else](#move-a-report). Keep this order in each column.
 
 <!-- tests/contract/board.json -->
 ```json
@@ -518,7 +518,17 @@ These routes are for [developers](#who-may-call-it).
 { "report": 10, "status": "in_review", "shown": "new" }
 ```
 
-`status` is the new status. `shown` is the status the developer saw when they moved the card. All three fields are required.
+`status` is the new status. `shown` is the status the developer saw when they moved the card. These three fields are required.
+
+To put the card at a place in its column, also send the reports next to it there:
+
+```json
+{ "report": 10, "status": "in_review", "shown": "new", "above": 8, "below": 5 }
+```
+
+`above` is the report right above the card, and `below` the one right below it. At the top or the bottom of a column, only one of them exists. The card goes right below `above`. When that report has left the column, it goes right above `below`. Without both fields, or when neither report is in the column any more, the card goes to its last place, or to its date when it never had one.
+
+With the same value in `status` and `shown`, only the place changes, and nobody is notified. When another developer has moved the report to another status meanwhile, it stays there. The order is the same for all developers.
 
 The answer is `200`, with the whole board. The reporter is notified as for a move on the package's board.
 

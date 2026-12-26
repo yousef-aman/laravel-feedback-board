@@ -4,13 +4,21 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardDocument, Status } from '../../../../ui/core/contract'
 import type { Answer } from './helpers'
-import { alerts, boardConfig, boardWith, button, card, column, columns, drag, dragData, draw, ok, pickUp, recorded, Server, settle, visit } from './helpers'
+import { alerts, boardConfig, boardWith, button, card, column, columns, drag, dragData, draw, ok, layOut, pickUp, recorded, Server, settle, visit } from './helpers'
 
 const MOVE = 'POST board/moves'
-const move = (report: number, status: Status, shown: Status) => `${MOVE} ${JSON.stringify({ report, status, shown })}`
+const move = (report: number, status: Status, shown: Status, above: number | null, below: number | null) => `${MOVE} ${JSON.stringify({ report, status, shown, above, below })}`
 const as = (statuses: Readonly<Record<number, Status>>) => boardWith(({ id, status }) => ({ status: statuses[id] ?? status }))
 const refusal = (code: string, { body }: Answer = ok(recorded.board)): Answer => ({ status: 409, body: { message: '', code, data: (body as { data: BoardDocument }).data } })
-const highlighted = () => Array.from(document.querySelectorAll('.fb-col--over')).map((element) => element.getAttribute('data-status'))
+/** The column, and what is in it from top to bottom, with the gap as 0. */
+function gap(): [string | null | undefined, number[]] | null {
+    const found = document.querySelectorAll('.fb-card-gap')
+    expect(found.length).toBeLessThan(2)
+    const body = found[0]?.parentElement
+    if (!body) return null
+
+    return [body.closest('.fb-col')?.getAttribute('data-status'), Array.from(body.children).filter((one) => !one.classList.contains('fb-card--away')).map((one) => Number(one.getAttribute('data-report')))]
+}
 
 let server: Server
 
@@ -22,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
 })
 
 describe('a card that is dragged to another column', () => {
@@ -32,7 +41,7 @@ describe('a card that is dragged to another column', () => {
 
         expect(columns()).toMatchObject({ new: [9], in_review: [10, 7, 6, 4] })
         expect(column('in_review').querySelector('.fb-col__count')?.textContent).toBe('4')
-        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new')])
+        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new', null, 7)])
 
         await server.give(MOVE)
         expect(columns()).toMatchObject({ new: [9], in_review: [10, 7, 6, 4] })
@@ -48,7 +57,7 @@ describe('a card that is dragged to another column', () => {
         expect(columns()['resolved']).toEqual([8, 4, 3])
         await drag(4, 'closed')
 
-        expect(server.asked[1]).toBe(move(4, 'closed', 'resolved'))
+        expect(server.asked[1]).toBe(move(4, 'closed', 'resolved', null, 1))
         expect(columns()).toMatchObject({ in_review: [7, 6, 4], resolved: [8, 3], closed: [1] })
         expect(alerts()).toEqual(['The reporter reopened report #4 because the problem is not fixed yet. Your change was not saved.'])
         const notice = screen.getByRole('alert')
@@ -94,14 +103,14 @@ describe('a card that is dragged to another column', () => {
         await drag(5, 'closed')
 
         expect(columns()).toEqual({ in_review: [4], closed: [5], resolved: [8, 3] })
-        expect(server.asked[1]).toBe(move(5, 'closed', 'in_progress'))
+        expect(server.asked[1]).toBe(move(5, 'closed', 'in_progress', null, null))
     })
 
     it('is sent once in Strict Mode', async () => {
         await draw(boardConfig(), { strict: true })
         await drag(10, 'in_review')
 
-        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new')])
+        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new', null, 7)])
     })
 })
 
@@ -116,7 +125,7 @@ describe('moves that follow each other quickly', () => {
 
         await server.give(MOVE)
         expect(columns()['closed']).toEqual([9, 1])
-        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new'), move(9, 'closed', 'new')])
+        expect(server.asked).toEqual(['GET board', move(10, 'in_review', 'new', null, 7), move(9, 'closed', 'new', null, 1)])
 
         await server.give(MOVE)
         expect(columns()).toMatchObject({ in_review: [10, 7, 6, 4], closed: [9, 1] })
@@ -146,7 +155,7 @@ describe('moves that follow each other quickly', () => {
         await server.give(MOVE)
         expect(columns()['in_progress']).toEqual([10, 5])
         await server.give(MOVE)
-        expect(server.asked.slice(1)).toEqual([move(10, 'in_review', 'new'), move(10, 'in_progress', 'in_review')])
+        expect(server.asked.slice(1)).toEqual([move(10, 'in_review', 'new', null, 7), move(10, 'in_progress', 'in_review', null, 5)])
         expect(columns()['in_progress']).toEqual([10, 5])
         // It is where the developer wanted it, so nothing went wrong in the end.
         expect(alerts()).toEqual([])
@@ -161,7 +170,7 @@ describe('moves that follow each other quickly', () => {
         await server.give(MOVE)
         await server.give(MOVE)
 
-        expect(server.asked.slice(1)).toEqual([move(4, 'in_progress', 'resolved'), move(4, 'closed', 'resolved')])
+        expect(server.asked.slice(1)).toEqual([move(4, 'in_progress', 'resolved', null, 5), move(4, 'closed', 'resolved', null, 1)])
         expect(columns()).toMatchObject({ in_review: [7, 6, 4], closed: [1] })
         expect(alerts()).toEqual(['The reporter reopened report #4 because the problem is not fixed yet. Your change was not saved.'])
 
@@ -169,7 +178,7 @@ describe('moves that follow each other quickly', () => {
         server.on(MOVE, as({ 4: 'closed' }))
         await drag(4, 'closed')
         await server.give(MOVE)
-        expect(server.asked[3]).toBe(move(4, 'closed', 'in_review'))
+        expect(server.asked[3]).toBe(move(4, 'closed', 'in_review', null, 1))
         expect(columns()['closed']).toEqual([4, 1])
     })
 })
@@ -178,19 +187,28 @@ describe('a drag that moves nothing', () => {
     afterEach(() => {
         expect(server.asked).toEqual(['GET board'])
         expect(columns()).toEqual({ new: [10, 9], in_review: [7, 6, 4], in_progress: [5], resolved: [8, 3], closed: [1], declined: [2] })
-        expect(highlighted()).toEqual([])
+        expect(gap()).toBeNull()
     })
 
-    it('ends in the column where it began', async () => {
+    it.each([110, 140])('ends where it began, at %i', async (y) => {
         await draw()
-        await drag(6, 'in_review')
+        layOut()
+        const held = pickUp(card(6))
+        held.over(column('in_review'), { y: 310 })
+        held.over(column('in_review'), { y })
+        expect(gap()).toEqual(['in_review', [7, 0, 4]])
+        held.drop(column('in_review'), { y })
+        await settle()
     })
 
     it('ends outside the columns', async () => {
         await draw()
         const held = pickUp(card(6))
         held.enter(column('closed'))
-        held.leave(column('closed'))
+        expect(card(6).className).toBe('fb-card fb-card--away')
+        held.leave(column('closed'), { x: -5 })
+        expect(gap()).toBeNull()
+        expect(card(6).className).toBe('fb-card')
         held.cancel()
         expect(card(6).className).toBe('fb-card')
     })
@@ -214,50 +232,170 @@ describe('a drag that moves nothing', () => {
     })
 })
 
-describe('while a card is dragged', () => {
-    it('looks picked up, and carries itself only', async () => {
+describe('a card that is put elsewhere in its column', () => {
+    it.each<[string, number, number, number | null, number | null, number[]]>([
+        ['up', 4, 20, null, 7, [4, 7, 6]],
+        ['between two', 4, 120, 7, 6, [7, 4, 6]],
+        ['down', 7, 190, 6, 4, [6, 7, 4]],
+        ['to the bottom', 7, 480, 4, null, [6, 4, 7]],
+    ])('goes %s, and stays there', async (_, id, y, above, below, order) => {
+        server.hold(MOVE).on(MOVE, ok({ data: { ...recorded.board.data, reports: order.map((one) => recorded.board.data.reports.find((report) => report.id === one)) } }))
         await draw()
-        const held = pickUp(card(10))
+        layOut()
+        const held = pickUp(card(id))
+        held.over(column('in_review'), { y })
+        held.drop(column('in_review'), { y })
+        await settle()
+        expect(columns()).toMatchObject({ new: [10, 9], in_review: order })
+        expect(server.asked.slice(1)).toEqual([move(id, 'in_review', 'in_review', above, below)])
 
-        expect(card(10).className).toBe('fb-card fb-card--dragging')
-        expect(card(9).className).toBe('fb-card')
+        await server.give(MOVE)
+        expect(columns()).toEqual({ in_review: order })
+        expect(alerts()).toEqual([])
+    })
+
+    it('goes back when it was not saved', async () => {
+        server.on(MOVE, 'lost')
+        await draw()
+        await drag(4, 'in_review')
+        expect(columns()['in_review']).toEqual([7, 6, 4])
+        expect(alerts()).toEqual(['This was not saved. Try again.'])
+    })
+
+    it('is put between the cards that the filter shows', async () => {
+        visit('/feedback-board/kanban?type=bug')
+        server.on('GET board', as({ 5: 'resolved' }))
+        await draw()
+        expect(columns()['resolved']).toEqual([8, 5, 3])
+        await drag(3, 'resolved')
+        expect(server.asked[1]).toBe(move(3, 'resolved', 'resolved', null, 8))
+    })
+
+    it('that has just been taken out of the column goes back into it, wherever that is', async () => {
+        server.hold(MOVE).on(MOVE, as({ 8: 'closed' }), ok(recorded.board))
+        await draw()
+        await drag(8, 'closed')
+        await drag(8, 'resolved')
+        await server.give(MOVE)
+        await server.give(MOVE)
+        // The same status twice with a place would mean that only the place has changed.
+        expect(server.asked.slice(1)).toEqual([move(8, 'closed', 'resolved', null, 1), `${MOVE} {"report":8,"status":"resolved","shown":"resolved"}`])
+    })
+})
+
+describe('Alt with an arrow', () => {
+    const press = (id: number, key: string, more = {}) => !fireEvent.keyDown(card(id), { key, altKey: true, ...more })
+
+    it('moves the card one step, and the card keeps the focus', async () => {
+        await draw()
+        card(6).focus()
+        expect(press(6, 'ArrowDown')).toBe(true)
+        expect(columns()['in_review']).toEqual([7, 4, 6])
+        expect(document.activeElement).toBe(card(6))
+        press(6, 'ArrowUp')
+        press(6, 'ArrowUp')
+        expect(columns()['in_review']).toEqual([6, 7, 4])
+        expect(document.activeElement).toBe(card(6))
+        await settle()
+
+        expect(server.asked.slice(1)).toEqual([move(6, 'in_review', 'in_review', 4, null), move(6, 'in_review', 'in_review', 7, 4), move(6, 'in_review', 'in_review', null, 7)])
+        expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('does nothing at the end of the column, while it is held down, or without Alt', async () => {
+        await draw()
+        expect(press(7, 'ArrowUp')).toBe(true)
+        press(4, 'ArrowDown')
+        press(6, 'ArrowDown', { repeat: true })
+        expect(press(6, 'ArrowDown', { altKey: false })).toBe(false)
+        expect(press(6, 'ArrowLeft')).toBe(false)
+        await settle()
+        expect(server.asked).toEqual(['GET board'])
+        expect(columns()['in_review']).toEqual([7, 6, 4])
+    })
+})
+
+describe('while a card is dragged', () => {
+    it('carries itself only, and leaves its place to the gap', async () => {
+        await draw()
+        Object.defineProperty(card(10), 'offsetHeight', { value: 87 })
+        const held = pickUp(card(10))
         expect(held.data.effectAllowed).toBe('move')
         expect(held.data.types).toEqual(['id', 'shown'])
+        // The browser takes its picture of the card after this event.
+        expect(card(10).className).toBe('fb-card')
+
+        held.enter(column('new'))
+        expect(card(10).className).toBe('fb-card fb-card--away')
+        expect(card(9).className).toBe('fb-card')
+        expect(gap()).toEqual(['new', [0, 9]])
+        expect(document.querySelector<HTMLElement>('.fb-card-gap')?.style.blockSize).toBe('87px')
+
         held.cancel()
         expect(card(10).className).toBe('fb-card')
+        expect(gap()).toBeNull()
     })
 
-    it('the column below it stands out, whatever is in the column', async () => {
+    it('the gap goes where the card would land', async () => {
         await draw()
+        layOut()
         const held = pickUp(card(10))
-        held.enter(column('in_review'))
-        expect(highlighted()).toEqual(['in_review'])
-
-        held.enter(card(7))
-        held.leave(column('in_review'))
-        held.enter(card(6))
-        held.leave(card(7))
-        expect(highlighted()).toEqual(['in_review'])
-
-        held.enter(column('closed'))
-        held.leave(card(6))
-        expect(highlighted()).toEqual(['closed'])
-
-        held.leave(column('closed'))
-        expect(highlighted()).toEqual([])
-        held.enter(column('in_review'))
-        held.drop(column('in_review'))
-        expect(highlighted()).toEqual([])
-        await settle()
+        held.over(card(7), { y: 49 })
+        expect(gap()).toEqual(['in_review', [0, 7, 6, 4]])
+        // The gap has moved the card down, so the pointer is still above its middle.
+        held.over(column('in_review'), { y: 149 })
+        expect(gap()).toEqual(['in_review', [0, 7, 6, 4]])
+        held.over(card(7), { y: 151 })
+        expect(gap()).toEqual(['in_review', [7, 0, 6, 4]])
+        held.over(column('in_review'), { y: 490 })
+        expect(gap()).toEqual(['in_review', [7, 6, 4, 0]])
+        held.leave(card(4), { x: 150, y: 400 })
+        expect(gap()).toEqual(['in_review', [7, 6, 4, 0]])
+        held.cancel()
     })
 
-    it('no column stands out for a text or a file', async () => {
+    it('the nearest column counts below a short one and between two', async () => {
+        await draw()
+        layOut()
+        const board = column('new').parentElement as HTMLElement
+        const held = pickUp(card(10))
+        held.over(board, { x: 450, y: 900 })
+        expect(gap()).toEqual(['closed', [1, 0]])
+        held.over(board, { x: 330, y: 900 })
+        expect(gap()).toEqual(['resolved', [8, 3, 0]])
+        held.drop(board, { x: 330, y: 900 })
+        await settle()
+        expect(server.asked[1]).toBe(move(10, 'resolved', 'new', 3, null))
+    })
+
+    it('an empty column has the gap in place of its words', async () => {
+        server.on('GET board', as({ 1: 'new' }))
+        await draw()
+        expect(column('closed').querySelector('.fb-col__empty')).not.toBeNull()
+        const held = pickUp(card(10))
+        held.enter(column('closed'))
+        expect(gap()).toEqual(['closed', [0]])
+        held.cancel()
+        expect(column('closed').querySelector('.fb-col__empty')).not.toBeNull()
+    })
+
+    it('there is a gap for a card from another window too', async () => {
+        await draw()
+        const held = pickUp(null, dragData({ id: '10', shown: 'new' }))
+        held.enter(column('closed'))
+        expect(gap()).toEqual(['closed', [0, 1]])
+        held.drop(column('closed'), { y: -1 })
+        await settle()
+        expect(server.asked[1]).toBe(move(10, 'closed', 'new', null, 1))
+        expect(gap()).toBeNull()
+    })
+
+    it('there is none for a text or a file', async () => {
         await draw()
         const held = pickUp(null, dragData({ 'text/plain': 'x' }))
         held.enter(column('closed'))
-
-        expect(highlighted()).toEqual([])
-        fireEvent.dragLeave(column('closed'), { dataTransfer: held.data })
-        expect(highlighted()).toEqual([])
+        expect(gap()).toBeNull()
+        held.leave(column('closed'))
+        expect(gap()).toBeNull()
     })
 })

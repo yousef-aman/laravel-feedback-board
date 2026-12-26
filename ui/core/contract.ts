@@ -123,6 +123,12 @@ export interface BoardCard {
     prepared: boolean
 }
 
+/** The cards right above and right below the place a card is put at. */
+export interface CardPlace {
+    above: number | null
+    below: number | null
+}
+
 export interface BoardNumbers {
     /** Seconds. */
     median: number | null
@@ -133,7 +139,7 @@ export interface BoardNumbers {
 }
 
 export interface BoardDocument {
-    /** Every report, newest first. */
+    /** Every report: the newest first, except those a developer has put elsewhere in their column. */
     reports: readonly BoardCard[]
     numbers: BoardNumbers
 }

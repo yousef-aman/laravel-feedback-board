@@ -32,6 +32,27 @@ it('forbids non-developers and lets a developer move a card', function () {
     expect($item->refresh()->status)->toBe(FeedbackStatus::InProgress);
 });
 
+it('keeps a card where it was dropped, in its column and in another one', function () {
+    foreach (range(4, 1) as $days) {
+        FeedbackItem::factory()->create(['created_at' => now()->subDays($days)]);
+    }
+    $column = function ($board, string $status): array {
+        preg_match('/data-status="'.$status.'".*?<\/section>/s', $board->html(), $html);
+        preg_match_all('/data-report="(\d+)"/', $html[0], $ids);
+
+        return array_map(intval(...), $ids[1]);
+    };
+    $board = Livewire::actingAs(kanbanDev())->test(FeedbackKanban::class);
+    expect($column($board, 'new'))->toBe([4, 3, 2, 1]);
+
+    $board->call('moveTo', 1, 'new', 'new', 4, 3);
+    expect($column($board, 'new'))->toBe([4, 1, 3, 2]);
+
+    $board->call('moveTo', 4, 'closed', 'new')->call('moveTo', 2, 'closed', 'new', null, 4);
+    expect($column($board, 'new'))->toBe([1, 3])
+        ->and($column($board, 'closed'))->toBe([2, 4]);
+});
+
 it('opens a card in a dialog and closes it', function () {
     $item = FeedbackItem::factory()->create(['title' => 'Card X']);
 
@@ -69,12 +90,10 @@ it('renders columns with counts, empty placeholders and keyboard-operable cards'
         ->assertSeeHtml('class="fb-card__type"')
         ->assertSeeHtml('fb-dot fb-dot--gray')
         ->assertSeeHtml('role="button" tabindex="0"')
-        ->assertSeeHtml("\$event.dataTransfer.setData('id'")
-        ->assertSeeHtml('$event.dataTransfer.setData(\'shown\', $el.closest(\'[data-status]\').dataset.status)')
-        ->assertSeeHtml('$event.dataTransfer.getData(\'id\') && $wire.moveTo($event.dataTransfer.getData(\'id\'), \'in_progress\', $event.dataTransfer.getData(\'shown\') || null)')
-        ->assertSeeHtml('$event.dataTransfer.types.includes(\'id\') && over++')
-        ->assertSeeHtml('x-bind:class="{ \'fb-col--over\': over > 0 }"')
-        ->assertSeeHtml('x-bind:class="{ \'fb-card--dragging\': dragging }"')
+        ->assertSeeHtml('data-report="'.FeedbackItem::sole()->id.'" data-shown="new"')
+        ->assertSeeHtml('x-on:dragstart="pick($event)"')
+        ->assertSeeHtml('x-on:drop.prevent="drop($event)"')
+        ->assertSeeHtml('x-on:keydown.alt.up.prevent="step($event, -1)"')
         ->assertSeeHtml('x-on:keydown.space.prevent=')
         ->assertSee(__('feedback-board::feedback-board.board.empty_column'));
 });

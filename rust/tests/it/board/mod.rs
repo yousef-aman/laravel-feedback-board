@@ -3,6 +3,7 @@ mod changes;
 mod comments;
 pub mod desk;
 mod moves;
+mod places;
 mod prepared_images;
 #[cfg(feature = "mcp")]
 mod prepared_replies;

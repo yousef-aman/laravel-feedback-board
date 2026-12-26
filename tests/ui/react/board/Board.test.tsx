@@ -63,6 +63,7 @@ describe('a card', () => {
         expect(five.getAttribute('role')).toBe('button')
         expect(five.tabIndex).toBe(0)
         expect(five.getAttribute('draggable')).toBe('true')
+        expect(five.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowUp Alt+ArrowDown')
         expect(texts('.fb-card__chips > *', five)).toEqual(['Urgent', 'Bug', 'Reply ready'])
         expect(five.querySelector('.fb-card__prio')?.className).toBe('fb-badge fb-badge--danger fb-card__prio')
         expect(icon(five.querySelector('.fb-card__type'))).toBe('exclamation-triangle')

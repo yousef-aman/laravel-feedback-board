@@ -353,6 +353,8 @@ $panel->plugin(FeedbackBoardPlugin::make()->myReports(false));
 
 Only what happens after a developer's first board visit counts, so the first visit starts clean rather than lighting every old card. "New" applies to open reports only; a comment on a resolved report still rings the bell. The board's sidebar badge in the panel turns red with the number of cards that have something new and shows the open count when you hover it; it refreshes when the card dialog closes. The markers need the `create_feedback_reads_table` migration (see the upgrade notes in the changelog).
 
+A new report starts at the top of its column. Drag a card to any place in a column, or focus it and press `Alt` with the up or down arrow. The order is the same for all developers. After an upgrade, it is kept only once the `update_feedback_items_add_board_position` migration has run.
+
 **Board numbers.** Above its columns, the board shows the last 30 days in numbers, in a panel and on the standalone page. A *resolved report* here is one that was resolved in the last 30 days and is still Resolved or Closed. A reopened report is not one until it is resolved again, and a report counts once, by its latest resolution.
 
 | Number | What it is |

@@ -12,6 +12,7 @@ function publishedFeedbackMigrations(): array
         ...(glob(database_path('migrations/*_update_feedback_agent_keys_add_level.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_items_add_reporter_answer.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_tables_add_indexes.php')) ?: []),
+        ...(glob(database_path('migrations/*_update_feedback_items_add_board_position.php')) ?: []),
     ];
     sort($files);
 
@@ -33,7 +34,7 @@ beforeEach(function () {
 
 afterEach(fn () => File::deleteDirectory($this->installRoot));
 
-it('publishes the config and the eleven migrations, then prints the next steps', function () {
+it('publishes the config and the twelve migrations, then prints the next steps', function () {
     $this->artisan('feedback-board:install')
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->expectsOutputToContain('<x-feedback-board::launcher />')
@@ -44,8 +45,8 @@ it('publishes the config and the eleven migrations, then prints the next steps',
         ->assertSuccessful();
 
     expect(File::exists(config_path('feedback-board.php')))->toBeTrue()
-        ->and(publishedFeedbackMigrations())->toHaveCount(11)
-        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_update_feedback_tables_add_indexes.php')
+        ->and(publishedFeedbackMigrations())->toHaveCount(12)
+        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_update_feedback_items_add_board_position.php')
         ->and(Artisan::all()['feedback-board:install']->isHidden())->toBeTrue();
 });
 
@@ -64,7 +65,7 @@ it('is safe to re-run: keeps an edited config and does not duplicate migrations'
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->assertSuccessful();
 
-    expect(publishedFeedbackMigrations())->toHaveCount(11)
+    expect(publishedFeedbackMigrations())->toHaveCount(12)
         ->and(File::get(config_path('feedback-board.php')))->toContain('// edited by the host app');
 });
 

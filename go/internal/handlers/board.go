@@ -45,6 +45,9 @@ type cardMove struct {
 	Report int64         `json:"report"`
 	Status models.Status `json:"status"`
 	Shown  models.Status `json:"shown"`
+	// Above and Below are the cards that it was dropped between.
+	Above *int64 `json:"above"`
+	Below *int64 `json:"below"`
 }
 
 func (f *cardMove) Rules() validation.Rules {
@@ -61,7 +64,11 @@ func (h Board) Move(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	developer := people.From(r).Ref
-	err = reports.ChangeStatus(r, form.Report, reports.Move{To: form.Status, Shown: form.Shown}, developer)
+	err = reports.ChangeStatus(r, form.Report, reports.Move{
+		To:    form.Status,
+		Shown: form.Shown,
+		Place: reports.Place{Above: form.Above, Below: form.Below},
+	}, developer)
 	refusal := h.refusalOf(r, err, form.Report, "agents.busy")
 	if err != nil && refusal == nil {
 		return web.Fail(err)

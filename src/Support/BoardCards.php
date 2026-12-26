@@ -10,7 +10,7 @@ use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 
-/** Every report, newest first, with what its card shows a developer. */
+/** Every report in the order of the board, with what its card shows a developer. */
 final class BoardCards
 {
     /** @param  Collection<int, FeedbackItem>  $items */
@@ -42,7 +42,7 @@ final class BoardCards
         // Without a baseline the reads table may be missing, so the markers are left out.
         $baseline !== null && DeveloperReads::apply($items, $developer, $baseline);
 
-        return new self($items->get(), $developer, $baseline);
+        return new self(BoardPlace::sort($items->get()), $developer, $baseline);
     }
 
     /** @return array{cover: ?FeedbackAttachment, reporter: ?string, assignee: ?string, news: ?array{new: bool, unread: int}, answer: ?ReporterAnswer} */

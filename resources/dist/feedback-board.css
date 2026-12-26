@@ -1981,6 +1981,11 @@
     scroll-snap-type: x proximity;
 }
 
+/* A card can be dropped below a short board too. */
+.fb-kanban__columns--dropping {
+    min-block-size: calc(100vh - 20rem);
+}
+
 .fb-col {
     display: flex;
     flex-direction: column;
@@ -1991,13 +1996,6 @@
     border-radius: var(--_fb-radius);
     background: var(--_fb-bg);
     scroll-snap-align: start;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.fb-col--over {
-    border-color: var(--_fb-accent);
-    border-style: dashed;
-    background: var(--_fb-surface-muted);
 }
 
 .fb-col__header {
@@ -2062,6 +2060,26 @@
 
 .fb-card--dragging {
     opacity: 0.45;
+}
+
+/* The dragged card waits out of sight in its old place; the gap is where it would land. */
+.fb-card--away {
+    position: absolute;
+    inset-block-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.fb-card-gap {
+    min-block-size: 4.5rem;
+    border: 1px dashed var(--_fb-accent);
+    border-radius: 0.625rem;
+    background: var(--_fb-surface-muted);
+}
+
+.fb-card ~ .fb-col__empty,
+.fb-card-gap ~ .fb-col__empty {
+    display: none;
 }
 
 .fb-card__news {

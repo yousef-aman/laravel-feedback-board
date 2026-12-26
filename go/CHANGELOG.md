@@ -13,7 +13,7 @@ The first release, for `go.laravel.com` 0.5.
 
 - **The report button.** `{{ feedbackBoard }}` prints it in a layout, and `Button` shares it with an Inertia app. Its form takes files that are picked, dropped or pasted. Images lose their location and camera data before they are stored.
 - **"My reports".** People read the answers to their reports, reply with images, and answer "Did this fix the problem?".
-- **The board of the developers.** Six statuses, priorities, assignees, replies, internal notes, the history of each report, and the numbers of the last 30 days.
+- **The board of the developers.** Six statuses, priorities, assignees, replies, internal notes, the history of each report, and the numbers of the last 30 days. Cards can be dragged to any place in a column.
 - **Mail** to the developers about a new report, a reply and a problem that is still there, and to the reporter about the answer. It needs no queue worker. `FEEDBACK_BOARD_DEVELOPER_EMAIL` or `NotifyDevelopers` chooses the developers.
 - **Forgetting a reporter.** `feedback-board:forget-reporter` and `ForgetReporter` remove a person from the reports they sent, and `DeleteReport` deletes a report with its files.
 - **Coding agents.** With the package `mcp`, each developer can connect their own agent over MCP. It reads reports and their screenshots, writes notes and links pull requests. With `FEEDBACK_BOARD_MCP_OUTCOMES`, it also prepares the reply that ends a report. `feedback-board:agent-key` creates a key, and `feedback-board:release-replies` sends approved replies whose fix is live.
