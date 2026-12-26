@@ -39,7 +39,7 @@ const waysToClose: [string, () => Promise<unknown>][] = [
     ['a click beside it', () => userEvent.click(document.querySelector('.fb-dialog__backdrop') as Element)],
 ]
 const blocks = () => Array.from(dialog().querySelectorAll('pre'))
-const keys = () => Array.from(dialog().querySelectorAll('.fb-agents__key')).map((key) => key.textContent)
+const keys = () => Array.from(dialog().querySelectorAll('.fb-agents__key')).map((key) => Array.from(key.querySelectorAll('.fb-agents__about > *'), (part) => part.textContent))
 /** What was asked after the board. */
 const since = () => server.asked.slice(1)
 
@@ -87,21 +87,23 @@ describe('the dialog', () => {
         expect(since()).toEqual(['GET agent-keys'])
         expect(dialog().className).toBe('fb-dialog__panel fb-agents__panel')
         expect(Array.from(dialog().children).map((element) => [element.tagName, element.className])).toEqual([
-            ['H2', 'fb-label'],
-            ['FORM', 'fb-field'],
-            ['DIV', 'fb-field'],
-            ['DIV', ''],
+            ['DIV', 'fb-agents__head'],
+            ['DIV', 'fb-agents__body'],
+            ['BUTTON', 'fb-icon-btn fb-agents__close'],
         ])
         expect(document.activeElement).toBe(name())
         expect([name().type, name().maxLength, name().getAttribute('aria-required'), name().dir, name().autocomplete]).toEqual(['text', 60, 'true', 'auto', 'off'])
         expect(within(screen.getByRole('group', { name: 'What this key may do' })).getAllByRole('radio')).toHaveLength(3)
         expect(levels().map((radio) => [radio.value, radio.parentElement?.className, radio.parentElement?.textContent])).toEqual([
-            ['notes', 'fb-agents__level', 'NotesReads reports, writes internal notes, links a pull request.'],
-            ['drafts', 'fb-agents__level', 'DraftsAlso prepares the reply that ends a report; a developer sends it from the board.'],
-            ['send', 'fb-agents__level', "SendAlso sends it after you approve it in Claude Code's prompt."],
+            ['notes', 'fb-type', 'NotesReads reports, writes internal notes, links a pull request.'],
+            ['drafts', 'fb-type', 'DraftsAlso prepares the reply that ends a report; a developer sends it from the board.'],
+            ['send', 'fb-type', "SendAlso sends it after you approve it in Claude Code's prompt."],
         ])
         expect(chosen()).toBe('notes')
-        expect(keys()).toEqual(['ci5 days ago · Never used · NotesRevoke', 'laptop2 weeks ago · Used 2 hours ago · SendRevoke'])
+        expect(keys()).toEqual([
+            ['ci', 'Notes', '5 days ago · Never used'],
+            ['laptop', 'Send', '2 weeks ago · Used 2 hours ago'],
+        ])
         const time = dialog().querySelector('time')
         expect([time?.dateTime, time?.title]).toEqual(['2026-06-10T09:00:00+00:00', '2026-06-10T09:00:00+00:00'])
     })
@@ -110,7 +112,10 @@ describe('the dialog', () => {
         await connect(boardConfig({ agents: { levels: ['notes'] } }))
         expect(levels()).toEqual([])
         expect(screen.queryByText('What this key may do')).toBeNull()
-        expect(keys()).toEqual(['ci5 days ago · Never usedRevoke', 'laptop2 weeks ago · Used 2 hours agoRevoke'])
+        expect(keys()).toEqual([
+            ['ci', '5 days ago · Never used'],
+            ['laptop', '2 weeks ago · Used 2 hours ago'],
+        ])
 
         await create('phone')
         expect(since()[1]).toBe('POST agent-keys {"name":"phone","level":"notes"}')
@@ -164,7 +169,7 @@ describe('a new key', () => {
         ])
         expect(blocks().map((block) => block.textContent)).toEqual([issued.plain, issued.command, issued.json])
         expect(blocks().map((block) => block.querySelector('code') !== null)).toEqual([false, true, true])
-        expect(keys()[0]).toMatch(/^phone\d seconds? ago · Never used · DraftsRevoke$/)
+        expect(keys()[0]).toEqual(['phone', 'Drafts', expect.stringMatching(/^\d seconds? ago · Never used$/)])
         expect(keys()).toHaveLength(3)
 
         const kept = JSON.stringify([{ ...localStorage }, { ...sessionStorage }, window.history.state, document.cookie, window.location.href, server.addresses])

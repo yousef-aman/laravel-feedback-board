@@ -24,7 +24,7 @@ export function CopyBlock({ text, code = false }: { text: string; code?: boolean
     }
 
     return (
-        <div>
+        <div className="fb-agents__copy">
             <pre ref={block} className="fb-agents__code" dir="ltr">
                 {code ? <code>{text}</code> : text}
             </pre>
