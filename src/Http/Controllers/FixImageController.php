@@ -14,7 +14,7 @@ use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\FeedbackPreparedReply;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Services\{AttachmentStorage, PendingFixImage};
-use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock};
+use YousefAman\FeedbackBoard\Support\{Images, OutcomeReplyLock, OutcomeReplyProblem};
 
 class FixImageController
 {
@@ -59,6 +59,8 @@ class FixImageController
             });
         } catch (LockTimeoutException) {
             return response('', 503);
+        } catch (OutcomeReplyProblem) {
+            return self::refused();
         }
 
         return $stored ? response()->json(['stored' => true]) : self::refused();
@@ -67,7 +69,10 @@ class FixImageController
     public function show(string $preparedReply): StreamedResponse
     {
         abort_unless(AgentAccess::outcomesOn(), 404);
-        abort_unless(FeedbackItemPolicy::isDeveloper(app(FeedbackBoard::class)->user()), 403);
+        // Like an attachment: the browser may also hold a reporter's session.
+        abort_unless(collect(app(FeedbackBoard::class)->recognisedUsers())->contains(
+            fn (array $entry): bool => FeedbackItemPolicy::isDeveloper($entry['user']),
+        ), 403);
         $reply = ctype_digit($preparedReply) ? FeedbackPreparedReply::find((int) $preparedReply) : null;
         abort_unless($reply !== null && $reply->hasImage() && Images::matches($reply->image_mime, $reply->image_name), 404);
 

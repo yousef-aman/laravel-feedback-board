@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Skärmbild bifogad till svaret',
         'image_type_unknown' => 'Bildens typ kunde inte kännas igen.',
     ],
+    'screens' => [
+        'load_failed' => 'Innehållet kunde inte laddas.',
+        'retry' => 'Försök igen',
+        'not_saved' => 'Det här sparades inte. Försök igen.',
+        'too_many' => 'För många förfrågningar på kort tid. Vänta en minut och försök igen.',
+    ],
     'standalone' => [
         'back' => 'Tillbaka till appen',
     ],

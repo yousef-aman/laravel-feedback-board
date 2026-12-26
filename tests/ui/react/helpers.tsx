@@ -1,8 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import type { ReportsScreenConfig } from '../../../ui/core/contract'
 import type { CreatedReport, FormConfig, ReportsConfig } from '../../../ui/core/types'
 import { ReportButton } from '../../../ui/react'
 import type { ReportButtonProps } from '../../../ui/react'
+import { ScreenRoot } from '../../../ui/react/ScreenRoot'
+import { SurfaceContext } from '../../../ui/react/Surface'
+import reportsScreen from '../../contract/reports-screen.json'
 
 export function formConfig(overrides: Partial<FormConfig> = {}): FormConfig {
     return {
@@ -57,6 +62,7 @@ export function formConfig(overrides: Partial<FormConfig> = {}): FormConfig {
             file_type_not_allowed: ':name is not an allowed file type.',
             size_kb: ':size KB',
             size_mb: ':size MB',
+            load_failed: 'This could not be loaded.',
         },
         ...overrides,
     }
@@ -112,4 +118,28 @@ export function listedNames(): string[] {
 
 export function errorTexts(): string[] {
     return Array.from(document.querySelectorAll('.fb-error')).map((element) => element.textContent ?? '')
+}
+
+export function reportsScreenConfig(overrides: Partial<ReportsScreenConfig> = {}): ReportsScreenConfig {
+    return { ...(reportsScreen as unknown as ReportsScreenConfig), ...overrides }
+}
+
+/** Draws parts of a screen as an element does: the stylesheet is there, dialogs go to `overlay`. */
+export function InScreen({ children, config = reportsScreenConfig(), overlay = document.body }: { children: ReactNode; config?: ReportsScreenConfig; overlay?: HTMLElement }) {
+    return (
+        <SurfaceContext.Provider value={{ overlay }}>
+            <ScreenRoot config={config}>{children}</ScreenRoot>
+        </SurfaceContext.Provider>
+    )
+}
+
+/** An element of the page with a shadow root, and a place to draw in it. */
+export function shadowPlace(): { host: HTMLElement; root: ShadowRoot; place: HTMLElement } {
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = host.attachShadow({ mode: 'open' })
+    const place = document.createElement('div')
+    root.append(place)
+
+    return { host, root, place }
 }

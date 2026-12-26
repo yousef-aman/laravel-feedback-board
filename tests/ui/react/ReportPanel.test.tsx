@@ -192,6 +192,27 @@ describe('ReportPanel', () => {
         expect(screen.getByRole('dialog')).toBe(dialog)
     })
 
+    it('keeps what was typed as it is while sending', async () => {
+        holdStates({ step: 'sending' })
+        const user = userEvent.setup()
+        const dialog = await openForm(user)
+        const title = await fillTitle(user, dialog)
+        const details = within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: 'Details' })
+        const feature = within(dialog).getByRole<HTMLInputElement>('radio', { name: /^Feature request/ })
+        await user.click(sendButton(dialog))
+
+        await user.type(title, ' at all')
+        await user.type(details, 'Nothing happens')
+        await user.click(feature)
+        expect([title.value, details.value, feature.checked]).toEqual(['Save does nothing', '', false])
+
+        act(() => emit({ step: 'failed', status: 500, errors: {} }))
+        await user.type(title, ' at all')
+        await user.type(details, 'Nothing happens')
+        await user.click(feature)
+        expect([title.value, details.value, feature.checked]).toEqual(['Save does nothing at all', 'Nothing happens', true])
+    })
+
     it('adds no files while sending or after a send', async () => {
         holdStates({ step: 'sending' })
         const user = userEvent.setup()
@@ -371,9 +392,13 @@ describe('ReportPanel', () => {
         await user.upload(input, [file('a.png')])
         expect(input.value).toBe('')
 
-        fireEvent.drop(within(dialog).getByText('Report an issue'), { dataTransfer: { files: [file('notes.txt', 'text/plain')] } })
+        const heading = within(dialog).getByText('Report an issue')
+        // Safari refuses a drop when either of them is left to the browser.
+        expect(fireEvent.dragEnter(heading)).toBe(false)
+        expect(fireEvent.dragOver(heading)).toBe(false)
+        fireEvent.drop(heading, { dataTransfer: { files: [file('notes.txt', 'text/plain')] } })
 
-        fireEvent.paste(within(dialog).getByRole('button', { name: 'Close' }), {
+        fireEvent.paste(document.body, {
             clipboardData: { files: [file('image.png')], items: [], getData: () => '' },
         })
 

@@ -1,4 +1,7 @@
 {{-- The report button for a user who may report, a "My reports" link for one who may not but has reports, and nothing otherwise (Ui::reporterAccess()). A host may render this on pages guests see too: a Filament panel's BODY_END hook includes its login page. --}}
+@if (\YousefAman\FeedbackBoard\Support\Ui::sharedLauncher())
+@include('feedback-board::components.launcher-element')
+@else
 @php($fbAccess = \YousefAman\FeedbackBoard\Support\Ui::reporterAccess())
 @if ($fbAccess === 'form')
 <div class="fb-scope" data-fb-theme="{{ \YousefAman\FeedbackBoard\Support\Ui::theme() }}" dir="{{ __('feedback-board::feedback-board.dir') }}"
@@ -20,4 +23,5 @@
         <span class="fb-launcher__label">{{ __('feedback-board::feedback-board.board.my_reports') }}</span>
     </a>
 </div>
+@endif
 @endif

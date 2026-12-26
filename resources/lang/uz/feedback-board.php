@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Javobga biriktirilgan skrinshot',
         'image_type_unknown' => 'Bu rasm turini aniqlab bo\'lmadi.',
     ],
+    'screens' => [
+        'load_failed' => 'Ma\'lumotlarni yuklab bo\'lmadi.',
+        'retry' => 'Qayta urinish',
+        'not_saved' => 'Saqlab bo\'lmadi. Qayta urinib ko\'ring.',
+        'too_many' => 'Qisqa vaqt ichida juda ko\'p so\'rov yuborildi. Bir daqiqa kutib, qayta urinib ko\'ring.',
+    ],
     'standalone' => [
         'back' => 'Ilovaga qaytish',
     ],

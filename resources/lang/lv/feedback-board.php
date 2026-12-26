@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Atbildei pievienotais ekrānuzņēmums',
         'image_type_unknown' => 'Neizdevās atpazīt šī attēla tipu.',
     ],
+    'screens' => [
+        'load_failed' => 'Saturu neizdevās ielādēt.',
+        'retry' => 'Mēģināt vēlreiz',
+        'not_saved' => 'Neizdevās saglabāt. Mēģiniet vēlreiz.',
+        'too_many' => 'Pārāk daudz pieprasījumu īsā laikā. Uzgaidiet minūti un mēģiniet vēlreiz.',
+    ],
     'standalone' => [
         'back' => 'Atpakaļ uz lietotni',
     ],

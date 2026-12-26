@@ -82,14 +82,14 @@ function fbStylesheet(): string
     return (string) file_get_contents(Ui::stylesheetPath());
 }
 
-it('scopes every selector to a package class', function () {
+it('scopes every selector to a package class, or to an element of the package around its shadow root', function () {
     $unscoped = [];
 
     foreach (fbCssRules(fbStylesheet()) as $rule) {
         foreach (fbSplitSelectors($rule['selector']) as $selector) {
             $selector = (string) preg_replace('/\s+/', ' ', $selector);
 
-            if (! preg_match('/^(\.dark |\.fi |\.fi\.dark )?\.fb-/', $selector)) {
+            if (! preg_match('/^((\.dark |\.fi |\.fi\.dark )?\.fb-|:host\()/', $selector)) {
                 $unscoped[] = $selector;
             }
         }
@@ -195,6 +195,16 @@ it('keeps the standalone pages light under the class theme', function () {
         ->and(fbStylesheet())->not->toContain('.fb-standalone [data-fb-theme="class"]');
 });
 
+it('lines the screens up with their title on the standalone pages, also under a forced theme', function () {
+    $rules = collect(fbCssRules(fbStylesheet()));
+    $forced = $rules->search(fn ($r) => $r['selector'] === '.fb-kanban:not([data-fb-theme="class"])');
+    $standalone = $rules->search(fn ($r) => fbSplitSelectors($r['selector']) === ['.fb-standalone .fb-reports', '.fb-standalone .fb-kanban']);
+
+    expect($rules[$forced]['body'])->toContain('padding: 1rem')
+        ->and($standalone)->toBeGreaterThan($forced)
+        ->and($rules[$standalone]['body'])->toContain('padding: 0;')->toContain('background: none;');
+});
+
 it('reserves ::before for accent tints', function () {
     foreach (fbCssRules(fbStylesheet()) as $rule) {
         $before = array_filter(
@@ -231,6 +241,39 @@ it('positions the kanban scroller so the screen-reader-only spans inside cards a
     $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-kanban__columns');
 
     expect($rule['body'])->toMatch('/(?:^|;|\s)position:\s*relative;/');
+});
+
+it('positions the scrollers of the report dialog, so those spans cannot make its panel scroll', function (string $selector) {
+    $rules = collect(fbCssRules(fbStylesheet()))->filter(fn ($r) => $r['at'] === null && in_array($selector, fbSplitSelectors($r['selector']), true));
+
+    expect($rules->pluck('body')->implode(';'))->toMatch('/(?:^|;|\s)position:\s*relative;/');
+})->with(['.fb-dialog__main', '.fb-dialog__side']);
+
+it('gives the mark on a card a place of its own, so it cannot lie on the badges', function () {
+    $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => str_contains((string) $r['at'], 'float: inline-end') && $r['selector'] === '.fb-card__news');
+
+    expect($rule['body'])->toMatch('/(?:^|;|\s)position:\s*relative;/')
+        ->and($rule['body'])->toMatch('/(?:^|;|\s)float:\s*inline-end;/');
+});
+
+it('still shows in forced colours what is drawn with a tint or a shadow', function (string $selector, string $declaration) {
+    $rules = collect(fbCssRules(fbStylesheet()))->filter(fn ($r) => str_contains((string) $r['at'], 'forced-colors: active') && in_array($selector, fbSplitSelectors($r['selector']), true));
+
+    expect($rules->pluck('body')->implode(';'))->toContain($declaration);
+})->with([
+    'a pressed button' => ['.fb-scope [aria-pressed="true"]', 'outline: 2px solid Highlight;'],
+    'a step ahead' => ['.fb-step__bar', 'outline: 1px solid;'],
+    'a step done' => ['.fb-step--done .fb-step__bar', 'background: Highlight;'],
+    'the step now' => ['.fb-step--current .fb-step__bar', 'background: Highlight;'],
+    'a new reply' => ['.fb-unread', 'background: Highlight;'],
+    'the edge of a drawer' => ['.fb-slide-over__panel', 'outline: 1px solid;'],
+    'the edge of a dialog' => ['.fb-dialog__panel', 'outline: 1px solid;'],
+]);
+
+it('underlines a link itself, as a reset of the host may take the underline of all links away', function () {
+    $rule = collect(fbCssRules(fbStylesheet()))->first(fn ($r) => $r['at'] === null && $r['selector'] === '.fb-link');
+
+    expect($rule['body'])->toMatch('/(?:^|;|\s)text-decoration:\s*underline;/');
 });
 
 it('sizes the reply input to two rows', function () {

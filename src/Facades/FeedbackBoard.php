@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool canReport(\Illuminate\Contracts\Auth\Authenticatable|null $user)
  * @method static \Illuminate\Contracts\Auth\Authenticatable|null user()
  * @method static array|null reportConfig()
+ * @method static array|null reportsConfig()
+ * @method static array|null boardConfig()
  * @method static int forgetReporter(\Illuminate\Database\Eloquent\Model $reporter)
  *
  * @see \YousefAman\FeedbackBoard\FeedbackBoard

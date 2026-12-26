@@ -74,8 +74,9 @@
     color: #fff;
   }
 
+  .eyebrows { display: flex; gap: 8px; }
+
   .eyebrow {
-    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -625,13 +626,16 @@
   <div class="dots"></div>
 
   <div class="copy">
-    <span class="eyebrow"><i></i>Laravel package</span>
+    <div class="eyebrows">
+      <span class="eyebrow"><i></i>Laravel package</span>
+      <span class="eyebrow">Also for Rust &amp; Go</span>
+    </div>
     <h1>Feedback <span>Board</span></h1>
     <p class="motto">Clients report. AI triages. Developers resolve.</p>
     <p class="lede">Self-hosted bug reports with screenshots, AI triage, a Kanban board, your own coding agent over MCP, and two-way replies, with or without Filament.</p>
     <div class="cmd"><b>$</b>composer require yousefaman/laravel-feedback-board</div>
     <ul class="chips">
-      <li>Livewire 3 &amp; 4 · Inertia + React</li>
+      <li>Blade · Livewire · Vue · Svelte · React</li>
       <li>Filament 4 &amp; 5, or standalone</li>
       <li>MCP</li>
       <li>GitHub · Slack · Webhooks · E-mail</li>

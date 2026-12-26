@@ -46,7 +46,7 @@
                         <span>#{{ $item->id }} · {{ $item->type->label() }} ·</span>
                         <span>{{ __('feedback-board::feedback-board.detail.sent_by') }} <bdi>{{ $reporterName ?? __('feedback-board::feedback-board.activity.someone') }}</bdi></span>
                         @if ($item->created_at)
-                            <time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->diffForHumans() }}</time>
+                            <time datetime="{{ $item->created_at->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($item->created_at) }}</time>
                         @endif
                     </p>
                 </div>
@@ -106,7 +106,7 @@
                                 @endif
                                 <span class="fb-gallery__name" dir="auto">{{ $attachment->original_name }}</span>
                                 @if ($attachment->created_at)
-                                    <time class="fb-gallery__time" datetime="{{ $attachment->created_at->toIso8601String() }}">{{ $attachment->created_at->diffForHumans() }}</time>
+                                    <time class="fb-gallery__time" datetime="{{ $attachment->created_at->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($attachment->created_at) }}</time>
                                 @endif
                             </li>
                         @endforeach
@@ -328,7 +328,7 @@
                                     <bdi class="fb-entry__name">{{ $entry['name'] }}</bdi>
                                     <span @class(['fb-role', 'fb-role--team fb-tint' => $comment->author_role !== \YousefAman\FeedbackBoard\Enums\AuthorRole::Reporter])>{{ $comment->author_role->label() }}</span>
                                     @if ($comment->created_at)
-                                        <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ $comment->created_at->diffForHumans() }}</time>
+                                        <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($comment->created_at) }}</time>
                                     @endif
                                     @if (($sent = $sentReplies->get($comment->id)) !== null)
                                         <span class="fb-muted">{{ __('feedback-board::feedback-board.outcomes.written_by', ['name' => \YousefAman\FeedbackBoard\Support\Person::name($sent->preparedBy, $sent->prepared_by_id), 'key' => $sent->agent_key_name]) }}</span>
@@ -364,7 +364,7 @@
                             <span>
                                 <span class="fb-entry__sentence">{{ $entry['sentence'] }}</span>
                                 @if ($entry['model']->created_at)
-                                    · <time datetime="{{ $entry['model']->created_at->toIso8601String() }}">{{ $entry['model']->created_at->diffForHumans() }}</time>
+                                    · <time datetime="{{ $entry['model']->created_at->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($entry['model']->created_at) }}</time>
                                 @endif
                             </span>
                         </p>

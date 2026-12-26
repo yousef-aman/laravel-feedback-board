@@ -60,6 +60,13 @@ it('stores the page and the app on a new report', function () {
         ->and($item->meta)->toHaveKeys(['user_agent', 'locale']);
 });
 
+it('keeps the report of a browser that sends an address that is not UTF-8', function () {
+    fbSendReferer("http://localhost/caf\xE9");
+    fbSubmitReport($this->user);
+
+    expect(FeedbackItem::sole())->title->toBe('Save fails')->meta->url->toBe('http://localhost/caf?');
+});
+
 it('stores the app but no page without a Referer', function () {
     fbSubmitReport($this->user);
 

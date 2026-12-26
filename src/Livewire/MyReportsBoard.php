@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Livewire;
 
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\{Locked, On, Url};
 use Livewire\Component;
+use YousefAman\FeedbackBoard\Api\ReporterDocuments;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Ui;
@@ -55,7 +55,8 @@ class MyReportsBoard extends Component
 
     public function open(int $id): void
     {
-        $item = $this->ownItems()->whereKey($id)->first();
+        // Scoped to the reporter: another user's id opens nothing.
+        $item = FeedbackItem::query()->ownedBy(FeedbackBoard::user())->whereKey($id)->first();
 
         if ($item === null) {
             $this->close();
@@ -63,8 +64,7 @@ class MyReportsBoard extends Component
             return;
         }
 
-        $this->readBefore = $item->readMarker()?->toIso8601String();
-        $item->markReadBy(FeedbackBoard::user());
+        $this->readBefore = ReporterDocuments::read($item, FeedbackBoard::user());
         $this->report = $item->id;
     }
 
@@ -81,12 +81,7 @@ class MyReportsBoard extends Component
 
     public function render(): View
     {
-        $items = $this->ownItems()
-            ->withUnreadCount()
-            ->withCount(['comments as replies_count' => fn (Builder $comments) => $comments->where('is_internal', false)])
-            ->latestForReporter()
-            ->get();
-
+        $items = ReporterDocuments::reports(FeedbackBoard::user());
         $open = $items->filter(fn (FeedbackItem $item) => $item->status->isOpen());
         $id = self::reportId($this->report);
 
@@ -107,12 +102,6 @@ class MyReportsBoard extends Component
             }),
             'selected' => $id === null ? null : $items->firstWhere('id', $id),
         ]);
-    }
-
-    /** Scoped to the reporter: another user's id, or none, opens nothing. */
-    private function ownItems(): Builder
-    {
-        return FeedbackItem::query()->ownedBy(FeedbackBoard::user());
     }
 
     /** ctype_digit() must never see an int: it reads -128..255 as ASCII codes. */

@@ -20,7 +20,7 @@
             <p @class(['fb-notice', 'fb-banner', 'fb-notice--danger' => $item->status === \YousefAman\FeedbackBoard\Enums\FeedbackStatus::Declined])>
                 <span>{{ __('feedback-board::feedback-board.item.'.$item->status->value.'_banner') }}</span>
                 @if ($terminalAt)
-                    <time datetime="{{ $terminalAt->toIso8601String() }}">{{ $terminalAt->diffForHumans() }}</time>
+                    <time datetime="{{ $terminalAt->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($terminalAt) }}</time>
                 @endif
             </p>
         @else
@@ -36,7 +36,7 @@
         @include('feedback-board::partials.reporter-answer')
 
         <div class="fb-meta">
-            <span><x-feedback-board::icon name="clock" />{{ __('feedback-board::feedback-board.item.sent_at', ['time' => $item->created_at?->diffForHumans()]) }}</span>
+            <span><x-feedback-board::icon name="clock" />{{ __('feedback-board::feedback-board.item.sent_at', ['time' => \YousefAman\FeedbackBoard\Support\Time::ago($item->created_at)]) }}</span>
             @if (is_string($item->meta['url'] ?? null) && trim($item->meta['url']) !== '')
                 <span><x-feedback-board::icon name="link" /><span class="fb-meta__url" dir="ltr">{{ $item->meta['url'] }}</span></span>
             @endif
@@ -75,7 +75,7 @@
                             <p class="fb-msg__who">
                                 <span class="fb-msg__author">{{ $mine ? __('feedback-board::feedback-board.item.you') : $comment->author_role->label() }}</span>
                                 @if ($comment->created_at)
-                                    <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ $comment->created_at->diffForHumans() }}</time>
+                                    <time datetime="{{ $comment->created_at->toIso8601String() }}">{{ \YousefAman\FeedbackBoard\Support\Time::ago($comment->created_at) }}</time>
                                 @endif
                                 @if ($isNew($comment))
                                     <span class="fb-new">{{ __('feedback-board::feedback-board.item.new') }}</span>

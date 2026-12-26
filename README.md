@@ -1,5 +1,5 @@
 <p class="filament-hidden">
-  <img src="https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png" alt="Feedback Board: in-app bug reports with screenshots, AI triage, a developer Kanban board, your own coding agent over MCP, a React button for Inertia apps, and two-way replies, for Laravel with or without Filament" />
+  <img src="https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png" alt="Feedback Board: in-app bug reports with screenshots, AI triage, a developer Kanban board, your own coding agent over MCP, a React button for Inertia apps, and two-way replies, for Laravel with or without Filament, also for Rust and Go" />
 </p>
 
 # Feedback Board
@@ -10,7 +10,7 @@
 [![PHP version](https://img.shields.io/packagist/dependency-v/yousefaman/laravel-feedback-board/php)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
 [![License](https://img.shields.io/packagist/l/yousefaman/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/LICENSE)
 
-A self-hosted, embeddable feedback widget for Laravel applications. Clients submit bug reports and feature requests inside their own session — your data stays on your infrastructure, processed by your own runner.
+A self-hosted, embeddable feedback widget for Laravel applications, in PHP, [Rust and Go](#laravel-for-rust-and-go). Clients submit bug reports and feature requests inside their own session — your data stays on your infrastructure, processed by your own runner.
 
 ![Demo: a customer reports a bug with a screenshot; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; then the same board in other languages, right to left included](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
 
@@ -18,13 +18,27 @@ A self-hosted, embeddable feedback widget for Laravel applications. Clients subm
 
 Feedback Board is self-hosted by design. Reports are captured inside the authenticated client's session (no third-party script, no external SaaS), stored in your own database, and processed through your own notification and AI pipelines. You own the data, the hosting, and the runner. Optional destination drivers (webhook, Slack, GitHub Issues), AI triage and an AI runner contract plug into the same pipeline. All of them are off until you enable them, and each one you enable sends data to the service it names (AI triage sends only a report's title and description to the model provider you choose — see [AI Triage](#ai-triage-level-a)). Receiving signed reports from another system is planned — see the [Roadmap](#roadmap).
 
+## Laravel for Rust and Go
+
+This page describes the package for Laravel in PHP. Apps in Laravel for Rust and in Laravel for Go have a package in their own language, with no PHP in it:
+
+| Your app | Install | Guide |
+|----------|---------|-------|
+| Laravel for Rust | `cargo add laravel-feedback-board` | [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) |
+| Laravel for Go | `go get github.com/yousef-aman/laravel-feedback-board/go` | [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md) |
+
+All three packages draw the same screens, and have the same JSON API and the same MCP tools. Not in the Rust and Go packages: the destinations (webhook, Slack, GitHub Issues), AI triage, the AI runner, captured server errors, and reporters on another guard.
+
+Laravel for Rust and Go is at version 0.5 itself. Until it is stable, both packages stay at 0.x, and a new version of the framework can need a new version of the package.
+
 ## Requirements
 
 - PHP 8.2+ (8.3+ for Laravel 13)
 - Laravel 12 or 13
-- Livewire 3.8.3+ or 4.3.4+
+- Livewire 3.8.3+ or 4.3.4+. Composer installs it; pages with the [shared screens](#shared-screens) do not load it
 - React 18.2 or newer and Inertia 2 or 3, only for the React button (see [Inertia + React apps](#inertia--react-apps)); nothing changes for apps without them
 - Filament 4 or 5 (optional). Without it, "My reports" and the developer board are pages of the package itself; see [Link the pages](#5-link-the-pages)
+- Filament for Laravel PHP, also called Filament Neo (optional, not released yet): its React panels work with the shared screens; see [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#filaments-react-panels)
 
 ## Installation
 
@@ -83,7 +97,10 @@ The launcher renders a floating button in the bottom corner of the page (bottom-
 
 #### Inertia + React apps
 
-The Blade launcher renders once per full page load. An Inertia app moves between pages without a full page load, so the launcher does not follow those visits. The package ships a React button for your layout instead, which knows the page the reporter is on. It sends reports through a [JSON API](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
+The Livewire launcher renders once per full page load. An Inertia app moves between pages without a full page load, so the launcher does not follow those visits. An Inertia app has two other ways to show the button, and both know the page the reporter is on:
+
+- **The shared screens**, for Vue, Svelte and React: one line in `.env`, and the launcher in your root view. There is nothing to install or build. See [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#inertia-with-vue-svelte-or-react).
+- **The React button**, a component for your own React layout. It sends reports through a [JSON API](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md). These steps set it up:
 
 1. Link the package's UI into your app:
 
@@ -127,7 +144,7 @@ Notes:
     "./vendor/yousefaman/laravel-feedback-board/ui/*"
   ]
   ```
-- If the package is installed as a symlink (for example with a Composer `path` repository), add `resolve.dedupe: ['react', 'react-dom', '@inertiajs/react']` to your Vite config, so the button and your app use one copy of React.
+- If the package is installed as a symlink (for example with a Composer `path` repository), add `resolve.dedupe: ['react', 'react-dom', '@inertiajs/react']` to your Vite config, so the button and your app use one copy of React. For TypeScript, add `"preserveSymlinks": true` to `compilerOptions`, so it finds the types of React.
 - If the button does not show, check the `share` line, and that the prop is named `feedbackBoard`. The prop is `null` for a user who may not report and has no reports, and then nothing is rendered.
 
 The button needs no stylesheet from you: it loads the package's own. The API behind it is described in [`docs/report-api.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/report-api.md).
@@ -195,7 +212,7 @@ Then add `'database'` to `notifications.channels` in `config/feedback-board.php`
 
 Notifications are sent, and destination deliveries (webhook, Slack, GitHub) queued, only after the report, reply or status change is saved. If sending or queueing fails (for example, the mail server is down, or a Slack outage on the `sync` queue), the failure is reported to your exception handler and the user's action is still kept.
 
-**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). When the reporter of a resolved report answers "Not yet" (see [Did this fix it?](#did-this-fix-it)), your developers get one notification, `Not fixed yet: {title}`, which carries the reporter's note when there is one. "Yes, it's fixed" notifies nobody. A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. In the plain-text part of an e-mail, the escaping shows as a backslash before characters such as `[` or `*`. The new-report database notification's `feedback_title` key holds the raw report title.
+**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). When the reporter of a resolved report answers "Not yet" (see [Did this fix it?](#did-this-fix-it)), your developers get one notification, `Not fixed yet: {title}`, which carries the reporter's note when there is one. "Yes, it's fixed" notifies nobody. A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. The new-report database notification's `feedback_title` key holds the raw report title.
 
 **Links to the report.** Each e-mail has a "View report" button, with the link written out under it, and so does each Filament bell entry. The reporter's button opens "My reports" on the report; a developer's opens the board on the report. Database payloads also carry the link as `feedback_url`.
 
@@ -210,6 +227,73 @@ use YousefAman\FeedbackBoard\Models\FeedbackItem;
 FeedbackBoard::linkReportsUsing(fn (FeedbackItem $item, string $audience, ?object $recipient) => $audience === 'developer'
     ? route('admin.feedback', ['report' => $item->id])
     : route('portal.reports', ['report' => $item->id]));
+```
+
+#### Changing the e-mails
+
+An e-mail says what happened, shows the report in a card with its number, type, status and title, quotes the reply or the note, and ends with the button. Developers also see who sent the report. You can change all of it.
+
+**The frame.** The logo, the footer, the font and the colour of the button are those of your app's own e-mails: its mail layout (`php artisan vendor:publish --tag=laravel-mail`) and theme (`mail.markdown.theme`).
+
+**The texts.** They are in the group `mail` of the [translations](#i18n--rtl-support). Write only the ones that you change:
+
+```php
+// lang/vendor/feedback-board/en/feedback-board.php
+return [
+    'mail' => [
+        'greeting' => 'Hello :name,',
+        'resolved_subject' => '[#:id] Fixed: :title',
+        'resolved_line' => 'Good news: we fixed what you reported.',
+    ],
+];
+```
+
+| Texts | Where |
+|-------|-------|
+| `new_subject`, `new_line` | A new report, to developers |
+| `reporter_reply_subject`, `reporter_reply_line` | The reporter's reply, to developers |
+| `reopened_subject`, `reopened_line` | The answer "Not yet", to developers |
+| `reply_subject`, `reply_line` | A reply to the reporter |
+| `resolved_subject`, `resolved_line`, `resolved_ask` | A resolved report, to the reporter |
+| `closed_subject`, `closed_line`, `declined_subject`, `declined_line` | A closed or declined report, to the reporter |
+| `failure_report`, `failure_pause` | A failed delivery, to developers |
+| `greeting`, `salutation`, `view_report`, `link_help`, `reply_images` | Every e-mail |
+
+Each of these texts can use these values, and so can the subject, which is also the title in Filament's bell:
+
+| Value | What it is |
+|-------|------------|
+| `:id`, `:title` | The report's number and title |
+| `:type`, `:status` | Its type and status, in the language of the e-mail |
+| `:reporter` | Who sent it |
+| `:name` | Who gets the e-mail: the user's name, or the address when there is no user |
+| `:app` | Your `app.name` |
+
+**The design.** Publish the two views of the e-mails, and edit your copies:
+
+```bash
+php artisan vendor:publish --tag=feedback-board-mail
+```
+
+They go to `resources/views/vendor/feedback-board/mail`. `theme.blade.php` is the CSS of the card and the quote, added to your app's theme. `notification.blade.php` is the Markdown template of every e-mail. It gets what Laravel gives a notification's template, such as `$actionUrl` and `$actionText`, and `$feedback`:
+
+| In `$feedback` | What it is |
+|----------------|------------|
+| `kind` | `new`, `reply`, `reporter_reply`, `reopened`, `resolved`, `closed`, `declined` or `delivery_failed` |
+| `name` | Who gets the e-mail |
+| `greeting`, `line`, `salutation`, `link_help` | The texts, with their values |
+| `before`, `after` | The other lines, before and after the card |
+| `quote` | What somebody wrote, line by line; empty when nobody did |
+| `report` | `id`, `title`, `description`, `type`, `type_label`, `status`, `status_label`, `color` and, for developers, `reporter` |
+
+To write, for example, another sentence for a declined report, use `@if ($feedback['kind'] === 'declined')`. After each change to the template, run `php artisan view:clear`: newer Laravel versions otherwise keep the old text in the plain-text part of the e-mail. To see an e-mail in the browser while you work on it, return it from a route:
+
+```php
+use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Notifications\FeedbackResolvedNotification;
+
+Route::get('/mail-preview', fn () => (new FeedbackResolvedNotification(FeedbackItem::latest('id')->firstOrFail()))->toMail(auth()->user()))
+    ->middleware('can:feedback-board.manage');
 ```
 
 #### Did this fix it?
@@ -258,6 +342,17 @@ A guest is sent to your login page. Both pages take `?report={id}` to open a rep
 @endif
 ```
 
+In an Inertia app, share the answer as a prop:
+
+```php
+// app/Http/Middleware/HandleInertiaRequests.php: the import at the top, the line inside share()
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
+
+'feedbackDeveloper' => fn () => FeedbackBoard::isDeveloper(FeedbackBoard::user()),
+```
+
+Then link the page with a plain `<a href="/feedback-board/feedback/board">`. The package's pages are not Inertia pages, so Inertia's `<Link>` cannot open them.
+
 Each page has a bar with your app's name (`APP_NAME`) and a "Back to the app" link to `/`. With the default theme setting the pages stay light; set `FEEDBACK_BOARD_THEME=system` to follow the operating system (see [Styling & theming](#styling--theming)).
 
 ### Choosing who can report
@@ -284,6 +379,18 @@ A user who may not report keeps their earlier reports:
 | Opening their reports and replying, with images | yes | yes | — |
 
 `FeedbackBoard::canReport($user)` answers through the `feedback-board.report` gate, so `Gate::before()` hooks apply, and a guest is never a reporter. A `Gate::before()` hook that returns `false` for abilities it does not know therefore hides the launcher. A resolver returns a boolean; `1` and `'1'` also allow, and `0`, `'0'` and `null` also deny. Any other value (another string such as `'N'` or `'false'`, another number, an object or an array) denies and is reported to your exception handler once, and so does a resolver that throws; it never breaks the page. A count is not a boolean: return `->exists()`, not `->count()`. The same holds for the developer resolver.
+
+## Shared screens
+
+The launcher, "My reports" and the board are Livewire components. For pages without Livewire, such as an Inertia app with Vue, Svelte or React, the package has a second version of the three:
+
+```dotenv
+FEEDBACK_BOARD_SCREENS=shared
+```
+
+The line in your layout, the addresses and the rights stay the same, and there is nothing to install or build. The screens inside a panel of Filament 4 or 5 stay the Livewire ones. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board.
+
+[`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md) says which version to choose and what each kind of app needs, and shows how to put a screen in a page of your own. If you have published the package's views, read [this part](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#views-you-published) first.
 
 ## Filament Integration
 
@@ -312,6 +419,8 @@ $panel->plugin(FeedbackBoardPlugin::make()->myReports(false));
 **Unread markers.** On the developer board, a card shows a red bell with the number of comments by others (the reporter, a colleague, an internal note or the AI) since you last opened it, and a "New" label while it is an open report you have never opened and did not send. Opening the card clears both, and your own comments never count.
 
 Only what happens after a developer's first board visit counts, so the first visit starts clean rather than lighting every old card. "New" applies to open reports only; a comment on a resolved report still rings the bell. The board's sidebar badge in the panel turns red with the number of cards that have something new and shows the open count when you hover it; it refreshes when the card dialog closes. The markers need the `create_feedback_reads_table` migration (see the upgrade notes in the changelog).
+
+A new report starts at the top of its column. Drag a card to any place in a column, or focus it and press `Alt` with the up or down arrow. The order is the same for all developers. After an upgrade, it is kept only once the `update_feedback_items_add_board_position` migration has run.
 
 **Board numbers.** Above its columns, the board shows the last 30 days in numbers, in a panel and on the standalone page. A *resolved report* here is one that was resolved in the last 30 days and is still Resolved or Closed. A reopened report is not one until it is resolved again, and a report counts once, by its latest resolution.
 
@@ -378,15 +487,15 @@ English and Arabic are reviewed by the maintainer. The other languages are machi
 
 **A text missing in a language** shows in your app's `fallback_locale`.
 
-**Times** such as "3 hours ago" come from [Carbon](https://carbon.nesbot.com), not from these files. Carbon has no Mizo, so `lus` shows English times, and it writes Kurdish (`ku`) and Uzbek (`uz`) times in another script than the texts: Kurdish in Latin letters, Uzbek in Cyrillic.
+**Times** such as "3 hours ago" come from [Carbon](https://carbon.nesbot.com), not from these files. Carbon has no Mizo, so `lus` shows English times.
 
 **Direction.** Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`), Kurdish (`ku`) and Urdu (`ur`) set `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
 
-The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
+The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They use the package's own Markdown template, so a customised `vendor/notifications/email.blade.php` does not change them; [Changing the e-mails](#changing-the-e-mails) says what does.
 
 ## Styling & theming
 
-Every package screen — the launcher, the form, "My reports", the Kanban board, the slide-overs and the card dialog — ships with its own stylesheet. You do not build, publish or link anything: the first package component on a page adds a single cached `<link rel="stylesheet">` to the page `<head>` (through Livewire's `@assets`), served by the package at `/feedback-board/assets/stylesheet` (under your `route_prefix`; the path has no `.css` extension so web-server rules for static files never intercept it). The styles only target the package's own `fb-*` classes and never touch your markup.
+Every package screen — the launcher, the form, "My reports", the Kanban board, the slide-overs and the card dialog — ships with its own stylesheet. You do not build, publish or link anything: the first package component on a page adds a single cached `<link rel="stylesheet">` to the page `<head>` (through Livewire's `@assets`), served by the package at `/feedback-board/assets/stylesheet` (under your `route_prefix`; the path has no `.css` extension so web-server rules for static files never intercept it). The styles only target the package's own `fb-*` classes and never touch your markup. The [shared screens](#shared-screens) load the same file themselves, so the settings below work for them too; to move their button, see [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#colours-dark-mode-and-position).
 
 **Dark mode.** Set `FEEDBACK_BOARD_THEME` (config `feedback-board.ui.theme`):
 
@@ -420,7 +529,7 @@ Inside a Filament panel the package follows the panel's dark mode and primary co
 
 **Right-to-left.** Layout direction follows the locale's `dir` (`ar`, `ckb`, `fa`, `he`, `ku` and `ur` are right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
 
-**Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too.
+**Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too. The scripts of the [shared screens](#shared-screens) are same-origin files as well and carry the nonce; [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#content-security-policy) lists every directive they need.
 
 **Responses Livewire does not post-process.** The `<link>` is added to full HTML documents (a `200` `text/html` response containing `</html>`) and to Livewire updates. If you return a package component inside anything else — for example an HTML fragment fetched by your own JavaScript — link the stylesheet yourself:
 
@@ -440,9 +549,9 @@ Only developers see it, in the card dialog. It travels in the runner task, in a 
 
 The page comes from the `Referer` header of the request that sends the report. If your app sends `Referrer-Policy: no-referrer`, `origin` or `strict-origin`, the browser trims that header on same-origin requests, and reports get no page context, or the home page's. Use `same-origin`, `strict-origin-when-cross-origin` (the browsers' default) or a looser policy to keep it. If a proxy serves your app under a path prefix that it strips (for example, `/billing/orders` reaches Laravel as `/orders`), configure Laravel's trusted proxies so the prefix is read from the `X-Forwarded-Prefix` header; otherwise the page may be matched to no route, or the wrong one.
 
-The React button does not depend on the `Referer` header: it sends the Inertia page's own URL, so a `Referrer-Policy` does not affect its reports.
+The React button and the [shared screens](#shared-screens) do not depend on the `Referer` header: they send the page's own URL, so a `Referrer-Policy` does not affect their reports.
 
-Reports sent from the React button also record the Inertia page file (`page.inertia`, see [`docs/report-context.md`](docs/report-context.md#inertia-pages)).
+In an Inertia app, reports sent from the React button or the shared button also record the Inertia page file (`page.inertia`, see [`docs/report-context.md`](docs/report-context.md#inertia-pages)).
 
 Set `FEEDBACK_BOARD_CONTEXT=false` to turn the whole context off, error capture included.
 
@@ -576,12 +685,13 @@ Key configuration options in `config/feedback-board.php`:
 | `authorization.reporter_resolver` | callable\|null | Public static method returning `bool`: who may send reports (default: `null`, every signed-in user); prefer `FeedbackBoard::resolveReportersUsing()` |
 | `attachments.disk` | string | Storage disk for uploaded attachments (`FEEDBACK_BOARD_DISK`, default: `'local'`, private) |
 | `attachments.directory` | string | Directory on that disk (default: `'feedback-board'`) |
-| `attachments.max_kb` | int | Maximum upload size in kilobytes (default: `10240`); the form shows the lower of this, PHP's `upload_max_filesize` and Livewire's upload limit |
+| `attachments.max_kb` | int | Maximum upload size in kilobytes (default: `10240`); the form shows the lower of this, PHP's `upload_max_filesize` and Livewire's upload limit (PHP's `post_max_size` in place of Livewire's limit in the React button and the shared screens) |
 | `attachments.strip_metadata` | bool | Remove the location, camera details and other metadata from JPEG, PNG and WebP uploads before they are stored (default: `true`) |
 | `attachments.allowed_mimes` | array | Allowed file extensions (default: images, `pdf`, `txt`, `log`) |
 | `attachments.max_files` | int | Most files per report and per comment (default: `10`) |
 | `route_prefix` | string | URL prefix for package routes (default: `'feedback-board'`) |
 | `route_middleware` | array | Middleware applied to package routes (default: `['web', 'feedback-board.auth']`; `feedback-board.auth` is appended when missing) |
+| `screens` | string | Which version of the launcher, "My reports" and the board to show (`FEEDBACK_BOARD_SCREENS`): `livewire` (default), or `shared` for pages without Livewire — see [Shared screens](#shared-screens) |
 | `ui.theme` | string | Dark-mode strategy (`FEEDBACK_BOARD_THEME`): `class` (default), `system`, `light` or `dark` — see [Styling & theming](#styling--theming) |
 | `context.enabled` | bool | Record the page's code location and the app version on each new report (`FEEDBACK_BOARD_CONTEXT`, default: `true`); `false` turns the whole context off, error capture included — see [Report context](#report-context) |
 | `context.app_version` | string\|null | App version stored with each report (`FEEDBACK_BOARD_APP_VERSION`; `null` = the short commit hash from `.git`, when readable) |
@@ -598,7 +708,7 @@ Key configuration options in `config/feedback-board.php`:
 | `notifications.channels` | array | Notification channels (default: `['mail']`; add `'database'` after `make:notifications-table` and `migrate`) |
 | `destinations.default` | string | Kept for contract parity; the `mail` driver is a no-op (default: `'mail'`) |
 | `destinations.enabled` | array | Automatic destination drivers, e.g. `['webhook', 'slack']` — empty by default. Do not add `github` here: its first issue is created by a developer, and later comments are posted without it (see [Destinations](#destinations-outbound)) |
-| `destinations.lock_store` | string\|null | Cache store for the locks around GitHub delivery, delivery-failure records and the runner's PR link, and for the day of the developers' delivery-failure e-mail, and also holds the lock behind the 10-key cap on agent keys and `link_pull_request`'s lock (`FEEDBACK_DESTINATIONS_LOCK_STORE`; `null` = app default). With several servers, use a shared store such as `redis` or `database`, or the key cap and the PR lock will not hold across them |
+| `destinations.lock_store` | string\|null | Cache store for the locks around GitHub delivery, delivery-failure records and the runner's PR link, and for the day of the developers' delivery-failure e-mail, and also holds the lock behind the 10-key cap on agent keys, `link_pull_request`'s lock and the API requests sent with an `Idempotency-Key` (`FEEDBACK_DESTINATIONS_LOCK_STORE`; `null` = app default). With several servers, use a shared store such as `redis` or `database`, or the key cap and the PR lock will not hold across them |
 | `destinations.webhook` / `.slack` / `.github` | array | Per-driver URL, secret or token, and event list, plus Slack's message language (`slack.locale`) — see [Destinations](#destinations-outbound) |
 | `destinations.github.reporter_replies` | bool | Post reporters' replies on the GitHub issue, quoted as code (`FEEDBACK_GITHUB_REPORTER_REPLIES`, default: `true`); `false` posts only your team's and the AI's replies |
 | `ingest.enabled` | bool | Enable the signed ingest endpoint (`FEEDBACK_BOARD_INGEST_ENABLED`, default: `false`) |
@@ -824,7 +934,9 @@ Shipped in 1.0: destination drivers (signed webhook, Slack, GitHub Issues), in-a
 
 Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps. Shipped in 1.3: ending a report over MCP, the reporter's answer to a resolved report, and the board numbers. Shipped in 1.4: metadata removed from uploaded photos, and forgetting a reporter whose account is deleted.
 
-Planned: receiving signed reports from another system, and Filament Neo support once Neo reaches beta.
+Shipped in 1.5: screens without Livewire, which also work in Filament's React panels, and a JSON API for "My reports" and the board. Shipped with it: the packages for [Laravel for Rust and Go](#laravel-for-rust-and-go).
+
+Planned: receiving signed reports from another system, and a plugin for Filament's React panels.
 
 See [CHANGELOG.md](https://github.com/yousef-aman/laravel-feedback-board/blob/main/CHANGELOG.md) for release notes.
 

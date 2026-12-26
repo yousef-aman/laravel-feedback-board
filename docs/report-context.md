@@ -50,12 +50,12 @@ Every key except `v` is optional. "Server" means the server works the value out;
 |---|---|---|---|
 | `v` | integer | server | Contract version. Always `1` for now. |
 | `page` | object | server | The page the report was sent from. |
-| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header); the server keeps only its path, and only when the URL's scheme is `http` or `https`. Its host and port are not compared with the request's, because behind a proxy they may differ. The URL, with its own scheme and host, is matched only against the app's own routes, so route domains still apply. |
+| `page.path` | string | browser | The path of the page's URL, without query string. The browser sends the URL (in the `Referer` header, or in the report itself when it comes from the React button or the shared screens); the server keeps only its path, and only when the URL's scheme is `http` or `https`. Its host and port are not compared with the request's, because behind a proxy they may differ. The URL, with its own scheme and host, is matched only against the app's own routes, so route domains still apply. |
 | `page.route` | object | server | The route that URL matches. |
 | `page.route.name` | string | server | The route name, when it has one. |
 | `page.route.uri` | string | server | The route's URI pattern, for example `orders/{order}`. |
 | `page.handler` | object | server | The code that handles the route. |
-| `page.handler.kind` | string | server | What kind of handler it is. This package writes `controller`, `livewire`, `filament`, `closure` or `view`. See below. |
+| `page.handler.kind` | string | server | What kind of handler it is. This package writes `controller`, `livewire`, `filament`, `closure` or `view`. See below. The Rust package writes `function`: `class` is then the full path of the handler function, for example `app::http::orders::show`, and there is no `method`, `file` or `line`. |
 | `page.handler.class` | string | server | The handler's class. Not set for closures and views. |
 | `page.handler.method` | string | server | The controller method (`__invoke` for an invokable controller). Only for `controller`. |
 | `page.handler.file` | string | server | The file that holds the handler. |
@@ -100,7 +100,7 @@ Every key except `v` is optional. "Server" means the server works the value out;
 
 Four things are influenced by the user:
 
-- The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the same kind of header, for Livewire update requests only.
+- The URL of the page, which `page.path` is taken from. The server never uses it to read a file. It matches the URL against the app's own routes and reads the handler of a real route, so a forged URL can only name another real page of the same app. `errors[].request.page` comes from the `Referer` header, for Livewire update requests only.
 - The Inertia component name, which `page.inertia.component` is taken from. The server keeps it only when it is a plain page name and a file with that name exists in the project's page folders, so it can only name another real page file of the same app.
 - `errors[].request.path`, the URL the user requested when the error was raised.
 - `errors[].message`, which can quote input.

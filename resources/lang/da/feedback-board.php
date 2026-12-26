@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Skærmbillede vedhæftet svaret',
         'image_type_unknown' => 'Billedets type kunne ikke genkendes.',
     ],
+    'screens' => [
+        'load_failed' => 'Indholdet kunne ikke indlæses.',
+        'retry' => 'Prøv igen',
+        'not_saved' => 'Dette blev ikke gemt. Prøv igen.',
+        'too_many' => 'For mange anmodninger på kort tid. Vent et minut, og prøv igen.',
+    ],
     'standalone' => [
         'back' => 'Tilbage til appen',
     ],

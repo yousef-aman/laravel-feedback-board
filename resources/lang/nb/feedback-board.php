@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Skjermbilde lagt ved svaret',
         'image_type_unknown' => 'Bildetypen kunne ikke gjenkjennes.',
     ],
+    'screens' => [
+        'load_failed' => 'Innholdet kunne ikke lastes inn.',
+        'retry' => 'Prøv igjen',
+        'not_saved' => 'Dette ble ikke lagret. Prøv igjen.',
+        'too_many' => 'For mange forespørsler på kort tid. Vent et minutt og prøv igjen.',
+    ],
     'standalone' => [
         'back' => 'Tilbake til appen',
     ],

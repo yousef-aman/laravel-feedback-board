@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Prie atsakymo pridėta ekrano nuotrauka',
         'image_type_unknown' => 'Nepavyko atpažinti šio paveikslėlio tipo.',
     ],
+    'screens' => [
+        'load_failed' => 'Turinio įkelti nepavyko.',
+        'retry' => 'Bandyti dar kartą',
+        'not_saved' => 'Išsaugoti nepavyko. Bandykite dar kartą.',
+        'too_many' => 'Per daug užklausų per trumpą laiką. Palaukite minutę ir bandykite dar kartą.',
+    ],
     'standalone' => [
         'back' => 'Grįžti į programą',
     ],

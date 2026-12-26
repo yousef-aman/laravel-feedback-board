@@ -1,0 +1,14 @@
+{
+    // As the React starter kit. The settings of the repository are stricter, and that hides some errors a host gets.
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "jsx": "react-jsx",
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        "strict": true
+    },
+    "include": ["../../../ui/core", "../../../ui/react", "../../../ui/inertia"]
+}

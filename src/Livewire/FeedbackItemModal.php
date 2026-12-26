@@ -6,13 +6,12 @@ namespace YousefAman\FeedbackBoard\Livewire;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{AnswerResolvedReport, ReplyToFeedback};
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus, ReporterAnswer};
+use YousefAman\FeedbackBoard\Api\ReporterDocuments;
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -123,28 +122,21 @@ class FeedbackItemModal extends Component
     {
         $user = FeedbackBoard::user();
         $readBefore = $this->readBefore !== null ? CarbonImmutable::parse($this->readBefore) : null;
-        $own = $this->item->attachments()->whereNull('feedback_comment_id')->orderBy('id')->get();
-        $terminal = in_array($this->item->status, [FeedbackStatus::Closed, FeedbackStatus::Declined], true);
-        $asking = $this->item->asksReporter($user) && Gate::forUser($user)->allows('answer', $this->item);
-        $this->askedAt = $asking ? $this->item->resolved_at->toIso8601String() : null;
+        $own = ReporterDocuments::files($this->item);
+        $this->askedAt = ReporterDocuments::askedAt($this->item, $user);
 
         return view('feedback-board::livewire.feedback-item-modal', [
             'uid' => 'fb-'.$this->getId(),
-            // The reporter view never shows internal notes, whoever is looking (developers included).
-            'comments' => $this->item->comments()->where('is_internal', false)->with('attachments')->oldest()->orderBy('id')->get(),
+            'comments' => ReporterDocuments::comments($this->item),
             'images' => $own->filter(fn (FeedbackAttachment $a) => $a->isImage())->values(),
             'documents' => $own->reject(fn (FeedbackAttachment $a) => $a->isImage())->values(),
             'steps' => $this->steps(),
-            'terminal' => $terminal,
-            'terminalAt' => $terminal
-                ? $this->item->activities()->where('action', ActivityAction::StatusChanged)->first()?->created_at
-                : null,
-            'asking' => $asking,
-            'thanking' => $this->item->isReportedBy($user) && $this->item->reporterAnswer() === ReporterAnswer::Fixed,
+            'terminal' => ReporterDocuments::isClosed($this->item),
+            'terminalAt' => ReporterDocuments::closedAt($this->item),
+            'asking' => $this->askedAt !== null,
+            'thanking' => ReporterDocuments::isConfirmed($this->item, $user),
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
-            'isMine' => fn (FeedbackComment $comment): bool => $user instanceof Model
-                && $comment->author_type === $user->getMorphClass()
-                && (string) $comment->author_id === (string) $user->getKey(),
+            'isMine' => fn (FeedbackComment $comment): bool => ReporterDocuments::isMine($comment, $user),
             'isNew' => fn (FeedbackComment $comment): bool => $readBefore !== null
                 && $comment->author_role !== AuthorRole::Reporter
                 && $comment->created_at !== null

@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Captură de ecran atașată răspunsului',
         'image_type_unknown' => 'Tipul acestei imagini nu a putut fi recunoscut.',
     ],
+    'screens' => [
+        'load_failed' => 'Conținutul nu a putut fi încărcat.',
+        'retry' => 'Reîncercare',
+        'not_saved' => 'Conținutul nu a fost salvat. Încercați din nou.',
+        'too_many' => 'Prea multe cereri într-un timp scurt. Așteptați un minut și încercați din nou.',
+    ],
     'standalone' => [
         'back' => 'Înapoi la aplicație',
     ],

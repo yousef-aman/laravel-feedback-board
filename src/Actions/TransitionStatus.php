@@ -9,14 +9,17 @@ use Illuminate\Support\Facades\DB;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Events\FeedbackStatusChanged;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Support\ReopenedByReporter;
+use YousefAman\FeedbackBoard\Support\{BoardPlace, ReopenedByReporter};
 
 class TransitionStatus
 {
-    /** @param  ?FeedbackStatus  $shown  the status the person moving the report was looking at */
-    public function handle(FeedbackItem $item, FeedbackStatus $to, ?Model $actor, ?FeedbackComment $reply = null, ?FeedbackStatus $shown = null): FeedbackItem
+    /**
+     * @param  ?FeedbackStatus  $shown  the status the person moving the report was looking at
+     * @param  ?BoardPlace  $place  where they put its card in the column
+     */
+    public function handle(FeedbackItem $item, FeedbackStatus $to, ?Model $actor, ?FeedbackComment $reply = null, ?FeedbackStatus $shown = null, ?BoardPlace $place = null): FeedbackItem
     {
-        return DB::transaction(function () use ($item, $to, $actor, $reply, $shown) {
+        return DB::transaction(function () use ($item, $to, $actor, $reply, $shown, $place) {
             $stored = $item->lockStored();
             // The caller's copy may be older than the row; its loaded counts stay.
             $item->setRawAttributes([...$item->getAttributes(), ...$stored->getAttributes()], true);
@@ -26,6 +29,13 @@ class TransitionStatus
             if ($shown === FeedbackStatus::Resolved && $from !== FeedbackStatus::Resolved && $answer === ReporterAnswer::NotFixed) {
                 throw new ReopenedByReporter($item);
             }
+
+            // Only its place was changed, and somebody has moved the report on meanwhile: it stays there.
+            if ($place !== null && $shown === $to && $from !== $to) {
+                return $item;
+            }
+
+            $place?->take($item, $to);
 
             if ($from === $to) {
                 return $item;

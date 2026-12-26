@@ -1,0 +1,11 @@
+{
+    "data": {
+        "id": 11,
+        "url": "https://app.test/feedback-board/feedback?report=11",
+        "attachments": {
+            "url": "https://app.test/feedback-board/api/v1/reports/11/attachments?guard=client&locale=en&user=USER&signature=SIGNATURE",
+            "max_files": 5,
+            "open_until": "2026-06-15T12:30:00+00:00"
+        }
+    }
+}

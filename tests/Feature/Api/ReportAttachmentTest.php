@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use YousefAman\FeedbackBoard\Models\FeedbackAttachment;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -46,6 +47,26 @@ it('makes the first uploaded image the cover', function () {
     apiUpload($this, $user, $item, 'b.png')->assertCreated();
 
     expect($item->coverAttachment->original_name)->toBe('a.png');
+});
+
+it('keeps the address of 1.2, also in an app that binds "report" to a model of its own', function () {
+    Route::model('report', TestUser::class);
+    [$user, $item] = apiReporterWithReport();
+
+    $this->actingAs($user)
+        ->post(route('feedback-board.api.v1.reports.attachments.store', ['report' => $item->id]), ['file' => UploadedFile::fake()->image('a.png')])
+        ->assertCreated();
+
+    expect($item->attachments()->count())->toBe(1);
+});
+
+it('answers 404 about a report that does not exist', function () {
+    [$user, $item] = apiReporterWithReport();
+
+    $this->actingAs($user)
+        ->post(route('feedback-board.api.v1.reports.attachments.store', $item->id + 1), ['file' => UploadedFile::fake()->image('a.png')])
+        ->assertNotFound()
+        ->assertHeader('Content-Type', 'application/json');
 });
 
 it('refuses another signed-in user', function () {

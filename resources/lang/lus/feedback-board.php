@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Chhânnaa screenshot telh',
         'image_type_unknown' => 'He thlâlak chi hi hriat theih a ni lo.',
     ],
+    'screens' => [
+        'load_failed' => 'Hei hi load theih a ni lo.',
+        'retry' => 'Tih nawnna',
+        'not_saved' => 'Hei hi save a ni lo. Ti nawn leh rawh.',
+        'too_many' => 'Hun rei lo teah dîlna a tam lutuk. Minute khat nghâk la, ti nawn leh rawh.',
+    ],
     'standalone' => [
         'back' => 'App-a kîr lehna',
     ],

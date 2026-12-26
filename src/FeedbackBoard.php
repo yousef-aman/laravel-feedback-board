@@ -23,6 +23,7 @@ use UnexpectedValueException;
 use YousefAman\FeedbackBoard\Actions\ForgetReporter;
 use YousefAman\FeedbackBoard\Api\ReportConfig;
 use YousefAman\FeedbackBoard\Api\ReportPin;
+use YousefAman\FeedbackBoard\Api\ScreenConfig;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Ui;
 use YousefAman\FeedbackBoard\Triage\TriageManager;
@@ -184,6 +185,26 @@ class FeedbackBoard
     public function reportConfig(): ?array
     {
         return ReportConfig::build($this);
+    }
+
+    /**
+     * The document of the "My reports" screen; null for a user with no access.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function reportsConfig(): ?array
+    {
+        return ScreenConfig::reports($this);
+    }
+
+    /**
+     * The document of the board's screen; null for anyone but a developer.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function boardConfig(): ?array
+    {
+        return ScreenConfig::board($this);
     }
 
     /**
@@ -359,6 +380,12 @@ class FeedbackBoard
         }
 
         return null;
+    }
+
+    /** @internal Who is signed in on one guard, whether or not this request is theirs; the guard must exist. */
+    public function userOn(string $guard): ?Authenticatable
+    {
+        return Auth::guard($guard)->user();
     }
 
     /**
@@ -559,7 +586,7 @@ class FeedbackBoard
     private function signedIn(): Generator
     {
         foreach ($this->candidateGuards() as $guard) {
-            $user = Auth::guard($guard)->user();
+            $user = $this->userOn($guard);
 
             // A non-Eloquent user (a `database` provider's GenericUser) cannot own a report.
             if ($user instanceof Model) {
@@ -604,8 +631,7 @@ class FeedbackBoard
     /** The report's page in the first Filament panel that suits the audience (see reportUrl()); null when none does. */
     private function panelReportUrl(FeedbackItem $item, bool $developer, ?Model $recipient): ?string
     {
-        // Filament may be installed but not booted (an app without panels): check the provider, not the class.
-        if (! app()->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (! Ui::livewirePanels()) {
             return null;
         }
 
@@ -659,8 +685,7 @@ class FeedbackBoard
     /** @return array{id: string, guard: string}|null the current Filament panel; null outside one */
     private function currentPanel(): ?array
     {
-        // Filament may be installed but not booted (an app without panels): check the provider, not the class.
-        if (! app()->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (! Ui::livewirePanels()) {
             return null;
         }
 

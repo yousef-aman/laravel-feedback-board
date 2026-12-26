@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Erantzunari erantsitako pantaila-argazkia',
         'image_type_unknown' => 'Ezin izan da irudi honen mota identifikatu.',
     ],
+    'screens' => [
+        'load_failed' => 'Ezin izan da edukia kargatu.',
+        'retry' => 'Saiatu berriro',
+        'not_saved' => 'Hau ez da gorde. Saiatu berriro.',
+        'too_many' => 'Eskaera gehiegi denbora gutxian. Itxaron minutu bat eta saiatu berriro.',
+    ],
     'standalone' => [
         'back' => 'Itzuli aplikaziora',
     ],

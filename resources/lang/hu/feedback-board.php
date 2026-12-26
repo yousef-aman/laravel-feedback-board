@@ -388,6 +388,12 @@ return [
         'image_alt' => 'A válaszhoz csatolt képernyőkép',
         'image_type_unknown' => 'Ennek a képnek a típusát nem sikerült felismerni.',
     ],
+    'screens' => [
+        'load_failed' => 'A tartalmat nem sikerült betölteni.',
+        'retry' => 'Újrapróbálás',
+        'not_saved' => 'Ezt nem sikerült menteni. Próbáld újra.',
+        'too_many' => 'Túl sok kérés érkezett rövid idő alatt. Várj egy percet, és próbáld újra.',
+    ],
     'standalone' => [
         'back' => 'Vissza az alkalmazáshoz',
     ],

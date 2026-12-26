@@ -98,6 +98,7 @@ final class ReportConfig
             'error_session' => $form('error_session'),
             'error_rate_limited' => $form('error_rate_limited'),
             'error_generic' => $form('error_generic'),
+            'load_failed' => __(self::NS.'screens.load_failed'),
             'uploading_files' => $form('uploading_files', ['current' => ':current', 'total' => ':total', 'percent' => ':percent']),
             'attachments_failed_named' => $form('attachments_failed_named', ['names' => ':names']),
             'file_too_large' => $form('file_too_large', ['size' => $size, 'name' => ':name']),

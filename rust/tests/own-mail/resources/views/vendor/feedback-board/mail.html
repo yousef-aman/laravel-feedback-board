@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+<p>{{ app_name }} says to {{ name }}: {{ line }} {{ kind }}, {{ report.type }}, {{ report.status }}: {{ report.title }}. {{ report.description }}</p>
+{% endblock %}

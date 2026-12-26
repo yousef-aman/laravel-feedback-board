@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Services;
 
+use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use YousefAman\FeedbackBoard\Models\FeedbackAttachment;
 use YousefAman\FeedbackBoard\Models\FeedbackComment;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\ImageMetadata;
 use YousefAman\FeedbackBoard\Support\Images;
+use YousefAman\FeedbackBoard\Support\Utf8;
 
 class AttachmentStorage
 {
@@ -128,20 +132,72 @@ class AttachmentStorage
 
     public function store(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null): FeedbackAttachment
     {
+        return $this->storeWith($file, $item, fn (array $columns) => $item->attachments()->create([...$columns, 'feedback_comment_id' => $comment?->getKey()]));
+    }
+
+    /** As store(), until the report or the comment has as many files as it may have. */
+    public function add(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null): FeedbackAttachment
+    {
+        return $this->storeWith($file, $item, function (array $columns) use ($item, $comment): FeedbackAttachment {
+            $item->lockStored(); // one upload at a time, so the count cannot go stale
+
+            if ($item->attachments()->where('feedback_comment_id', $comment?->getKey())->count() >= $this->maxFiles()) {
+                throw ValidationException::withMessages([
+                    'file' => __('feedback-board::feedback-board.form.max_files_reached', ['count' => $this->maxFiles()]),
+                ]);
+            }
+
+            return $item->attachments()->create([...$columns, 'feedback_comment_id' => $comment?->getKey()]);
+        });
+    }
+
+    /**
+     * Writes the file, then runs $save in a transaction with the columns of its row. The disk comes first, as a slow
+     * one would keep rows locked; when nothing was saved, the file goes again.
+     *
+     * @template T
+     *
+     * @param  Closure(array<string, mixed>|null): T  $save  null without a file
+     * @return T
+     */
+    public function storeWith(?UploadedFile $file, FeedbackItem $item, Closure $save): mixed
+    {
+        $columns = $file === null ? null : $this->write($file, $item);
+
+        try {
+            return DB::transaction(fn () => $save($columns));
+        } catch (\Throwable $e) {
+            // A listener of the host can fail after the commit: the row is there then, and needs its file.
+            $columns === null || rescue(fn () => $item->attachments()->useWritePdo()->where('path', $columns['path'])->exists()
+                || Storage::disk($columns['disk'])->delete($columns['path']), report: false);
+
+            throw $e;
+        }
+    }
+
+    /** @return array{disk: string, path: string, original_name: string, mime: ?string, size: int} */
+    private function write(UploadedFile $file, FeedbackItem $item): array
+    {
         Validator::make(['file' => $file], ['file' => $this->allowedRules()])->validate();
 
         $disk = config('feedback-board.attachments.disk', 'local');
         $dir = config('feedback-board.attachments.directory', 'feedback-board').'/'.$item->getKey();
-        ['path' => $path, 'size' => $size] = $this->put($file, $dir, $disk);
 
-        return $item->attachments()->create([
-            'feedback_comment_id' => $comment?->getKey(),
+        return [
+            ...$this->put($file, $dir, $disk),
             'disk' => $disk,
-            'path' => $path,
-            'original_name' => $file->getClientOriginalName(),
+            'original_name' => self::storedName($file->getClientOriginalName()),
             'mime' => $file->getMimeType(),
-            'size' => $size,
-        ]);
+        ];
+    }
+
+    /** As the column takes it. A shortened name keeps its extension, by which an image is known. */
+    private static function storedName(string $name): string
+    {
+        $name = Utf8::clean($name);
+        $extension = mb_substr((string) strrchr($name, '.'), 0, 20);
+
+        return mb_strlen($name) <= 255 ? $name : mb_substr($name, 0, 255 - mb_strlen($extension)).$extension;
     }
 
     /**

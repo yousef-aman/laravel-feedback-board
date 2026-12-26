@@ -11,6 +11,8 @@ function publishedFeedbackMigrations(): array
         ...(glob(database_path('migrations/*_update_feedback_items_add_reporter_columns.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_agent_keys_add_level.php')) ?: []),
         ...(glob(database_path('migrations/*_update_feedback_items_add_reporter_answer.php')) ?: []),
+        ...(glob(database_path('migrations/*_update_feedback_tables_add_indexes.php')) ?: []),
+        ...(glob(database_path('migrations/*_update_feedback_items_add_board_position.php')) ?: []),
     ];
     sort($files);
 
@@ -32,7 +34,7 @@ beforeEach(function () {
 
 afterEach(fn () => File::deleteDirectory($this->installRoot));
 
-it('publishes the config and the ten migrations, then prints the next steps', function () {
+it('publishes the config and the twelve migrations, then prints the next steps', function () {
     $this->artisan('feedback-board:install')
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->expectsOutputToContain('<x-feedback-board::launcher />')
@@ -43,8 +45,8 @@ it('publishes the config and the ten migrations, then prints the next steps', fu
         ->assertSuccessful();
 
     expect(File::exists(config_path('feedback-board.php')))->toBeTrue()
-        ->and(publishedFeedbackMigrations())->toHaveCount(10)
-        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_update_feedback_items_add_reporter_answer.php')
+        ->and(publishedFeedbackMigrations())->toHaveCount(12)
+        ->and(basename(last(publishedFeedbackMigrations())))->toEndWith('_update_feedback_items_add_board_position.php')
         ->and(Artisan::all()['feedback-board:install']->isHidden())->toBeTrue();
 });
 
@@ -63,8 +65,15 @@ it('is safe to re-run: keeps an edited config and does not duplicate migrations'
         ->expectsConfirmation('Would you like to run the migrations now?', 'no')
         ->assertSuccessful();
 
-    expect(publishedFeedbackMigrations())->toHaveCount(10)
+    expect(publishedFeedbackMigrations())->toHaveCount(12)
         ->and(File::get(config_path('feedback-board.php')))->toContain('// edited by the host app');
+});
+
+it('points pages without Livewire at the shared screens', function () {
+    $this->artisan('feedback-board:install')
+        ->expectsConfirmation('Would you like to run the migrations now?', 'no')
+        ->expectsOutputToContain('FEEDBACK_BOARD_SCREENS=shared')
+        ->assertSuccessful();
 });
 
 it('points apps whose reporters use another guard at auth.guards', function () {

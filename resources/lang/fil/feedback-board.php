@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Screenshot na naka-attach sa sagot',
         'image_type_unknown' => 'Hindi matukoy ang uri ng larawang ito.',
     ],
+    'screens' => [
+        'load_failed' => 'Hindi ito na-load.',
+        'retry' => 'Subukan ulit',
+        'not_saved' => 'Hindi ito na-save. Subukan ulit.',
+        'too_many' => 'Masyadong maraming request sa maikling panahon. Maghintay ng isang minuto at subukan ulit.',
+    ],
     'standalone' => [
         'back' => 'Bumalik sa app',
     ],

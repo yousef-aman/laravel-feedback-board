@@ -42,6 +42,7 @@ export interface FormStrings {
     file_type_not_allowed: string
     size_kb: string
     size_mb: string
+    load_failed: string
 }
 
 export interface FormConfig {

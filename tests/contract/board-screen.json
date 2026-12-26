@@ -1,0 +1,352 @@
+{
+    "v": 1,
+    "theme": "class",
+    "dir": "ltr",
+    "locale": "en",
+    "app": {
+        "name": "Acme",
+        "url": "https://app.test"
+    },
+    "api": {
+        "url": "https://app.test/feedback-board/api/v1",
+        "query": "guard=web&locale=en&user=USER&signature=SIGNATURE"
+    },
+    "urls": {
+        "stylesheet": "https://app.test/feedback-board/assets/stylesheet?id=VERSION"
+    },
+    "images": {
+        "max_files": 5,
+        "max_kb": 1024,
+        "extensions": [
+            "jpg",
+            "jpeg",
+            "png",
+            "gif",
+            "webp"
+        ]
+    },
+    "time": {
+        "ago": {
+            "year": {
+                "p": [
+                    ":n year ago",
+                    ":n years ago"
+                ],
+                "i": "01"
+            },
+            "month": {
+                "p": [
+                    ":n month ago",
+                    ":n months ago"
+                ],
+                "i": "01"
+            },
+            "week": {
+                "p": [
+                    ":n week ago",
+                    ":n weeks ago"
+                ],
+                "i": "01"
+            },
+            "day": {
+                "p": [
+                    ":n day ago",
+                    ":n days ago"
+                ],
+                "i": "01"
+            },
+            "hour": {
+                "p": [
+                    ":n hour ago",
+                    ":n hours ago"
+                ],
+                "i": "01"
+            },
+            "minute": {
+                "p": [
+                    ":n minute ago",
+                    ":n minutes ago"
+                ],
+                "i": "01"
+            },
+            "second": {
+                "p": [
+                    ":n second ago",
+                    ":n seconds ago"
+                ],
+                "i": "01"
+            }
+        },
+        "span": {
+            "year": {
+                "p": [
+                    ":n year",
+                    ":n years"
+                ],
+                "i": "01"
+            },
+            "month": {
+                "p": [
+                    ":n month",
+                    ":n months"
+                ],
+                "i": "01"
+            },
+            "week": {
+                "p": [
+                    ":n week",
+                    ":n weeks"
+                ],
+                "i": "01"
+            },
+            "day": {
+                "p": [
+                    ":n day",
+                    ":n days"
+                ],
+                "i": "01"
+            },
+            "hour": {
+                "p": [
+                    ":n hour",
+                    ":n hours"
+                ],
+                "i": "01"
+            },
+            "minute": {
+                "p": [
+                    ":n minute",
+                    ":n minutes"
+                ],
+                "i": "01"
+            },
+            "second": {
+                "p": [
+                    ":n second",
+                    ":n seconds"
+                ],
+                "i": "01"
+            }
+        }
+    },
+    "strings": {
+        "close": "Close",
+        "files": {
+            "kb": ":size KB",
+            "mb": ":size MB"
+        },
+        "type": {
+            "bug": "Bug",
+            "feature": "Feature request",
+            "question": "Question",
+            "other": "Other"
+        },
+        "images": {
+            "enlarge": "Enlarge :name",
+            "preview": "Image preview",
+            "close": "Close the preview",
+            "download": "Download"
+        },
+        "status": {
+            "new": "New",
+            "in_review": "In review",
+            "in_progress": "In progress",
+            "resolved": "Resolved",
+            "closed": "Closed",
+            "declined": "Declined"
+        },
+        "role": {
+            "reporter": "Reporter",
+            "developer": "Support team",
+            "ai": "AI assistant"
+        },
+        "answer": {
+            "question": "Did this fix the problem?",
+            "yes": "Yes, it's fixed",
+            "not_yet": "Not yet",
+            "note": "What is still wrong? (optional)",
+            "thanks": "Thank you for telling us.",
+            "reopened": "The report is open again, and the team has been told.",
+            "late": "This report has changed since you opened it. This is how it stands now.",
+            "badge_fixed": "Confirmed by the reporter",
+            "badge_not_fixed": "Not fixed yet",
+            "move_refused": "The reporter reopened report #:id because the problem is not fixed yet. Your change was not saved."
+        },
+        "composer": {
+            "reply_label": "Your reply",
+            "placeholder_reporter": "Write your reply to the support team, or paste an image…",
+            "attach_image": "Attach an image",
+            "remove_image": "Remove the image",
+            "send": "Send",
+            "empty": "Write a reply or attach an image.",
+            "images_failed": "Some images could not be saved."
+        },
+        "standalone": {
+            "back": "Back to the app"
+        },
+        "screens": {
+            "load_failed": "This could not be loaded.",
+            "retry": "Try again",
+            "not_saved": "This was not saved. Try again.",
+            "too_many": "Too many requests in a short time. Wait a minute and try again."
+        },
+        "form": {
+            "uploading": "Uploading…",
+            "max_files_reached": "You can attach up to :count files.",
+            "file_too_large": ":name is larger than :size MB.",
+            "file_type_not_allowed": ":name is not an allowed file type.",
+            "error_session": "Your session has expired. Reload the page and try again."
+        },
+        "priority": {
+            "low": "Low",
+            "medium": "Medium",
+            "high": "High",
+            "urgent": "Urgent"
+        },
+        "activity": {
+            "someone": "Someone",
+            "sentence": {
+                "created": ":actor created the report",
+                "status_changed": ":actor moved the report from “:from” to “:to”",
+                "status_set": ":actor moved the report to “:to”",
+                "assigned": ":actor assigned the report to :assignee",
+                "unassigned": ":actor removed the assignee",
+                "priority_changed": ":actor changed the priority to “:to”",
+                "priority_cleared": ":actor cleared the priority",
+                "type_changed": ":actor changed the type to “:to”",
+                "replied": ":actor replied",
+                "reporter_confirmed": ":actor confirmed the fix",
+                "reporter_reopened": ":actor said the problem is not fixed yet"
+            }
+        },
+        "kanban": {
+            "subheading": "Drag a card between columns to change its status; click it to open.",
+            "filter_label": "Filter by type",
+            "all": "All",
+            "comments": "Comments: :count",
+            "attachments": "Attachments: :count",
+            "internal": "Internal notes: :count",
+            "new": "New",
+            "new_report": "New report",
+            "unread": "New comments: :count",
+            "reporter": "Reporter: :name",
+            "assignee": "Assignee: :name"
+        },
+        "numbers": {
+            "period": "Last 30 days",
+            "median": "Median time to resolve: :time",
+            "median_hint": "Half of the reports resolved in this period took less time than this, and half took more.",
+            "two_units": ":first :second",
+            "resolved": "Resolved: :count",
+            "resolved_hint": "Reports resolved in this period that are still resolved or closed.",
+            "resolved_agent": "Resolved: :count (by an agent: :agents)",
+            "resolved_agent_hint": "Reports resolved in this period that are still resolved or closed. In brackets: those ended by a reply that an agent wrote and a person approved.",
+            "confirmed": "Confirmed: :count",
+            "confirmed_hint": "How many of the resolved reports their reporter said are fixed. Not every reporter answers.",
+            "not_yet": "Not yet: :count",
+            "not_yet_hint": "How many times a reporter answered that the problem was still there."
+        },
+        "detail": {
+            "sent_by": "Sent by",
+            "reporter": "Reporter",
+            "side_title": "Comments and activity",
+            "hide_activity": "Hide activity",
+            "show_activity": "Show activity",
+            "mode_label": "Comment type",
+            "mode_reply": "Reply to reporter",
+            "mode_internal": "Internal note",
+            "comment_label": "Comment",
+            "placeholder": "Write a comment… you can paste a screenshot",
+            "hint_reply": "The reporter sees this and gets notified.",
+            "hint_internal": "Only developers see this; no notification.",
+            "internal_tag": "Internal · hidden from the reporter",
+            "download": "Download :name",
+            "empty_feed": "No comments yet."
+        },
+        "agents": {
+            "connect": "Connect your agent",
+            "title": "Connect your coding agent",
+            "name": "Key name",
+            "create": "Create key",
+            "key": "Your key (shown once)",
+            "claude": "Paste into Claude Code",
+            "json": "Or add to your client's MCP config",
+            "keys": "Your keys",
+            "none": "No keys yet.",
+            "used": "Used :time",
+            "never_used": "Never used",
+            "revoke": "Revoke",
+            "revoke_confirm": "Revoke this key? An agent using it stops working.",
+            "limit": "You have 10 keys. Revoke one first.",
+            "busy": "Try again in a moment.",
+            "copy": "Copy",
+            "copied": "Copied",
+            "close": "Close",
+            "level": "What this key may do",
+            "level_notes": "Notes",
+            "level_notes_hint": "Reads reports, writes internal notes, links a pull request.",
+            "level_drafts": "Drafts",
+            "level_drafts_hint": "Also prepares the reply that ends a report; a developer sends it from the board.",
+            "level_send": "Send",
+            "level_send_hint": "Also sends it after you approve it in Claude Code's prompt."
+        },
+        "outcomes": {
+            "ready": "Reply ready",
+            "waiting": "waiting for the fix",
+            "not_reviewed": "not reviewed yet",
+            "written_by": "Written by :name's agent (:key)",
+            "approved_by": "approved by :name",
+            "send_now": "Send now",
+            "approve": "Approve, send when live",
+            "live_send": "Fix is live, send",
+            "edit": "Edit",
+            "save": "Save",
+            "cancel": "Cancel",
+            "discard": "Discard",
+            "send_confirm": "Send this reply to the reporter and mark the report :outcome? The reporter is notified.",
+            "discard_confirm": "Discard this prepared reply?",
+            "gone": "This reply is no longer waiting.",
+            "approver_gone": "The person who approved this reply is no longer a developer. Review it again.",
+            "changed": "This reply changed since it was shown. Review it again.",
+            "busy": "Another change to this reply is in progress. Try again in a moment.",
+            "image_alt": "Screenshot attached to the reply"
+        },
+        "board": {
+            "my_reports": "My reports",
+            "title": "Feedback board",
+            "attachments": "Attachments",
+            "assign_me": "Assign to me",
+            "unassign": "Unassign",
+            "new_report": "New report",
+            "empty_reports": "You haven't sent any reports yet.",
+            "empty_column": "No items",
+            "status": "Status",
+            "priority": "Priority",
+            "no_priority": "No priority",
+            "assignee": "Assignee",
+            "unassigned": "Unassigned",
+            "context": "Technical context",
+            "page_url": "Page",
+            "browser": "Browser",
+            "locale": "Language",
+            "route": "Route",
+            "code": "Code",
+            "frontend_file": "Frontend file",
+            "app_version": "App version"
+        },
+        "item": {
+            "description": "Description",
+            "no_description": "No description."
+        },
+        "destinations": {
+            "pull_request": "Pull request"
+        }
+    },
+    "agents": {
+        "levels": [
+            "notes",
+            "drafts",
+            "send"
+        ]
+    }
+}

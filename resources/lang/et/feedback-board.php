@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Vastusele lisatud ekraanipilt',
         'image_type_unknown' => 'Selle pildi tüüpi ei õnnestunud tuvastada.',
     ],
+    'screens' => [
+        'load_failed' => 'Sisu ei õnnestunud laadida.',
+        'retry' => 'Proovi uuesti',
+        'not_saved' => 'Seda ei salvestatud. Proovige uuesti.',
+        'too_many' => 'Lühikese aja jooksul on saadetud liiga palju päringuid. Oodake minut ja proovige uuesti.',
+    ],
     'standalone' => [
         'back' => 'Tagasi rakendusse',
     ],

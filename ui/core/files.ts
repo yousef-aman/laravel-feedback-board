@@ -13,7 +13,7 @@ export function checkFile(file: File, limits: { max_kb: number; extensions: read
     return file.size > limits.max_kb * 1024 ? 'too_large' : null
 }
 
-function megabytes(kb: number): string {
+export function megabytes(kb: number): string {
     return (kb / 1024).toFixed(1).replace(/\.0$/, '')
 }
 

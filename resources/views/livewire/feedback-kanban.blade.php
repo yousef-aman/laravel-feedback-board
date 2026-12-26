@@ -25,15 +25,94 @@
 
     @error('move') <p class="fb-notice fb-notice--warning" role="alert">{{ $message }}</p> @enderror
 
-    <div class="fb-kanban__columns">
+    {{-- The card moves at once and is dimmed until the board is drawn again. Between two columns, and below a short one, the nearest column counts. --}}
+    <div class="fb-kanban__columns"
+         x-data="{
+             card: null,
+             gap: null,
+             columnAt(event) {
+                 const beside = (column) => { const { left, right } = column.getBoundingClientRect(); return Math.max(left - event.clientX, event.clientX - right); };
+                 return event.target.closest?.('[data-status]') ?? [...this.$root.children].reduce((best, column) => beside(column) < beside(best) ? column : best);
+             },
+             pick(event) {
+                 const card = event.target.closest?.('.fb-card');
+                 if (! card) return;
+                 event.dataTransfer.effectAllowed = 'move';
+                 event.dataTransfer.setData('id', card.dataset.report);
+                 event.dataTransfer.setData('shown', this.shown(card));
+                 this.card = card;
+             },
+             {{-- A change of a resolved card may still be on its way: what was seen is the resolved one. --}}
+             shown(card) { return card.dataset.shown === 'resolved' ? 'resolved' : card.closest('[data-status]').dataset.status; },
+             over(event) {
+                 if (! event.dataTransfer.types.includes('id')) return;
+                 if (! this.gap) {
+                     this.gap = Object.assign(document.createElement('div'), { className: 'fb-card-gap' });
+                     if (this.card) this.gap.style.blockSize = this.card.offsetHeight + 'px';
+                 }
+                 const body = this.columnAt(event).querySelector('.fb-col__body');
+                 const next = [...body.querySelectorAll('.fb-card')].find((card) => {
+                     const { top, height } = card.getBoundingClientRect();
+                     return card !== this.card && event.clientY < top + height / 2;
+                 }) ?? body.querySelector('.fb-col__empty');
+                 if (this.gap.parentElement !== body || this.gap.nextElementSibling !== next) body.insertBefore(this.gap, next);
+                 this.card?.classList.add('fb-card--away');
+                 this.$root.classList.add('fb-kanban__columns--dropping');
+             },
+             leave(event) {
+                 const { left, right, top, bottom } = this.$root.getBoundingClientRect();
+                 if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) this.back();
+             },
+             back() {
+                 this.gap?.remove();
+                 this.gap = null;
+                 this.card?.classList.remove('fb-card--away');
+                 this.$root.classList.remove('fb-kanban__columns--dropping');
+             },
+             drop(event) {
+                 const id = event.dataTransfer.getData('id');
+                 if (! id) return;
+                 this.over(event);
+                 const { card, gap } = this;
+                 const same = card && gap.previousElementSibling === card;
+                 const from = card?.closest('[data-status]').dataset.status;
+                 if (card && ! same) gap.after(card);
+                 if (! same) this.save(card ?? gap, id, event.dataTransfer.getData('shown') || null, from);
+                 this.back();
+                 this.card = null;
+             },
+             save(place, id, shown, from) {
+                 const to = place.closest('[data-status]').dataset.status;
+                 const beside = (side) => { let card = place[side]; while (card && ! card.dataset.report) card = card[side]; return card ? Number(card.dataset.report) : null; };
+                 {{-- With a place, the server takes the same status twice for a card that only changes its place. --}}
+                 const kept = shown === to && from !== to;
+                 if (place.dataset.report) place.classList.add('fb-card--dragging');
+                 return $wire.moveTo(id, to, shown, ...(kept ? [] : [beside('previousElementSibling'), beside('nextElementSibling')]));
+             },
+             async step(event, by) {
+                 const card = event.target.closest('.fb-card');
+                 const cards = [...(card?.parentElement.querySelectorAll('.fb-card') ?? [])];
+                 const next = cards[cards.indexOf(card) + by];
+                 if (event.repeat || ! next) return;
+                 const status = card.closest('[data-status]').dataset.status;
+                 next[by < 0 ? 'before' : 'after'](card);
+                 card.focus();
+                 await this.save(card, card.dataset.report, this.shown(card), status);
+                 {{-- The board is drawn again after the answer, and the browser drops the focus of an element that moves. --}}
+                 setTimeout(() => document.activeElement === document.body && card.focus());
+             },
+         }"
+         x-on:dragstart="pick($event)"
+         x-on:dragenter.prevent="over($event)"
+         x-on:dragover.prevent="over($event)"
+         x-on:dragleave="leave($event)"
+         x-on:drop.prevent="drop($event)"
+         x-on:dragend="back(); card = null"
+         x-on:keydown.alt.up.prevent="step($event, -1)"
+         x-on:keydown.alt.down.prevent="step($event, 1)">
         @foreach ($columns as $status => $items)
             @php($columnStatus = \YousefAman\FeedbackBoard\Enums\FeedbackStatus::from($status))
-            <section class="fb-col" data-status="{{ $status }}" wire:key="col-{{ $status }}"
-                     x-data="{ over: 0 }"
-                     x-on:dragenter="$event.dataTransfer.types.includes('id') && over++"
-                     x-on:dragleave="$event.dataTransfer.types.includes('id') && (over = Math.max(0, over - 1))"
-                     x-on:drop.prevent="over = 0; $event.dataTransfer.getData('id') && $wire.moveTo($event.dataTransfer.getData('id'), '{{ $status }}', $event.dataTransfer.getData('shown') || null)"
-                     x-bind:class="{ 'fb-col--over': over > 0 }">
+            <section class="fb-col" data-status="{{ $status }}" wire:key="col-{{ $status }}">
                 <header class="fb-col__header">
                     <span class="fb-dot fb-dot--{{ $columnStatus->color() }}" aria-hidden="true"></span>
                     <h3 class="fb-col__title">{{ $columnStatus->label() }}</h3>
@@ -42,16 +121,12 @@
                 <div class="fb-col__body">
                     @forelse ($items as $item)
                         @php($card = $cards[$item->id])
-                        <div class="fb-card" wire:key="k-{{ $item->id }}"
-                             role="button" tabindex="0"
+                        <div class="fb-card" wire:key="k-{{ $item->id }}" data-report="{{ $item->id }}" data-shown="{{ $status }}"
+                             role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                              wire:click="open({{ $item->id }})"
                              x-on:keydown.enter.prevent="$wire.open({{ $item->id }})"
                              x-on:keydown.space.prevent="$wire.open({{ $item->id }})"
-                             draggable="true"
-                             x-data="{ dragging: false }"
-                             x-on:dragstart="dragging = true; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('id', '{{ $item->id }}'); $event.dataTransfer.setData('shown', $el.closest('[data-status]').dataset.status)"
-                             x-on:dragend="dragging = false"
-                             x-bind:class="{ 'fb-card--dragging': dragging }">
+                             draggable="true">
                             @if ($card['news']['new'] ?? false)
                                 <span class="fb-card__news fb-card__news--new"><span aria-hidden="true">{{ __('feedback-board::feedback-board.kanban.new') }}</span><span class="fb-sr-only">{{ __('feedback-board::feedback-board.kanban.new_report') }}</span></span>
                             @elseif (($card['news']['unread'] ?? 0) > 0)

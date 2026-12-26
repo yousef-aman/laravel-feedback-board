@@ -6,15 +6,12 @@ namespace YousefAman\FeedbackBoard\Livewire;
 
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Enums\AgentLevel;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Models\FeedbackAgentKey;
+use YousefAman\FeedbackBoard\Support\{AgentKeyAccess, OwnAgentKeys};
 
 class AgentKeys extends Component
 {
@@ -29,7 +26,7 @@ class AgentKeys extends Component
 
     public function open(): void
     {
-        $this->owner();
+        OwnAgentKeys::owner();
         $this->showing = true;
     }
 
@@ -42,11 +39,8 @@ class AgentKeys extends Component
 
     public function create(): void
     {
-        $owner = $this->owner();
-        $this->validate([
-            'name' => 'required|string|max:60',
-            'level' => ['required', Rule::in(array_map(fn (AgentLevel $l) => $l->value, $this->levels()))],
-        ]);
+        $owner = OwnAgentKeys::owner();
+        $this->validate(OwnAgentKeys::rules());
 
         try {
             ['plain' => $plain] = FeedbackAgentKey::issue($owner, $this->name, AgentLevel::from($this->level));
@@ -63,63 +57,22 @@ class AgentKeys extends Component
 
     public function revoke(int $id): void
     {
-        $owned = FeedbackAgentKey::ownedBy($this->owner())->whereKey($id);
-        if ($owned->delete() > 0 && Schema::hasTable('feedback_prepared_replies')) {
-            FeedbackPreparedReply::returnKeyApprovalsToDraft($id);
-        }
+        OwnAgentKeys::revoke(OwnAgentKeys::owner(), $id);
     }
 
     public function render(): View
     {
         $user = FeedbackBoard::user();
-        $allowed = $user !== null && $this->allowed($user);
-        $connection = AgentAccess::connectionName();
-        $url = $allowed && $this->showing ? AgentAccess::url() : '';
-
-        $command = $json = null;
-        if ($this->plain !== null) {
-            $command = AgentAccess::claudeCommand($url, $this->plain);
-            $json = json_encode(
-                ['mcpServers' => [$connection => ['type' => 'http', 'url' => $url, 'headers' => ['Authorization' => 'Bearer '.$this->plain]]]],
-                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
-            );
-        }
+        $allowed = AgentKeyAccess::allows($user);
+        $connection = $this->plain === null ? null : OwnAgentKeys::connection($this->plain);
 
         return view('feedback-board::livewire.agent-keys', [
             'allowed' => $allowed,
             'keys' => $allowed && $this->showing ? FeedbackAgentKey::ownedBy($user)->get() : collect(),
             'plain' => $this->plain,
-            'levels' => $this->levels(),
-            'command' => $command,
-            'json' => $json,
+            'levels' => AgentKeyAccess::levels(),
+            'command' => $connection['command'] ?? null,
+            'json' => $connection['json'] ?? null,
         ]);
-    }
-
-    /** @return list<AgentLevel> */
-    private function levels(): array
-    {
-        $ceiling = AgentAccess::ceiling();
-
-        return array_values(array_filter(
-            AgentLevel::cases(),
-            fn (AgentLevel $l) => $ceiling === null ? $l === AgentLevel::Notes : $ceiling->atLeast($l),
-        ));
-    }
-
-    private function owner(): Model
-    {
-        abort_unless(AgentAccess::available(), 404);
-        $user = FeedbackBoard::user();
-        abort_unless($user instanceof Model && $this->allowed($user), 403);
-
-        return $user;
-    }
-
-    // A developer on no agent guard could never authenticate with a key.
-    private function allowed(\Illuminate\Contracts\Auth\Authenticatable $user): bool
-    {
-        return AgentAccess::available()
-            && FeedbackBoard::isDeveloper($user)
-            && FeedbackBoard::agentGuardFor($user) !== null;
     }
 }

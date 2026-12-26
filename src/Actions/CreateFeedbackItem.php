@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Events\FeedbackItemCreated;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Support\Utf8;
 
 class CreateFeedbackItem
 {
@@ -27,7 +28,7 @@ class CreateFeedbackItem
                 'type' => $type,
                 'status' => FeedbackStatus::default(),
                 'priority' => $data['priority'] ?? null,
-                'meta' => $data['meta'] ?? [],
+                'meta' => Utf8::cleanAll($data['meta'] ?? []),
             ]);
 
             if ($reporter) {

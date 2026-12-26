@@ -3,6 +3,7 @@
     "version": "0.0.0",
     "private": true,
     "type": "module",
+    "sideEffects": false,
     "files": ["core", "react", "inertia"],
     "exports": {
         "./core": "./core/index.ts",
@@ -11,7 +12,8 @@
     },
     "peerDependencies": {
         "@inertiajs/react": "^2.0.0 || ^3.0.0",
-        "react": "^18.2.0 || ^19.0.0"
+        "react": "^18.2.0 || ^19.0.0",
+        "react-dom": "^18.2.0 || ^19.0.0"
     },
     "peerDependenciesMeta": {
         "@inertiajs/react": { "optional": true }

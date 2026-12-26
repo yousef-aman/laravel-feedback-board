@@ -7,6 +7,7 @@ namespace YousefAman\FeedbackBoard\Http\Middleware;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\FeedbackBoard;
 
 /**
@@ -47,7 +48,8 @@ class AuthenticateFeedbackUser extends Authenticate
         $board = app(FeedbackBoard::class);
         $resolved = $board->resolveUser();
 
-        if ($resolved === null) {
+        // A page left open must not act as whoever has signed in on its guard since.
+        if ($resolved === null || ! ReportPin::allows($request, $resolved['guard'], $resolved['user'])) {
             $this->unauthenticated($request, $board->candidateGuards()); // throws
         }
 

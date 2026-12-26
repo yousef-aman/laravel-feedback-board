@@ -7,6 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Screens without Livewire.** Set `FEEDBACK_BOARD_SCREENS=shared`, and the report button, "My reports" and the board need no Livewire on the page. They work in Blade, Livewire, Turbo and Inertia apps, with Vue, Svelte or React, and there is nothing to install with npm or to build. The launcher line, the addresses and the rights stay the same, and a panel of Filament 4 or 5 keeps the Livewire screens. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board. New config key: `screens` (default `livewire`). See `docs/screens.md`.
+- **"My reports" and the board in a page of your own.** The elements `<feedback-board-reports>` and `<feedback-board-kanban>`, and the React components `MyReports` and `Board` from `@yousefaman/feedback-board-ui/react`, show a screen inside one of your app's pages.
+- **The shared screens in Filament's React panels.** The report button, "My reports" and the board work in a panel of Filament for Laravel PHP, also called Filament Neo. A report from such a panel names the panel's page. This Filament is not released yet, and a change in it can break this; `docs/screens.md` says what to write and which version it is tested with.
+- **Cards in the order that you want.** On the board, drag a card to any place in its column or in another one, and it stays there for all developers. A gap shows where it will land, also in the space below a short column. With the keyboard, `Alt` with the up or down arrow moves the focused card. This needs the new `update_feedback_items_add_board_position` migration. Without it, cards move between columns as before.
+- **Your own words and design in the e-mails.** Every text of an e-mail can now use `:id`, `:title`, `:type`, `:status`, `:reporter`, `:name` (who gets it) and `:app`. The tag `feedback-board-mail` publishes only the two views of the e-mails, and the template gets the whole report in `$feedback`. The README says how, under "Changing the e-mails".
+- **An event for a sent report.** The shared button and the React button send `feedback-board:sent` on `document`, with the report's number in `event.detail.id`.
+- **A JSON API for "My reports" and the board.** Reporters can list and read their reports, reply with images, and answer "Did this fix the problem?". Developers can load the board, move a report, read it with its whole conversation, change its status, priority and assignee, write replies and internal notes, act on a prepared reply, and manage their agent keys. The routes are next to the report API, under `{route_prefix}/api/v1`, and need the same login and the same rights as the package's pages. `FeedbackBoard::reportsConfig()` and `FeedbackBoard::boardConfig()` return what a page needs to draw the two screens. The contract stays `v1`, and `docs/report-api.md` now describes the whole API.
+- **The button's document by request.** `GET {route_prefix}/api/v1/config` returns the document of `FeedbackBoard::reportConfig()`, for a page that was rendered without it. The document has one new text, `strings.load_failed`.
+- **Sending again without duplicates.** When a report, a reply or a comment is sent again within an hour with the same `Idempotency-Key` header, nothing is created twice and nobody is notified twice. The React button and the shared screens send this header.
+- **Packages for Laravel for Rust and Go.** They are in the folders `rust` and `go` of this repository, with versions and changelogs of their own, and they are not part of the Composer package. The README says what they have.
+
+### Changed
+
+- **E-mails that are easier to read.** What happened is the heading, the report is in a card with its number, type, status and title, and a reply or a note is a quote that keeps its lines. The e-mail to developers says who sent the report. In the plain-text part, a title or a reply no longer has backslashes in it.
+- **A clearer dialog for connecting an agent.** What a key may do is a choice of three cards, a new key stands out with its two commands, and each key in the list shows what it may do.
+- **An open page acts only for the person it was made for.** The signed address for sending a report now covers the user too. When someone else has signed in on the same guard since the page was made, for example in another tab, the report gets `401` and the React button asks to reload the page. Before, it was filed as the new person's report. Addresses signed before the upgrade still work as they did.
+- **A `409` from the report API says why.** Its new key `code` is `expired` when the 30 minutes for adding files are over.
+- **The UI package names `react-dom` as a peer.** It stands beside `react`; an app with React already has both.
+
+### Fixed
+
+- **Relative times in Kurdish and Uzbek use the script of the other texts.** Times such as "5 minutes ago" were in Latin letters in Kurdish (`ku`) and in Cyrillic letters in Uzbek (`uz`). They are now in Arabic letters in Kurdish and in Latin letters in Uzbek.
+- **The board no longer gets slower in a long-running worker.** With Octane, for example, writing the median time to resolve took longer at each view of the board, until the worker restarted.
+- **The board opens in a moment with thousands of reports.** On SQLite and PostgreSQL, counting the files of each card read the whole table of files again. With 10,000 reports on SQLite, that took 19 seconds, and takes one with the new indexes.
+- **A title stays on its line for a coding agent.** In the text of `list_reports`, a title with line breaks could look like more reports than there were.
+- **An agent is no longer sent to a button that is not there.** For a draft that nobody had approved, `release_reply` told a key or client that cannot send to have "Fix is live" pressed, which a draft's card does not have. It now says that the draft waits for a review.
+- **No image is added to a reply after its approval.** With a file disk that takes more than 10 seconds, an agent's image could arrive on a reply that a developer had approved in the meantime without it.
+- **The image of a prepared reply shows for every developer.** A developer whose browser was also signed in as a reporter, on another guard, could get a `403` instead of it.
+- **The React button works in a locale such as `sr_RS@latin`.** Every report sent with it got `403` when the app's locale contained an `@`.
+- **The React button does not wait forever.** When the server gives no answer for 30 seconds, or an upload does not move for 60 seconds, the form stops waiting and says that sending failed.
+- **The React button leads to the field that is wrong.** When a report is refused, the first wrong field gets the focus, and screen readers read its message.
+- **The React button's fields cannot be changed while the report is being sent.** What was typed meanwhile was not in the report, and was gone once it had arrived.
+- **The React button starts empty for another user.** When an app changed the user without loading a new page, for example to act as somebody else, the form still had the text that was typed before.
+- **The React button says that the session has expired also in an app that sends guests to its login page.** It said only that the report could not be sent.
+- **The React button's window works in Safari as in other browsers.** The Tab key left the window after the last text field, a screenshot could be pasted only while the cursor was in a field, and a dropped file was sometimes refused.
+- **The React button gets past the cookie of another app.** When another Laravel app on the same domain had written the `XSRF-TOKEN` cookie, every report failed with "Your session has expired". The button now tries the page's `csrf-token` meta tag as well.
+- **The React button sends files in an app with its own `report` binding.** Where the app's routes bind `{report}` to a model of its own, every file failed.
+- **A page stays usable after a change of the app key.** The report button's signed address got `403` until the page was loaded again. It now works as long as the old key is in `APP_PREVIOUS_KEYS`.
+- **A character that is not UTF-8 no longer costs a report.** With one in the page's address, the browser's name or a file's name, sending failed. It is now stored as a question mark.
+- **Two replies at the same moment both arrive.** On MySQL, one of them could fail with a deadlock.
+- **A failed upload leaves no file behind.** When a file's row could not be saved, the file stayed on the disk.
+- **Files sent at the same moment arrive on SQLite.** An upload could fail with "database is locked" while another request was writing.
+- **A file with a very long name is stored.** On MySQL and PostgreSQL, a name of more than 255 characters made its upload fail. The name is now shortened, and keeps its extension.
+- **A card says "Reply ready" only while its report is open.** It still said so after the report was finished by hand, though its dialog showed no prepared reply.
+- **The report dialog on the board stays in its place.** Searching for a text on the page could scroll the whole dialog, with its close button, out of view.
+- **The package's own pages line up under a forced theme.** With `ui.theme` set to `system`, `light` or `dark`, the reports and the board stood further in than the title above them, and a phone lost that width.
+- **The mark on a board card no longer covers its badges.** "New" hid part of "Reply ready", and in German part of the report's type.
+- **Links keep their underline in a Filament panel, and in an app with Tailwind.** The reset of both took it away from the links in a report's dialog, and only their colour told them from the text around them.
+- **An iPhone that is held sideways does not zoom into a field.** The fields now have larger text on every touch screen, and not only on a narrow one.
+- **One click selects a new agent key in Safari too.** There, a click selected nothing.
+- **No grey frame around what a new agent key may do.** The browser drew one on the board, except in apps whose CSS removes it.
+- **The screens keep their meaning in forced colours.** With a contrast theme of Windows, the progress of a report, the mark of a new reply and the edges of a window were not drawn.
+
+### Upgrading
+
+- Nothing is required. The screens stay the Livewire ones until you set `FEEDBACK_BOARD_SCREENS=shared`.
+- Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). One keeps the order of the cards on the board; without it, a card still moves to another column, but not to a place in it. The other adds indexes on SQLite and PostgreSQL, and a board with thousands of reports opens much faster with them. MySQL and MariaDB have had them all along.
+- If you published the package's views, your copies keep the old relative times in Kurdish and Uzbek until you publish them again. Your copy of the board keeps the old way to drag. Your copies of the launcher and of the two pages also keep the new setting from working; `docs/screens.md` names the three files to delete.
+- If you published the package's views, your copy of the e-mail template keeps the old design, and works as before. Delete `resources/views/vendor/feedback-board/mail`, or publish it again with `--tag=feedback-board-mail --force`, to get the new one.
+- If you use the React button, build your assets again to get its fixes.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

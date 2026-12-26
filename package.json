@@ -2,8 +2,9 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "build": "node scripts/build-screens.mjs",
         "test": "vitest run",
-        "types": "tsc --noEmit"
+        "types": "tsc --noEmit && tsc -p tests/ui/hosts/strict.json && tsc -p tests/ui/hosts/loose.json"
     },
     "devDependencies": {
         "@inertiajs/react": "^3.12.0",
@@ -16,6 +17,7 @@
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "typescript": "^7.1.2",
+        "vite": "^8.4.4",
         "vitest": "^5.1.2"
     }
 }

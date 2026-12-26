@@ -388,6 +388,12 @@ return [
         'image_alt' => '回覆所附的螢幕截圖',
         'image_type_unknown' => '無法辨識這張圖片的類型。',
     ],
+    'screens' => [
+        'load_failed' => '內容無法載入。',
+        'retry' => '再試一次',
+        'not_saved' => '內容未儲存。請再試一次。',
+        'too_many' => '短時間內請求次數過多。請等一分鐘後再試一次。',
+    ],
     'standalone' => [
         'back' => '返回應用程式',
     ],

@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Snímka obrazovky priložená k odpovedi',
         'image_type_unknown' => 'Typ tohto obrázka sa nepodarilo rozpoznať.',
     ],
+    'screens' => [
+        'load_failed' => 'Obsah sa nepodarilo načítať.',
+        'retry' => 'Skúsiť znova',
+        'not_saved' => 'Nepodarilo sa to uložiť. Skúste to znova.',
+        'too_many' => 'Príliš veľa požiadaviek v krátkom čase. Počkajte minútu a skúste to znova.',
+    ],
     'standalone' => [
         'back' => 'Späť do aplikácie',
     ],

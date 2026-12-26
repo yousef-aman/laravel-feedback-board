@@ -305,5 +305,11 @@ return [
         'image_alt' => 'Screenshot attached to the reply',
         'image_type_unknown' => 'The type of this image could not be recognised.',
     ],
+    'screens' => [
+        'load_failed' => 'This could not be loaded.',
+        'retry' => 'Try again',
+        'not_saved' => 'This was not saved. Try again.',
+        'too_many' => 'Too many requests in a short time. Wait a minute and try again.',
+    ],
     'standalone' => ['back' => 'Back to the app'],
 ];

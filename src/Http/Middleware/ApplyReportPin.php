@@ -21,6 +21,7 @@ final class ApplyReportPin
 
         $previous = app()->getLocale();
         $request->attributes->set(ReportPin::ATTRIBUTE, $pin['guard']);
+        $request->attributes->set(ReportPin::USER_ATTRIBUTE, $pin['user']);
         app()->setLocale($pin['locale']);
 
         try {

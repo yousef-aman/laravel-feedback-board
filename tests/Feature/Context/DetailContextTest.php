@@ -59,6 +59,12 @@ it('lists the errors, escaped', function () {
         ->assertSee('&lt;b&gt;CTX-ERR&lt;/b&gt;', false)->assertDontSee('<b>CTX-ERR</b>', false);
 });
 
+it('writes the time of an error in the script of the texts', function () {
+    app()->setLocale('uz');
+
+    Livewire::actingAs($this->developer)->test(FeedbackDetail::class, ['item' => fbContextItem()])->assertSee('5 daqiqa oldin');
+});
+
 it('shows no errors block without errors', function () {
     $item = fbContextItem();
     $meta = $item->meta;

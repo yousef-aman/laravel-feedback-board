@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Cavaba əlavə edilmiş ekran görüntüsü',
         'image_type_unknown' => 'Bu şəklin növünü tanımaq mümkün olmadı.',
     ],
+    'screens' => [
+        'load_failed' => 'Məlumatları yükləmək mümkün olmadı.',
+        'retry' => 'Təkrar cəhd et',
+        'not_saved' => 'Yadda saxlamaq mümkün olmadı. Təkrar cəhd edin.',
+        'too_many' => 'Qısa müddətdə həddindən çox sorğu göndərildi. Bir dəqiqə gözləyib təkrar cəhd edin.',
+    ],
     'standalone' => [
         'back' => 'Tətbiqə qayıt',
     ],

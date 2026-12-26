@@ -30,6 +30,8 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'update_feedback_agent_keys_add_level',
                 'create_feedback_prepared_replies_table',
                 'update_feedback_items_add_reporter_answer',
+                'update_feedback_tables_add_indexes',
+                'update_feedback_items_add_board_position',
             ])
             ->hasTranslations()
             ->hasViews()
@@ -133,19 +135,9 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         );
         \Livewire\Livewire::addPersistentMiddleware([\YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser::class]);
 
-        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-attachments', function (\Illuminate\Http\Request $request) {
-            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
-
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute(\YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE)
-                ->by('feedback-board-attachments:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
-        });
-
-        \Illuminate\Support\Facades\RateLimiter::for('feedback-board-reports', function (\Illuminate\Http\Request $request) {
-            $resolved = app(\YousefAman\FeedbackBoard\FeedbackBoard::class)->resolveUser();
-
-            return \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.api.rate_limit', 10))
-                ->by('feedback-board-reports:'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
-        });
+        $this->limitPerUser('feedback-board-reports', fn () => (int) config('feedback-board.api.rate_limit', 10));
+        $this->limitPerUser('feedback-board-attachments', fn () => \YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController::PER_MINUTE);
+        $this->limitPerUser('feedback-board-replies', fn () => \YousefAman\FeedbackBoard\Http\Controllers\Api\ReplyController::PER_MINUTE);
 
         if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available()) {
             \Illuminate\Support\Facades\RateLimiter::for('feedback-board-mcp', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute((int) config('feedback-board.mcp.rate_limit', 60))
@@ -170,15 +162,31 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Livewire\Livewire::component('feedback-board::agent-keys', \YousefAman\FeedbackBoard\Livewire\AgentKeys::class);
         // anonymous components in resources/views/components are auto-registered via ->hasViews('feedback-board')
 
+        $this->publishes(
+            [__DIR__.'/../resources/views/mail' => resource_path('views/vendor/feedback-board/mail')],
+            'feedback-board-mail',
+        );
+
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so
         // `php artisan view:cache` does not compile them in apps without Filament.
-        if ($this->app->providerIsLoaded(\Filament\FilamentServiceProvider::class)) {
+        if (\YousefAman\FeedbackBoard\Support\Ui::livewirePanels()) {
             $this->loadViewsFrom(__DIR__.'/../resources/views-filament', 'feedback-board');
             $this->publishes(
                 [__DIR__.'/../resources/views-filament' => resource_path('views/vendor/feedback-board')],
                 'feedback-board-views',
             );
         }
+    }
+
+    /** @param  callable(): int  $perMinute  read on each request, as the app's config can change after boot */
+    private function limitPerUser(string $name, callable $perMinute): void
+    {
+        \Illuminate\Support\Facades\RateLimiter::for($name, function (\Illuminate\Http\Request $request) use ($name, $perMinute) {
+            $resolved = app(FeedbackBoard::class)->resolveUser();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute($perMinute())
+                ->by($name.':'.($resolved !== null ? $resolved['guard'].':'.$resolved['user']->getKey() : $request->ip()));
+        });
     }
 
     protected function printNextSteps(InstallCommand $command): void
@@ -195,11 +203,13 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         $command->line('  4. Optional in-app notifications: run `php artisan make:notifications-table`, migrate,');
         $command->line('     and add \'database\' to feedback-board.notifications.channels.');
 
-        if (class_exists(\Filament\Panel::class)) {
+        // Not by the panel's class, which Filament's React panels have too: they take no plugins.
+        if (interface_exists(\Filament\Contracts\Plugin::class)) {
             $command->line('  5. Register the Filament plugin in your panel provider:');
             $command->line('       ->plugin(\\YousefAman\\FeedbackBoard\\Filament\\FeedbackBoardPlugin::make())');
         }
 
+        $command->line('  Pages without Livewire (Inertia, for example)? Set FEEDBACK_BOARD_SCREENS=shared; views published earlier keep theirs.');
         $command->line('  See the README for destinations, AI triage and the runner.');
         $command->newLine();
     }

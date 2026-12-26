@@ -5,6 +5,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{Auth, Route, Storage};
 use Livewire\Livewire;
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
+use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Http\Middleware\AuthenticateFeedbackUser;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
@@ -114,6 +115,19 @@ it('serves an internal note image only to a developer session', function () {
 
     $this->nextRequest()->signIn(FilamentTestUser::create(['name' => 'Dev']), 'web');
     $this->get(route('feedback-board.attachments.show', $secret))->assertOk();
+});
+
+it('serves the image of a prepared reply to a developer in a browser that also holds another session', function () {
+    config()->set('feedback-board.auth.developer_guards', ['client']);
+    $reply = replyWithImage();
+    FeedbackBoard::resolveDevelopersUsing(fn ($user) => $user->name === 'Dev');
+    $image = route('feedback-board.prepared-replies.image', $reply);
+    $this->signIn($reply->item->reporter, 'web')->signIn($this->client, 'client');
+
+    $this->get($image)->assertForbidden();
+
+    $this->nextRequest()->signIn(TestClient::create(['name' => 'Dev']), 'client');
+    $this->get($image)->assertOk();
 });
 
 it('keeps a published list with auth working for the default guard and refusing other guards', function () {

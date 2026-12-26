@@ -1,0 +1,3 @@
+/target
+# The .gitignore above leaves out every "vendor".
+!/tests/own-mail/resources/views/vendor/

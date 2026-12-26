@@ -1,6 +1,8 @@
 {
     "compilerOptions": {
         "target": "ESNext",
+        // Hosts type-check ui/ with their own settings, and older Vite templates have ES2020.
+        "lib": ["ES2020", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "bundler",
         "jsx": "react-jsx",

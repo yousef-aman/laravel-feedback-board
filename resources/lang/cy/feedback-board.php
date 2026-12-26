@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Sgrinlun ynghlwm wrth yr ateb',
         'image_type_unknown' => 'Nid oedd modd adnabod math y ddelwedd hon.',
     ],
+    'screens' => [
+        'load_failed' => 'Nid oedd modd llwytho\'r cynnwys.',
+        'retry' => 'Rhoi cynnig arall arni',
+        'not_saved' => 'Ni chadwyd hyn. Rhowch gynnig arall arni.',
+        'too_many' => 'Gormod o geisiadau mewn amser byr. Arhoswch funud a rhowch gynnig arall arni.',
+    ],
     'standalone' => [
         'back' => 'Yn ôl i\'r ap',
     ],

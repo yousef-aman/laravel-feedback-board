@@ -13,7 +13,7 @@ it('ships the UI as a package with peer dependencies only', function () {
     expect($package['name'])->toBe('@yousefaman/feedback-board-ui')
         ->and($package['type'])->toBe('module')
         ->and($package)->not->toHaveKeys(['dependencies', 'devDependencies'])
-        ->and($package['peerDependencies'])->toBe(['@inertiajs/react' => '^2.0.0 || ^3.0.0', 'react' => '^18.2.0 || ^19.0.0'])
+        ->and($package['peerDependencies'])->toBe(['@inertiajs/react' => '^2.0.0 || ^3.0.0', 'react' => '^18.2.0 || ^19.0.0', 'react-dom' => '^18.2.0 || ^19.0.0'])
         ->and($package['peerDependenciesMeta'])->toBe(['@inertiajs/react' => ['optional' => true]])
         ->and(array_keys($package['exports']))->toBe(['./core', './react', './inertia'])
         ->and(uiRoot().'/core/index.ts')->toBeFile();
@@ -36,9 +36,10 @@ it('copies its icons from the PHP icon set', function () {
     $icons = array_column($found, 2, 1);
 
     expect(array_keys($icons))->toBe([
-        'arrow-up-tray', 'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'check-circle', 'document',
-        'ellipsis-horizontal-circle', 'exclamation-triangle', 'information-circle', 'light-bulb', 'paper-airplane',
-        'question-mark-circle', 'x-mark',
+        'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'arrow-down-tray', 'arrow-up-tray', 'bell', 'check-circle',
+        'clock', 'code-bracket', 'document', 'ellipsis-horizontal-circle', 'exclamation-triangle', 'home', 'information-circle',
+        'light-bulb', 'link', 'lock-closed', 'paper-airplane', 'paper-clip', 'photo', 'plus', 'question-mark-circle',
+        'queue-list', 'x-mark',
     ]);
 
     foreach ($icons as $name => $path) {

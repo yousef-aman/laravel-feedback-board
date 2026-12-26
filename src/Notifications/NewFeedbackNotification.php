@@ -8,7 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
-use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailWords};
 
 class NewFeedbackNotification extends Notification
 {
@@ -27,10 +27,7 @@ class NewFeedbackNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::message($this->item, 'developer', $notifiable)
-            ->subject(__('feedback-board::feedback-board.mail.new_subject', ['title' => $this->item->title]))
-            ->line(__('feedback-board::feedback-board.mail.new_line'))
-            ->line(MailText::line($this->item->title));
+        return MailLayout::report('new', $this->item, 'developer', $notifiable);
     }
 
     public function toArray(object $notifiable): array
@@ -38,7 +35,7 @@ class NewFeedbackNotification extends Notification
         // `feedback_title`, not `title`: Filament's own `title` wins in `getDatabaseMessage() + $payload`.
         // Filament renders a notification title as (sanitized) HTML: the reporter's title must be text.
         return MailLayout::database(
-            __('feedback-board::feedback-board.mail.new_subject', ['title' => e($this->item->title)]),
+            (new MailWords($this->item, $notifiable))->html('new_subject'),
             $this->item,
             'developer',
             ['feedback_item_id' => $this->item->id, 'feedback_title' => $this->item->title, 'kind' => 'new'],

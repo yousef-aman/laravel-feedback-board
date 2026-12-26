@@ -1,0 +1,38 @@
+{
+    "data": {
+        "comment_id": 16,
+        "report": {
+            "id": 10,
+            "type": "question",
+            "title": "How do I add a second address?",
+            "description": null,
+            "status": "new",
+            "created_at": "2026-06-15T10:45:00+00:00",
+            "page_url": null,
+            "closed_at": null,
+            "attachments": [],
+            "comments": [
+                {
+                    "id": 16,
+                    "role": "reporter",
+                    "mine": true,
+                    "body": "I found it: under \"Addresses\".",
+                    "created_at": "2026-06-15T12:00:00+00:00",
+                    "attachments": [
+                        {
+                            "id": 9,
+                            "name": "addresses.png",
+                            "url": "https://app.test/feedback-board/attachments/9",
+                            "image": true,
+                            "size": 70,
+                            "created_at": "2026-06-15T12:00:00+00:00"
+                        }
+                    ]
+                }
+            ],
+            "asked_at": null,
+            "confirmed": false,
+            "read_before": "2026-06-15T10:45:00+00:00"
+        }
+    }
+}

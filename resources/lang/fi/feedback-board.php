@@ -388,6 +388,12 @@ return [
         'image_alt' => 'Vastaukseen liitetty kuvakaappaus',
         'image_type_unknown' => 'Tämän kuvan tyyppiä ei tunnistettu.',
     ],
+    'screens' => [
+        'load_failed' => 'Sisältöä ei voitu ladata.',
+        'retry' => 'Yritä uudelleen',
+        'not_saved' => 'Tätä ei tallennettu. Yritä uudelleen.',
+        'too_many' => 'Liian monta pyyntöä lyhyessä ajassa. Odota minuutti ja yritä uudelleen.',
+    ],
     'standalone' => [
         'back' => 'Takaisin sovellukseen',
     ],

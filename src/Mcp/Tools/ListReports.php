@@ -68,8 +68,10 @@ final class ListReports extends AgentTool
 
         $lines = $items->map(function (FeedbackItem $item) {
             $priority = $item->priority?->value ?? 'none';
+            // On a line of its own, a part of a title would look like another report.
+            $title = preg_replace('/\R+/u', ' ', $item->title) ?? $item->title;
 
-            return "#{$item->id} · {$item->status->value} · {$priority} · {$item->type->value} · {$item->title}";
+            return "#{$item->id} · {$item->status->value} · {$priority} · {$item->type->value} · {$title}";
         });
 
         $text = $lines->isEmpty() ? 'No reports.' : ReportPresenter::LIST_PREAMBLE."\n\n".$lines->implode("\n");

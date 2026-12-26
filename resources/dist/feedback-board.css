@@ -6,6 +6,8 @@
  *   --fb-accent, --fb-accent-hover, --fb-accent-contrast, --fb-radius, --fb-font, --fb-z
  * The package never declares them itself; it only reads them, with fallbacks, through the
  * private --_fb-* aliases below, so a host value always wins regardless of stylesheet order.
+ * The shared elements link this file inside their shadow roots, where the public tokens still
+ * arrive; feedback-board-button::part(launcher) reaches the button itself.
  * --_fb-* tokens are internal and may change between releases.
  */
 
@@ -151,6 +153,29 @@
     }
 }
 
+/* ---------- Shadow roots: the shared elements draw in .fb-root > .fb-scope ---------- */
+
+:host(:not([hidden])) {
+    display: block;
+}
+
+/* Undoes what the page hands down, except its font and a hidden ancestor. `all` leaves the direction
+   and custom properties alone, so the public tokens still arrive. */
+.fb-root {
+    all: initial;
+    display: block;
+    font: inherit;
+    -webkit-font-smoothing: inherit;
+    -moz-osx-font-smoothing: inherit;
+    -webkit-text-size-adjust: inherit;
+    text-size-adjust: inherit;
+    visibility: inherit;
+}
+
+.fb-root[hidden] {
+    display: none;
+}
+
 /* ---------- Scoped normalisation (zero-specificity element part via :where) ---------- */
 
 .fb-scope,
@@ -217,6 +242,7 @@
 
 .fb-link {
     color: var(--_fb-link);
+    text-decoration: underline;
     overflow-wrap: anywhere;
 }
 
@@ -399,7 +425,8 @@
     color: var(--_fb-danger-fg);
 }
 
-@media (max-width: 40rem) {
+/* Safari on iPhone zooms into a field with smaller text, also when the phone is held sideways. */
+@media (max-width: 40rem), (pointer: coarse) {
     .fb-input,
     .fb-select,
     .fb-textarea {
@@ -661,6 +688,10 @@
     border-radius: var(--_fb-radius);
     color: var(--_fb-text-muted);
     text-align: center;
+}
+
+.fb-empty > .fb-btn {
+    margin-block-start: 0.75rem;
 }
 
 /* ---------- Icons, avatars and type tiles ---------- */
@@ -1053,6 +1084,11 @@
     height: 1.25rem;
 }
 
+/* The message of a launcher that failed: with the margin, a page of the other direction scrolls sideways. */
+.fb-launcher + .fb-sr-only {
+    margin-inline: 0;
+}
+
 @media (max-width: 35rem) {
     .fb-launcher {
         inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
@@ -1070,6 +1106,23 @@
         overflow: hidden;
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
+    }
+
+    /* The form did not load: the button says so. */
+    .fb-launcher--failed {
+        inline-size: auto;
+        block-size: auto;
+        max-inline-size: calc(100% - 2rem);
+        padding: 0.75rem 1.125rem;
+    }
+
+    .fb-launcher--failed .fb-launcher__label {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
     }
 }
 
@@ -1928,6 +1981,11 @@
     scroll-snap-type: x proximity;
 }
 
+/* A card can be dropped below a short board too. */
+.fb-kanban__columns--dropping {
+    min-block-size: calc(100vh - 20rem);
+}
+
 .fb-col {
     display: flex;
     flex-direction: column;
@@ -1938,13 +1996,6 @@
     border-radius: var(--_fb-radius);
     background: var(--_fb-bg);
     scroll-snap-align: start;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.fb-col--over {
-    border-color: var(--_fb-accent);
-    border-style: dashed;
-    background: var(--_fb-surface-muted);
 }
 
 .fb-col__header {
@@ -2011,6 +2062,26 @@
     opacity: 0.45;
 }
 
+/* The dragged card waits out of sight in its old place; the gap is where it would land. */
+.fb-card--away {
+    position: absolute;
+    inset-block-start: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.fb-card-gap {
+    min-block-size: 4.5rem;
+    border: 1px dashed var(--_fb-accent);
+    border-radius: 0.625rem;
+    background: var(--_fb-surface-muted);
+}
+
+.fb-card ~ .fb-col__empty,
+.fb-card-gap ~ .fb-col__empty {
+    display: none;
+}
+
 .fb-card__news {
     position: absolute;
     inset-block-start: 0.5rem;
@@ -2038,6 +2109,34 @@
 .fb-card__news--new {
     padding-inline: 0.625rem;
     letter-spacing: 0.01em;
+}
+
+/* The badges make room for the mark, however long its word is. A cover does not: it lies under the mark. */
+@supports (float: inline-end) {
+    .fb-card__news {
+        position: relative;
+        inset: auto;
+        float: inline-end;
+        margin-block-start: 0.5rem;
+        margin-inline: 0.375rem 0.5rem;
+    }
+
+    .fb-card__news + .fb-card__cover {
+        float: inline-start;
+        margin-inline-end: -100%;
+    }
+
+    .fb-card__news + .fb-card__cover + .fb-card__body {
+        clear: both;
+    }
+
+    .fb-card__news + .fb-card__body {
+        display: block;
+    }
+
+    .fb-card__news + .fb-card__body > * + * {
+        margin-block-start: 0.5rem;
+    }
 }
 
 .fb-card__cover {
@@ -2224,8 +2323,10 @@
     min-block-size: 0;
 }
 
+/* Positioned so the .fb-sr-only spans inside are clipped here: outside, they let the panel scroll until its close button is gone. */
 .fb-dialog__main,
 .fb-dialog__side {
+    position: relative;
     display: grid;
     align-content: start;
     min-inline-size: 0;
@@ -2685,6 +2786,13 @@
     max-inline-size: none;
 }
 
+/* The whole page is the package's surface here, so the forced themes need no second one. */
+.fb-standalone .fb-reports,
+.fb-standalone .fb-kanban {
+    padding: 0;
+    background: none;
+}
+
 @media (min-width: 40rem) {
     .fb-appbar__inner {
         padding-inline: 2rem;
@@ -2710,13 +2818,25 @@
     background: var(--_fb-bg);
 }
 
-/* ---------- Forced colours: tints and box-shadows disappear, so pressed controls keep a ring ---------- */
+/* ---------- Forced colours: tints and box-shadows disappear, so what they show needs a line or a system colour ---------- */
 
 @media (forced-colors: active) {
     .fb-scope [aria-pressed="true"],
     .fb-type__input:checked + .fb-type__card {
         outline: 2px solid Highlight;
         outline-offset: 1px;
+    }
+
+    .fb-step__bar,
+    .fb-slide-over__panel,
+    .fb-dialog__panel {
+        outline: 1px solid;
+    }
+
+    .fb-step--done .fb-step__bar,
+    .fb-step--current .fb-step__bar,
+    .fb-unread {
+        background: Highlight;
     }
 
     /* The drawn chevron may not show here: give the native arrow back. */
@@ -2751,46 +2871,142 @@
 }
 
 .fb-agents__panel {
-    inline-size: min(40rem, 100%);
+    inline-size: min(34rem, 100%);
     block-size: auto;
     max-block-size: 100%;
-    overflow: auto;
-    padding: 1.25rem;
-    gap: 0.875rem;
+}
+
+.fb-agents__head {
+    padding: 1.125rem 1.375rem;
+    padding-inline-end: 3.75rem;
+    border-block-end: 1px solid var(--_fb-border);
+    flex: none;
+}
+
+.fb-agents__close {
+    position: absolute;
+    inset-block-start: 0.8125rem;
+    inset-inline-end: 0.875rem;
+}
+
+.fb-agents__body {
+    display: grid;
+    gap: 1.5rem;
+    min-block-size: 0;
+    padding: 1.25rem 1.375rem 1.5rem;
+    overflow-y: auto;
+}
+
+.fb-agents__form {
+    display: grid;
+    gap: 1.125rem;
+    min-inline-size: 0;
+}
+
+.fb-agents__levels {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.fb-agents__levels .fb-type__card {
+    align-items: center;
+}
+
+.fb-agents__made {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+    padding: 1rem;
+    border: 1px solid var(--_fb-accent);
+    border-radius: 0.6875rem;
+    background: var(--_fb-bg);
+}
+
+.fb-agents__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+}
+
+.fb-agents__copy .fb-btn {
+    min-block-size: 2.375rem;
 }
 
 .fb-agents__code {
     margin: 0;
-    padding: 0.625rem 0.75rem;
+    max-block-size: 14rem;
+    padding: 0.5625rem 0.75rem;
     border: 1px solid var(--_fb-border-strong);
-    border-radius: 0.5rem;
-    background: var(--_fb-bg);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border-radius: var(--_fb-radius-sm);
+    background: var(--_fb-surface);
+    font-family: var(--_fb-mono);
     font-size: 0.8125rem;
+    line-height: 1.5;
     white-space: pre-wrap;
+    overflow: auto;
     overflow-wrap: anywhere;
+    -webkit-user-select: all;
     user-select: all;
+}
+
+.fb-agents__own {
+    display: grid;
+    gap: 0.625rem;
+    min-inline-size: 0;
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid var(--_fb-border);
 }
 
 .fb-agents__keys {
     display: grid;
-    gap: 0.5rem;
     margin: 0;
     padding: 0;
+    border: 1px solid var(--_fb-border);
+    border-radius: 0.6875rem;
     list-style: none;
 }
 
 .fb-agents__key {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem;
 }
 
-.fb-agents__level {
+.fb-agents__key + .fb-agents__key {
+    border-block-start: 1px solid var(--_fb-border);
+}
+
+.fb-agents__about {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
+    align-items: center;
+    gap: 0.125rem 0.5rem;
+    min-inline-size: 0;
+}
+
+.fb-agents__name {
+    min-inline-size: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.fb-agents__times {
+    flex-basis: 100%;
+    color: var(--_fb-text-muted);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 35rem) {
+    .fb-agents__head,
+    .fb-agents__body {
+        padding-inline: 1rem;
+    }
+
+    .fb-agents__head {
+        padding-inline-end: 3.5rem;
+    }
 }

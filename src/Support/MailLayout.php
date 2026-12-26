@@ -17,9 +17,68 @@ final class MailLayout
 {
     public static function message(FeedbackItem $item, string $audience, ?object $recipient = null): ReportMailMessage
     {
-        return (new ReportMailMessage(app(FeedbackBoard::class)->reportUrl($item, $audience, $recipient)))
+        return (new ReportMailMessage(app(FeedbackBoard::class)->reportUrl($item, $audience, $recipient), (new MailWords($item, $recipient))->plain('view_report')))
             ->markdown('feedback-board::mail.notification')
             ->theme('feedback-board::mail.theme');
+    }
+
+    /**
+     * An e-mail about a report. The texts "{$kind}_subject" and "{$kind}_line" say what happened.
+     *
+     * @param  string|null  $quote  what someone wrote; empty when they only sent images, null when nobody did
+     */
+    public static function report(string $kind, FeedbackItem $item, string $audience, ?object $recipient, ?string $quote = null): ReportMailMessage
+    {
+        $words = new MailWords($item, $recipient);
+        $mail = self::message($item, $audience, $recipient)->subject($words->plain($kind.'_subject'));
+        $line = $words->markdown($kind.'_line');
+        $quote = $quote === null ? null : trim($quote);
+        $images = $quote === '' ? $words->markdown('reply_images') : null;
+        $ask = $kind === 'resolved' && $mail->actionUrl !== null ? $words->markdown('resolved_ask') : null;
+
+        $mail->lines(array_filter([
+            $line,
+            $kind === 'new' ? MailText::line((string) $item->title) : null,
+            $quote === null || $quote === '' ? $images : MailText::line($quote),
+            $ask,
+        ], fn (?string $text) => $text !== null));
+
+        return $mail->about(self::data($kind, $item, $audience, $words, [
+            'line' => $line,
+            'quote' => $quote === null || $quote === '' ? [] : preg_split('/\r\n|\r|\n/', $quote),
+            'after' => array_values(array_filter([$images, $ask])),
+        ]));
+    }
+
+    /**
+     * What a template gets as $feedback; the README describes it.
+     *
+     * @param  array{line: string, before?: list<string>, quote?: list<string>, after?: list<string>}  $texts
+     * @return array<string, mixed>
+     */
+    public static function data(string $kind, FeedbackItem $item, string $audience, MailWords $words, array $texts): array
+    {
+        return $texts + [
+            'kind' => $kind,
+            'name' => $words->recipient(),
+            'before' => [],
+            'quote' => [],
+            'after' => [],
+            'greeting' => $words->markdown('greeting'),
+            'salutation' => $words->markdown('salutation'),
+            'link_help' => $words->markdown('link_help', ['action' => $words->plain('view_report')]),
+            'report' => [
+                'id' => $item->id,
+                'title' => (string) $item->title,
+                'description' => (string) $item->description,
+                'type' => $item->type?->value,
+                'type_label' => (string) $item->type?->label(),
+                'status' => $item->status?->value,
+                'status_label' => (string) $item->status?->label(),
+                'color' => $item->status?->color() ?? 'gray',
+                'reporter' => $audience === 'developer' ? $item->reporterLabel() : null,
+            ],
+        ];
     }
 
     /**
