@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The project is called All Ears.** Only the name in the README and in the picture is new. The package stays `yousefaman/laravel-feedback-board`, and its namespace, settings, routes and commands stay as they are.
 - **E-mails that are easier to read.** What happened is the heading, the report is in a card with its number, type, status and title, and a reply or a note is a quote that keeps its lines. The e-mail to developers says who sent the report. In the plain-text part, a title or a reply no longer has backslashes in it.
 - **A clearer dialog for connecting an agent.** What a key may do is a choice of three cards, a new key stands out with its two commands, and each key in the list shows what it may do.
 - **An open page acts only for the person it was made for.** The signed address for sending a report now covers the user too. When someone else has signed in on the same guard since the page was made, for example in another tab, the report gets `401` and the React button asks to reload the page. Before, it was filed as the new person's report. Addresses signed before the upgrade still work as they did.

@@ -1,9 +1,11 @@
-# Feedback Board for Laravel for Rust
+# All Ears for Laravel for Rust
 
 [![Latest version on crates.io](https://img.shields.io/crates/v/laravel-feedback-board)](https://crates.io/crates/laravel-feedback-board)
 [![Documentation](https://img.shields.io/docsrs/laravel-feedback-board)](https://docs.rs/laravel-feedback-board)
 [![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/rust.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/rust.yml)
 [![License](https://img.shields.io/crates/l/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/LICENSE)
+
+**Let your users talk. You're all ears.**
 
 A feedback board inside your app. Your users send reports with screenshots, and your developers answer them. Everything stays in your own database and on your own disk.
 

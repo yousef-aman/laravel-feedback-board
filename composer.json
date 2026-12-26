@@ -1,6 +1,6 @@
 {
     "name": "yousefaman/laravel-feedback-board",
-    "description": "Self-hosted in-app feedback board for Laravel — clients report, developers resolve.",
+    "description": "All Ears: a self-hosted feedback board for Laravel apps. Your users report, your coding agent fixes, you approve the reply.",
     "keywords": ["laravel", "filament", "livewire", "feedback", "bug-report", "support"],
     "homepage": "https://github.com/yousef-aman/laravel-feedback-board",
     "support": {

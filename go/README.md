@@ -1,9 +1,11 @@
-# Feedback Board for Laravel for Go
+# All Ears for Laravel for Go
 
 [![Latest version](https://img.shields.io/github/v/tag/yousef-aman/laravel-feedback-board?filter=go%2F*&label=version)](https://pkg.go.dev/github.com/yousef-aman/laravel-feedback-board/go?tab=versions)
 [![Documentation](https://pkg.go.dev/badge/github.com/yousef-aman/laravel-feedback-board/go.svg)](https://pkg.go.dev/github.com/yousef-aman/laravel-feedback-board/go)
 [![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/go.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/go.yml)
 [![License](https://img.shields.io/github/license/yousef-aman/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/LICENSE)
+
+**Let your users talk. You're all ears.**
 
 A feedback board inside your app. Your users send reports with screenshots, and your developers answer them. Everything stays in your own database and on your own disk.
 

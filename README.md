@@ -1,8 +1,8 @@
 <p class="filament-hidden">
-  <img src="https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png" alt="Feedback Board: in-app bug reports with screenshots, AI triage, a developer Kanban board, your own coding agent over MCP, a React button for Inertia apps, and two-way replies, for Laravel with or without Filament, also for Rust and Go" />
+  <img src="https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/banner.png" alt="All Ears, a feedback board for Laravel: in-app bug reports with screenshots, AI triage, a developer Kanban board, your own coding agent over MCP, a React button for Inertia apps, and two-way replies, for Laravel with or without Filament, also for Rust and Go" />
 </p>
 
-# Feedback Board
+# All Ears
 
 [![Latest version on Packagist](https://img.shields.io/packagist/v/yousefaman/laravel-feedback-board?label=packagist)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
 [![Tests](https://img.shields.io/github/actions/workflow/status/yousef-aman/laravel-feedback-board/tests.yml?branch=main&label=tests)](https://github.com/yousef-aman/laravel-feedback-board/actions/workflows/tests.yml)
@@ -10,13 +10,19 @@
 [![PHP version](https://img.shields.io/packagist/dependency-v/yousefaman/laravel-feedback-board/php)](https://packagist.org/packages/yousefaman/laravel-feedback-board)
 [![License](https://img.shields.io/packagist/l/yousefaman/laravel-feedback-board)](https://github.com/yousef-aman/laravel-feedback-board/blob/main/LICENSE)
 
-A self-hosted, embeddable feedback widget for Laravel applications, in PHP, [Rust and Go](#laravel-for-rust-and-go). Clients submit bug reports and feature requests inside their own session — your data stays on your infrastructure, processed by your own runner.
+**Let your users talk. You're all ears.**
+
+A self-hosted feedback board for Laravel apps, in PHP, [Rust and Go](#laravel-for-rust-and-go).
+
+Your users press a button on the page where something went wrong, write a line and paste a screenshot. You get the report on a board, with the page, the browser and the version it happened on. Your coding agent can read it over MCP, fix it and write the answer. You approve it, and the person who reported the problem is asked: "Did this fix the problem?"
+
+The package is `yousefaman/laravel-feedback-board`, and everything stays in your own app and your own database.
 
 ![Demo: a customer reports a bug with a screenshot; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; then the same board in other languages, right to left included](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
 
 ## Positioning
 
-Feedback Board is self-hosted by design. Reports are captured inside the authenticated client's session (no third-party script, no external SaaS), stored in your own database, and processed through your own notification and AI pipelines. You own the data, the hosting, and the runner. Optional destination drivers (webhook, Slack, GitHub Issues), AI triage and an AI runner contract plug into the same pipeline. All of them are off until you enable them, and each one you enable sends data to the service it names (AI triage sends only a report's title and description to the model provider you choose — see [AI Triage](#ai-triage-level-a)). Receiving signed reports from another system is planned — see the [Roadmap](#roadmap).
+All Ears is self-hosted by design. Reports are captured inside the authenticated client's session (no third-party script, no external SaaS), stored in your own database, and processed through your own notification and AI pipelines. You own the data, the hosting, and the runner. Optional destination drivers (webhook, Slack, GitHub Issues), AI triage and an AI runner contract plug into the same pipeline. All of them are off until you enable them, and each one you enable sends data to the service it names (AI triage sends only a report's title and description to the model provider you choose — see [AI Triage](#ai-triage-level-a)). Receiving signed reports from another system is planned — see the [Roadmap](#roadmap).
 
 ## Laravel for Rust and Go
 
