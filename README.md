@@ -286,7 +286,7 @@ They go to `resources/views/vendor/feedback-board/mail`. `theme.blade.php` is th
 | `quote` | What somebody wrote, line by line; empty when nobody did |
 | `report` | `id`, `title`, `description`, `type`, `type_label`, `status`, `status_label`, `color` and, for developers, `reporter` |
 
-To write, for example, another sentence for a declined report, use `@if ($feedback['kind'] === 'declined')`. To see an e-mail in the browser while you work on it, return it from a route:
+To write, for example, another sentence for a declined report, use `@if ($feedback['kind'] === 'declined')`. After each change to the template, run `php artisan view:clear`: newer Laravel versions otherwise keep the old text in the plain-text part of the e-mail. To see an e-mail in the browser while you work on it, return it from a route:
 
 ```php
 use YousefAman\FeedbackBoard\Models\FeedbackItem;

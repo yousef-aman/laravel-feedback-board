@@ -44,7 +44,8 @@ function hMailTexts(array $texts, string $locale = 'en'): void
 /** Runs $send in an app that has these views of its own under resources/views/vendor/feedback-board. */
 function hWithOwnViews(array $views, Closure $send): mixed
 {
-    $path = sys_get_temp_dir().'/fb-own-mail-'.getmypid();
+    // A path of its own each time: Laravel may reuse the text it compiled from an earlier template here.
+    $path = sys_get_temp_dir().'/'.uniqid('fb-own-mail-'.getmypid().'-');
     @mkdir($path.'/mail', 0777, true);
     foreach ($views as $name => $contents) {
         file_put_contents("$path/mail/$name.blade.php", $contents);
