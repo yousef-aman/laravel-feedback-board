@@ -14,7 +14,7 @@ use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
-use YousefAman\FeedbackBoard\Support\{BoardCards, BoardNumbers, ReopenedByReporter};
+use YousefAman\FeedbackBoard\Support\{BoardCards, BoardNumbers, BoardPlace, ReopenedByReporter};
 
 class FeedbackKanban extends Component
 {
@@ -81,15 +81,21 @@ class FeedbackKanban extends Component
     {
     }
 
-    /** @param  ?string  $shown  the column the card was dragged from; views published earlier do not send it */
-    public function moveTo(int $itemId, string $status, TransitionStatus $transition, ?string $shown = null): void
+    /**
+     * Views published earlier send only the first two.
+     *
+     * @param  ?string  $shown  the column the card was dragged from
+     * @param  ?int  $above  the card right above the place it was dropped at
+     * @param  ?int  $below  the card right below it
+     */
+    public function moveTo(int $itemId, string $status, TransitionStatus $transition, ?string $shown = null, ?int $above = null, ?int $below = null): void
     {
         $item = FeedbackItem::findOrFail($itemId);
         $this->authorizeFeedback('transition', $item);
         $s = FeedbackStatus::tryFrom($status) ?? abort(422);
 
         try {
-            $transition->handle($item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $shown));
+            $transition->handle($item, $s, FeedbackBoard::user(), shown: FeedbackStatus::tryFrom((string) $shown), place: BoardPlace::between($above, $below));
         } catch (ReopenedByReporter) {
             $this->addError('move', __('feedback-board::feedback-board.answer.move_refused', ['id' => $item->id]));
         } catch (LockTimeoutException) {

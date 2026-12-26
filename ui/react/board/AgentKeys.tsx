@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createAgentKey, listAgentKeys, ReportApiError, revokeAgentKey } from '../../core'
-import type { AgentLevel, IssuedAgentKey } from '../../core'
+import type { AgentLevel, IconName, IssuedAgentKey } from '../../core'
+import { Icon } from '../Icon'
 import { Dialog } from '../parts/Drawer'
 import { LoadFailed } from '../parts/LoadFailed'
 import { RelativeTime } from '../parts/RelativeTime'
@@ -12,6 +13,13 @@ import { refusalOf } from './labels'
 import { takeTurns } from './turns'
 
 type Levels = readonly AgentLevel[]
+
+const LEVEL_ICONS: Readonly<Record<AgentLevel, IconName>> = { notes: 'lock-closed', drafts: 'document', send: 'paper-airplane' }
+
+/** Not in every environment. */
+function intoView(element: HTMLElement | null): void {
+    element?.scrollIntoView?.({ block: 'nearest' })
+}
 
 interface Problems {
     name?: string | undefined
@@ -100,93 +108,112 @@ function Keys({ levels, titleId, creating, onClose }: KeysProps) {
 
     return (
         <>
-            <h2 id={titleId} className="fb-label">
-                {t('agents.title')}
-            </h2>
+            <div className="fb-agents__head">
+                <h2 id={titleId} className="fb-slide-over__title">
+                    {t('agents.title')}
+                </h2>
+            </div>
 
-            <form className="fb-field" onSubmit={(event) => void create(event)}>
-                <label className="fb-label" htmlFor={`${uid}-name`}>
-                    {t('agents.name')}
-                </label>
-                <input
-                    type="text"
-                    id={`${uid}-name`}
-                    className="fb-input"
-                    value={name}
-                    onChange={(event) => setName(event.currentTarget.value)}
-                    maxLength={60}
-                    aria-required
-                    dir="auto"
-                    autoComplete="off"
-                />
-                <Problem text={problems.name} />
-                {choice && (
-                    <fieldset className="fb-field fb-fieldset">
-                        <legend className="fb-label">{t('agents.level')}</legend>
-                        {levels.map((one) => (
-                            <label key={one} className="fb-agents__level">
-                                <input type="radio" name={`${uid}-level`} value={one} checked={one === level} onChange={() => setLevel(one)} />
-                                <span>{t(`agents.level_${one}`)}</span>
-                                <span className="fb-muted">{t(`agents.level_${one}_hint`)}</span>
-                            </label>
-                        ))}
-                        <Problem text={problems.level} />
-                    </fieldset>
+            <div className="fb-agents__body">
+                <form className="fb-agents__form" onSubmit={(event) => void create(event)}>
+                    <div className="fb-field">
+                        <label className="fb-label" htmlFor={`${uid}-name`}>
+                            {t('agents.name')}
+                        </label>
+                        <input
+                            type="text"
+                            id={`${uid}-name`}
+                            className="fb-input"
+                            value={name}
+                            onChange={(event) => setName(event.currentTarget.value)}
+                            maxLength={60}
+                            aria-required
+                            dir="auto"
+                            autoComplete="off"
+                        />
+                        <Problem text={problems.name} />
+                    </div>
+                    {choice && (
+                        <fieldset className="fb-field fb-fieldset">
+                            <legend className="fb-label fb-legend">{t('agents.level')}</legend>
+                            <div className="fb-agents__levels">
+                                {levels.map((one) => (
+                                    <label key={one} className="fb-type">
+                                        <input type="radio" className="fb-type__input" name={`${uid}-level`} value={one} checked={one === level} onChange={() => setLevel(one)} />
+                                        <span className="fb-type__card">
+                                            <span className="fb-type-icon fb-type-icon--sm fb-type-icon--other" aria-hidden="true">
+                                                <Icon name={LEVEL_ICONS[one]} />
+                                            </span>
+                                            <span className="fb-type__text">
+                                                <span className="fb-type__label">{t(`agents.level_${one}`)}</span>
+                                                <span className="fb-type__hint">{t(`agents.level_${one}_hint`)}</span>
+                                            </span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                            <Problem text={problems.level} />
+                        </fieldset>
+                    )}
+                    <div>
+                        <button type="submit" className="fb-btn fb-btn--primary">
+                            {t('agents.create')}
+                        </button>
+                    </div>
+                </form>
+
+                {made !== null && (
+                    <div key={made.key.id} ref={intoView} className="fb-agents__made">
+                        <div className="fb-field">
+                            <span className="fb-label">{t('agents.key')}</span>
+                            <CopyBlock text={made.plain} />
+                        </div>
+                        <div className="fb-field">
+                            <span className="fb-label">{t('agents.claude')}</span>
+                            <CopyBlock text={made.command} code />
+                        </div>
+                        <div className="fb-field">
+                            <span className="fb-label">{t('agents.json')}</span>
+                            <CopyBlock text={made.json} code />
+                        </div>
+                    </div>
                 )}
-                <div>
-                    <button type="submit" className="fb-btn fb-btn--sm">
-                        {t('agents.create')}
-                    </button>
+
+                <div className="fb-agents__own">
+                    <h3 className="fb-label">{t('agents.keys')}</h3>
+                    {keys.error !== null && <LoadFailed error={keys.error} onRetry={keys.reload} focus={closeButton} />}
+                    {keys.data !== null && keys.data.length > 0 && (
+                        <ul className="fb-agents__keys">
+                            {keys.data.map((key) => (
+                                <li key={key.id} className="fb-agents__key">
+                                    <div className="fb-agents__about">
+                                        <span className="fb-agents__name" dir="auto">
+                                            {key.name}
+                                        </span>
+                                        {choice && <span className="fb-badge">{t(`agents.level_${key.level}`)}</span>}
+                                        <span className="fb-agents__times">
+                                            <RelativeTime iso={key.created_at} title={key.created_at ?? undefined} />
+                                            {' · '}
+                                            {key.last_used_at === null ? t('agents.never_used') : t('agents.used', { time: ago(key.last_used_at) })}
+                                        </span>
+                                    </div>
+                                    <button type="button" className="fb-btn fb-btn--sm" onClick={() => void revoke(key.id)}>
+                                        {t('agents.revoke')}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {keys.data?.length === 0 && <p className="fb-muted">{t('agents.none')}</p>}
+                    <Problem text={problems.revoke} />
                 </div>
-            </form>
-
-            {made !== null && (
-                <>
-                    <div className="fb-field">
-                        <span className="fb-label">{t('agents.key')}</span>
-                        <CopyBlock text={made.plain} />
-                    </div>
-                    <div className="fb-field">
-                        <span className="fb-label">{t('agents.claude')}</span>
-                        <CopyBlock text={made.command} code />
-                    </div>
-                    <div className="fb-field">
-                        <span className="fb-label">{t('agents.json')}</span>
-                        <CopyBlock text={made.json} code />
-                    </div>
-                </>
-            )}
-
-            <div className="fb-field">
-                <span className="fb-label">{t('agents.keys')}</span>
-                {keys.error !== null && <LoadFailed error={keys.error} onRetry={keys.reload} focus={closeButton} />}
-                {keys.data !== null && keys.data.length > 0 && (
-                    <ul className="fb-agents__keys">
-                        {keys.data.map((key) => (
-                            <li key={key.id} className="fb-agents__key">
-                                <span dir="auto">{key.name}</span>
-                                <span className="fb-muted">
-                                    <RelativeTime iso={key.created_at} title={key.created_at ?? undefined} />
-                                    {' · '}
-                                    {key.last_used_at === null ? t('agents.never_used') : t('agents.used', { time: ago(key.last_used_at) })}
-                                    {choice && ` · ${t(`agents.level_${key.level}`)}`}
-                                </span>
-                                <button type="button" className="fb-btn fb-btn--sm" onClick={() => void revoke(key.id)}>
-                                    {t('agents.revoke')}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                {keys.data?.length === 0 && <p className="fb-muted">{t('agents.none')}</p>}
-                <Problem text={problems.revoke} />
             </div>
 
-            <div>
-                <button ref={closeButton} type="button" className="fb-btn fb-btn--sm" onClick={onClose}>
-                    {t('agents.close')}
-                </button>
-            </div>
+            {/* Last, so the dialog opens with the focus on the name; it is drawn in the head. */}
+            <button ref={closeButton} type="button" className="fb-icon-btn fb-agents__close" onClick={onClose}>
+                <Icon name="x-mark" />
+                <span className="fb-sr-only">{t('agents.close')}</span>
+            </button>
         </>
     )
 }

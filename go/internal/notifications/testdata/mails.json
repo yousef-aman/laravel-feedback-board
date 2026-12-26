@@ -6,6 +6,8 @@
 			"lines": [
 				"Hello!",
 				"A new report was submitted.",
+				"#{id} · Bug · ⁨Lena⁩",
+				"New",
 				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"View report",
 				"Regards, Acme"
@@ -19,7 +21,10 @@
 			"lines": [
 				"Hello!",
 				"The reporter replied on report #{id}.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"New",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -32,6 +37,9 @@
 			"lines": [
 				"Hello!",
 				"The reporter replied on report #{id}.",
+				"#{id} · Bug",
+				"New",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"A reply with images was added.",
 				"View report",
 				"Regards, Acme"
@@ -45,6 +53,9 @@
 			"lines": [
 				"Hello!",
 				"The reporter says the problem in report #{id} is still there. The report is back in review.",
+				"#{id} · Bug",
+				"In review",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -57,7 +68,10 @@
 			"lines": [
 				"Hello!",
 				"The reporter says the problem in report #{id} is still there. The report is back in review.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"In review",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -70,7 +84,10 @@
 			"lines": [
 				"Hello!",
 				"There is a new reply on report #{id}.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"New",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -83,6 +100,9 @@
 			"lines": [
 				"Hello!",
 				"There is a new reply on report #{id}.",
+				"#{id} · Bug",
+				"New",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"A reply with images was added.",
 				"View report",
 				"Regards, Acme"
@@ -96,6 +116,9 @@
 			"lines": [
 				"Hello!",
 				"Your report was resolved.",
+				"#{id} · Bug",
+				"Resolved",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"If the problem is still there, open the report and tell us.",
 				"View report",
 				"Regards, Acme"
@@ -109,7 +132,10 @@
 			"lines": [
 				"Hello!",
 				"Your report was resolved.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"Resolved",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"If the problem is still there, open the report and tell us.",
 				"View report",
 				"Regards, Acme"
@@ -123,6 +149,9 @@
 			"lines": [
 				"Hello!",
 				"Your report was closed.",
+				"#{id} · Bug",
+				"Closed",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -135,7 +164,10 @@
 			"lines": [
 				"Hello!",
 				"Your report was closed.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"Closed",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -148,6 +180,9 @@
 			"lines": [
 				"Hello!",
 				"Your report was declined.",
+				"#{id} · Bug",
+				"Declined",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -160,7 +195,10 @@
 			"lines": [
 				"Hello!",
 				"Your report was declined.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · Bug",
+				"Declined",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"View report",
 				"Regards, Acme"
 			],
@@ -175,6 +213,8 @@
 			"lines": [
 				"مرحبًا!",
 				"تم رفع ملاحظة جديدة.",
+				"#{id} · خلل · ⁨Lena⁩",
+				"جديد",
 				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
@@ -188,7 +228,10 @@
 			"lines": [
 				"مرحبًا!",
 				"ردّ المُبلِّغ على البلاغ رقم {id}.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"جديد",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -201,6 +244,9 @@
 			"lines": [
 				"مرحبًا!",
 				"ردّ المُبلِّغ على البلاغ رقم {id}.",
+				"#{id} · خلل",
+				"جديد",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"أُضيف رد يحتوي على صور.",
 				"عرض البلاغ",
 				"مع التحية، Acme"
@@ -214,6 +260,9 @@
 			"lines": [
 				"مرحبًا!",
 				"يقول المُبلِّغ إن المشكلة في البلاغ رقم {id} ما زالت موجودة. عاد البلاغ إلى المراجعة.",
+				"#{id} · خلل",
+				"قيد المراجعة",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -226,7 +275,10 @@
 			"lines": [
 				"مرحبًا!",
 				"يقول المُبلِّغ إن المشكلة في البلاغ رقم {id} ما زالت موجودة. عاد البلاغ إلى المراجعة.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"قيد المراجعة",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -239,7 +291,10 @@
 			"lines": [
 				"مرحبًا!",
 				"وصل رد جديد على البلاغ رقم {id}.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"جديد",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -252,6 +307,9 @@
 			"lines": [
 				"مرحبًا!",
 				"وصل رد جديد على البلاغ رقم {id}.",
+				"#{id} · خلل",
+				"جديد",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"أُضيف رد يحتوي على صور.",
 				"عرض البلاغ",
 				"مع التحية، Acme"
@@ -265,6 +323,9 @@
 			"lines": [
 				"مرحبًا!",
 				"تم حل ملاحظتك.",
+				"#{id} · خلل",
+				"تم الحل",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"إذا كانت المشكلة ما زالت موجودة، فافتح البلاغ وأخبرنا.",
 				"عرض البلاغ",
 				"مع التحية، Acme"
@@ -278,7 +339,10 @@
 			"lines": [
 				"مرحبًا!",
 				"تم حل ملاحظتك.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"تم الحل",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"إذا كانت المشكلة ما زالت موجودة، فافتح البلاغ وأخبرنا.",
 				"عرض البلاغ",
 				"مع التحية، Acme"
@@ -292,6 +356,9 @@
 			"lines": [
 				"مرحبًا!",
 				"تم إغلاق ملاحظتك.",
+				"#{id} · خلل",
+				"مغلق",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -304,7 +371,10 @@
 			"lines": [
 				"مرحبًا!",
 				"تم إغلاق ملاحظتك.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"مغلق",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -317,6 +387,9 @@
 			"lines": [
 				"مرحبًا!",
 				"تم رفض ملاحظتك.",
+				"#{id} · خلل",
+				"مرفوض",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],
@@ -329,7 +402,10 @@
 			"lines": [
 				"مرحبًا!",
 				"تم رفض ملاحظتك.",
-				"⁨1. Try [this](https://evil.test) <script>alert(1)</script> *جرّب* (Ctrl+F5) أولًا.⁩",
+				"#{id} · خلل",
+				"مرفوض",
+				"⁨زر *الحفظ* <b>(Orders)</b> رقم 15⁩",
+				"⁨1. Try [this](https://evil.test) <script>alert(1)</script>⁩ ⁨*جرّب* (Ctrl+F5) أولًا.⁩",
 				"عرض البلاغ",
 				"مع التحية، Acme"
 			],

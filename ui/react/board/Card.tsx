@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import type { DragEvent, KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { BoardCard, IconName } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
@@ -60,17 +60,9 @@ function Person({ role, name }: { role: 'reporter' | 'assignee'; name: string | 
 }
 
 /** There can be hundreds, and a drag draws the columns again at every step. */
-export const Card = memo(function Card({ card, onOpen }: { card: BoardCard; onOpen: (id: number) => void }) {
+export const Card = memo(function Card({ card, onOpen, away }: { card: BoardCard; onOpen: (id: number) => void; away: boolean }) {
     const { t } = useScreen()
-    const [dragging, setDragging] = useState(false)
-    const { id, type, title, status, priority, reporter, assignee, cover, replies, internal, attachments, news, answer, prepared } = card
-
-    function picked({ dataTransfer }: DragEvent): void {
-        setDragging(true)
-        dataTransfer.effectAllowed = 'move'
-        dataTransfer.setData('id', String(id))
-        dataTransfer.setData('shown', status)
-    }
+    const { id, type, title, priority, reporter, assignee, cover, replies, internal, attachments, news, answer, prepared } = card
 
     function pressed(event: KeyboardEvent): void {
         if (event.key !== 'Enter' && event.key !== ' ') return
@@ -80,15 +72,14 @@ export const Card = memo(function Card({ card, onOpen }: { card: BoardCard; onOp
 
     return (
         <div
-            className={dragging ? 'fb-card fb-card--dragging' : 'fb-card'}
+            className={away ? 'fb-card fb-card--away' : 'fb-card'}
             data-report={id}
             role="button"
             tabIndex={0}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             draggable
             onClick={() => onOpen(id)}
             onKeyDown={pressed}
-            onDragStart={picked}
-            onDragEnd={() => setDragging(false)}
         >
             {news !== null && <News news={news} />}
             {cover !== null && <Cover key={cover.url} url={cover.url} />}

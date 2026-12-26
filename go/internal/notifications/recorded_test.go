@@ -131,7 +131,8 @@ func recorded(t *testing.T, reportID int64) map[string]map[string]letter {
 
 var (
 	part  = regexp.MustCompile(`(?s)<div dir="(ltr|rtl)" style="text-align: (left|right);">(.*)</div>`)
-	block = regexp.MustCompile(`(?s)<(?:h1|p|a href="([^"]*)")[^>]*>(.*?)</(?:h1|p|a)>`)
+	block = regexp.MustCompile(`(?s)<(?:h1|p|td)\b[^>]*>(.*?)</(?:h1|p|td)>`)
+	link  = regexp.MustCompile(`<a href="([^"]*)" class="button`)
 	tag   = regexp.MustCompile(`<[^>]*>`)
 )
 
@@ -153,10 +154,10 @@ func read(t *testing.T, email *mail.Email) letter {
 
 	got := letter{Subject: email.Subject, Dir: content[1], Help: text(help[3])}
 	for _, found := range block.FindAllStringSubmatch(content[3], -1) {
-		got.Lines = append(got.Lines, text(found[2]))
-		if found[1] != "" {
-			got.URL = html.UnescapeString(found[1])
-		}
+		got.Lines = append(got.Lines, text(found[1]))
+	}
+	if found := link.FindStringSubmatch(content[3]); found != nil {
+		got.URL = html.UnescapeString(found[1])
 	}
 
 	return got

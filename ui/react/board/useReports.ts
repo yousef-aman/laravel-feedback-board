@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadBoard, moveCard, openBoardReport, postComment, ReportApiError, reportInAddress, sendComment, setInAddress, setStatus } from '../../core'
-import type { BoardCard, BoardDocument, DeveloperReport, Status } from '../../core'
+import type { BoardCard, BoardDocument, CardPlace, DeveloperReport, Status } from '../../core'
 import { useScreen } from '../ScreenRoot'
 import { useLoad } from '../useLoad'
 import type { Loaded } from '../useLoad'
@@ -23,7 +23,7 @@ export interface Reports {
     problem: { id: number; text: string } | null
     /** Takes the problem away, or only one of this report. */
     dismiss: (id?: number) => void
-    move: (id: number, status: Status, shown: Status) => void
+    move: (id: number, status: Status, shown: Status, place: CardPlace) => void
     /** Runs a change of the open report. The rest of these do too, and reject like it. */
     save: (write: () => Promise<DeveloperReport>, guess?: (report: DeveloperReport) => DeveloperReport) => Promise<void>
     changeStatus: (status: Status, shown: Status) => Promise<void>
@@ -45,6 +45,16 @@ function cardOf(report: DeveloperReport, card: BoardCard): BoardCard {
         news: card.news && { new: false, unread: 0 },
         prepared: prepared !== null,
     }
+}
+
+/** The cards as the server will send them: below the one above, else above the one below, else where the card was. */
+function moved(cards: readonly BoardCard[], id: number, status: Status, { above, below }: CardPlace): readonly BoardCard[] {
+    const others = cards.filter((card) => card.id !== id)
+    const at = (neighbour: number | null) => others.findIndex((card) => card.id === neighbour && card.status === status)
+    const index = at(above) === -1 ? at(below) : at(above) + 1
+    if (index === -1) return cards.map((card) => (card.id === id ? { ...card, status } : card))
+
+    return [...others.slice(0, index), ...cards.filter((card) => card.id === id).map((card) => ({ ...card, status })), ...others.slice(index)]
 }
 
 /** The numbers count the reports that are resolved or closed. */
@@ -164,15 +174,17 @@ export function useReports(): Reports {
         }
     }
 
-    async function move(id: number, status: Status, picked: Status): Promise<void> {
+    async function move(id: number, status: Status, picked: Status, place: CardPlace): Promise<void> {
         const card = cards.current.find((one) => one.id === id)
-        if (card === undefined || card.status === status) return
+        if (card === undefined || (card.status === status && place.above === null && place.below === null)) return
 
         const behind = opening.current.id === id
-        const guess = (now: BoardDocument) => ({ ...now, reports: now.reports.map((one) => (one.id === id ? { ...one, status } : one)) })
+        const guess = (now: BoardDocument) => ({ ...now, reports: moved(now.reports, id, status, place) })
+        // With a place, the server takes the same status twice for a card that only changes its place.
+        const change = (shown: Status) => ({ report: id, status, shown, ...(shown === status && picked !== status ? {} : place) })
         dismiss()
         try {
-            await withShown(id, picked, (shown) => changeBoard(() => turns.take(() => moveCard(api, { report: id, status, shown })), guess))
+            await withShown(id, picked, (shown) => changeBoard(() => turns.take(() => moveCard(api, change(shown))), guess))
             dismiss(id)
         } catch (error) {
             tell(id, error)
@@ -224,6 +236,6 @@ export function useReports(): Reports {
 
     return {
         ...{ board, openId, report, open, close, problem, dismiss, save, changeStatus, comment },
-        move: (id, status, shown) => void move(id, status, shown),
+        move: (id, status, shown, place) => void move(id, status, shown, place),
     }
 }

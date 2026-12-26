@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { vi } from 'vitest'
@@ -193,6 +193,11 @@ export function columns(): Partial<Record<Status, number[]>> {
 
 export const alerts = (): (string | null)[] => screen.queryAllByRole('alert').map((element) => element.textContent)
 
+interface Point {
+    x?: number
+    y?: number
+}
+
 /** What a browser carries during a drag: it can be read only where it starts and where it is dropped. */
 export function dragData(start: Readonly<Record<string, string>> = {}) {
     const values = new Map(Object.entries(start))
@@ -217,15 +222,23 @@ export function pickUp(from: HTMLElement | null, data = dragData()) {
     if (from !== null) fireEvent.dragStart(from, { dataTransfer: data })
     data.protect(true)
 
+    /** The browser of the tests knows no place of the pointer. Without one it is above every card. */
+    function send(name: 'dragEnter' | 'dragOver' | 'dragLeave' | 'drop', element: HTMLElement, { x = 0, y = -1 } = {}): boolean {
+        const event = createEvent[name](element, { dataTransfer: data })
+        Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y } })
+
+        return !fireEvent(element, event)
+    }
+
     return {
         data,
         /** This and `over` say whether the element lets it be dropped. */
-        enter: (element: HTMLElement) => !fireEvent.dragEnter(element, { dataTransfer: data }),
-        leave: (element: HTMLElement) => fireEvent.dragLeave(element, { dataTransfer: data }),
-        over: (element: HTMLElement) => !fireEvent.dragOver(element, { dataTransfer: data }),
-        drop(element: HTMLElement) {
+        enter: (element: HTMLElement, point?: Point) => send('dragEnter', element, point),
+        leave: (element: HTMLElement, point?: Point) => send('dragLeave', element, point),
+        over: (element: HTMLElement, point?: Point) => send('dragOver', element, point),
+        drop(element: HTMLElement, point?: Point) {
             data.protect(false)
-            const handled = !fireEvent.drop(element, { dataTransfer: data })
+            const handled = send('drop', element, point)
             if (from?.isConnected) fireEvent.dragEnd(from, { dataTransfer: data })
 
             return handled
@@ -234,9 +247,23 @@ export function pickUp(from: HTMLElement | null, data = dragData()) {
     }
 }
 
-export async function drag(id: number, to: Status): Promise<void> {
-    pickUp(card(id)).drop(column(to))
+/** To the top of the column, or to the given height of it. */
+export async function drag(id: number, to: Status, y?: number): Promise<void> {
+    pickUp(card(id)).drop(column(to), y === undefined ? undefined : { y })
     await settle()
+}
+
+/** Gives every column a width of 100, and everything in a column a height of 100. */
+export function layOut(): void {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('fb-kanban__columns')) return new DOMRect(0, 0, 600, 1000)
+        const column = this.closest('.fb-col')
+        const left = 100 * Array.from(document.querySelectorAll('.fb-col')).findIndex((one) => one === column)
+        if (this === column) return new DOMRect(left, 0, 100, 500)
+        const shown = Array.from(this.parentElement?.children ?? []).filter((one) => !one.classList.contains('fb-card--away'))
+
+        return new DOMRect(left, 100 * shown.indexOf(this), 100, 100)
+    })
 }
 
 export async function open(id: number): Promise<HTMLElement> {

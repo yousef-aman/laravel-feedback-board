@@ -25,6 +25,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamp("reporter_activity_at").nullable();
             table.string("reporter_answer").length(16).nullable();
             table.timestamp("reporter_answered_at").nullable();
+            table.big_integer("board_position").nullable();
 
             table.index(["reporter_type", "reporter_id"]);
             table.index(["assignee_type", "assignee_id"]);

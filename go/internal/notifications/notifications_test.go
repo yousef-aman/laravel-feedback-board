@@ -214,6 +214,53 @@ func TestATitleThatNoSubjectMayHave(t *testing.T) {
 	}
 }
 
+func TestAnyTextCanNameTheReportAndTheReader(t *testing.T) {
+	t.Parallel()
+	o := newOffice(t, "", laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+		options.Packages = []laravel.Package{feedbackboard.New[testapp.User](toOmar, func(cfg *feedbackboard.Config) {
+			cfg.Texts = fstest.MapFS{"en.json": {Data: []byte(`{"mail": {
+				"greeting": "Hello :name",
+				"declined_subject": "[:app #:id] :title",
+				"declined_line": ":type by :reporter is now :status",
+				"view_report": "Open #:id"
+			}}`)}}
+		})}
+	}))
+	report := o.report(models.Report{Title: "Save fails", ReporterName: new("Lena\tHart")})
+
+	sent := o.one(func() {
+		path, body := move(report, models.StatusDeclined)
+		o.send(o.ActingAs(o.omar), path, body).AssertOK()
+	})
+	if want := fmt.Sprintf("[Acme #%d] Save fails", report.ID); sent.Subject != want {
+		t.Errorf("the subject is %q, want %q", sent.Subject, want)
+	}
+	for _, want := range []string{
+		"Hello Lena\n",
+		"Bug by Lena Hart is now Declined",
+		fmt.Sprintf("Open #%d: https://app.test/", report.ID),
+		fmt.Sprintf("If the “Open #%d” button does not work", report.ID),
+	} {
+		if !strings.Contains(sent.Text, want) {
+			t.Errorf("the mail has no %q:\n%s", want, sent.Text)
+		}
+	}
+}
+
+func TestThePlainTextOfAMail(t *testing.T) {
+	t.Parallel()
+	o := newOffice(t, "")
+	report := o.report(models.Report{Title: "Save fails", ReporterName: new("Lena")})
+
+	sent := o.one(func() {
+		o.send(o.ActingAs(o.lena), fmt.Sprintf("/reports/%d/replies", report.ID), map[string]any{"body": "One\n\n<b>Two</b>"}).AssertCreated()
+	})
+	want := fmt.Sprintf("#%d · Bug · \u2068Lena\u2069 · New\n\u2068Save fails\u2069\n\n    \u2068One\u2069\n\n    \u2068<b>Two</b>\u2069\n", report.ID)
+	if !strings.Contains(sent.Text, want) {
+		t.Errorf("the text is\n%s\nwant in it\n%s", sent.Text, want)
+	}
+}
+
 func TestMailCanBeTurnedOff(t *testing.T) {
 	t.Parallel()
 	o := newOffice(t, "", testapp.Configure(func(cfg *feedbackboard.Config) {
@@ -230,10 +277,10 @@ func TestTheAppReplacesTheView(t *testing.T) {
 	o := newOffice(t, "", laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
 		options.Views = fstest.MapFS{
 			"home.html":                       {Data: []byte("Home")},
-			"vendor/feedback-board/mail.html": {Data: []byte(`{{ range .Lines }}[{{ . }}]{{ end }} {{ route .Route "report" .Report }}`)},
+			"vendor/feedback-board/mail.html": {Data: []byte(`{{ .Kind }} to {{ .Name }}: {{ .Line }} {{ .Quote }} {{ .Report.Title }}, {{ .Report.Description }}, {{ .Report.Type }}, {{ .Report.Status }} {{ route .Route "report" .Report.ID }}`)},
 		}
 	}))
-	report := o.report(models.Report{})
+	report := o.report(models.Report{Title: "Save fails", Description: new("Since Monday")})
 
 	sent := o.one(func() {
 		if err := reports.AddComment(o.Context(), &models.Comment{ReportID: report.ID, Author: o.omar.Ref(), AuthorRole: models.RoleDeveloper, Body: "Which <browser>?"}); err != nil {
@@ -241,7 +288,7 @@ func TestTheAppReplacesTheView(t *testing.T) {
 		}
 		o.Get("/")
 	})
-	want := fmt.Sprintf("[There is a new reply on report #%d.][\u2068Which &lt;browser&gt;?\u2069] https://app.test/feedback-board/feedback?report=%[1]d", report.ID)
+	want := fmt.Sprintf("reply to Lena: There is a new reply on report #%d. [Which &lt;browser&gt;?] Save fails, Since Monday, bug, new https://app.test/feedback-board/feedback?report=%[1]d", report.ID)
 	if sent.HTML != want {
 		t.Errorf("the mail is\n%s\nwant\n%s", sent.HTML, want)
 	}

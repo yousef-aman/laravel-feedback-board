@@ -3,6 +3,7 @@ import type {
     AgentLevel,
     Attachment,
     BoardDocument,
+    CardPlace,
     DeveloperReport,
     IssuedAgentKey,
     PostedComment,
@@ -76,7 +77,7 @@ export function loadBoard(api: Api): Promise<BoardDocument> {
     return read(api, 'board')
 }
 
-export function moveCard(api: Api, move: { report: number; status: Status; shown: Status }): Promise<BoardDocument> {
+export function moveCard(api: Api, move: { report: number; status: Status; shown: Status } & Partial<CardPlace>): Promise<BoardDocument> {
     return write(api, 'board/moves', move)
 }
 

@@ -146,7 +146,46 @@ A coding agent or a terminal command has no page. The mail it causes is in your 
 
 **Your mailer.** A new app has the mailer `log`, which writes mail to the log and delivers nothing. Choose a real one with `MAIL_MAILER`. The mail goes out in the background, without a queue worker. If that fails, the error is in your log, the change itself is kept, and the mail is not sent again. The link in a mail starts with your `APP_URL`.
 
-To change how a mail looks, put a template of your own at `resources/views/vendor/feedback-board/mail.html`. The [package's own](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html) shows which values it gets. What the mail says is among the [texts that you can change](#languages-and-texts). Only its last line, "All rights reserved.", is Laravel's: it comes from your app's language files, like the messages of failed validation.
+### Changing the mails
+
+A mail says what happened, shows the report in a card, quotes the reply or the note, and ends with a button to the report. Developers also see who sent it.
+
+**The texts** are in the group `mail` of the [texts that you can change](#languages-and-texts). `new`, `reporter_reply` and `reopened` go to your developers, and `reply`, `resolved`, `closed` and `declined` to the reporter. Each has a `_subject` and a `_line`:
+
+```json
+{
+  "mail": {
+    "greeting": "Hello :name,",
+    "resolved_subject": "[#:id] Fixed: :title",
+    "resolved_line": "Good news: we fixed what you reported."
+  }
+}
+```
+
+Every text of a mail can use these values:
+
+| Value | What it is |
+|---|---|
+| `:id`, `:title` | The report's number and title. |
+| `:type`, `:status` | Its type and its status, in the language of the mail. |
+| `:reporter` | Who sent it. |
+| `:name` | Who gets the mail: their name, or their address when they have none. |
+| `:app` | Your `APP_NAME`. |
+
+Only the last line, "All rights reserved.", is Laravel's: it comes from your app's language files, like the messages of failed validation.
+
+**The design** is a template of your own at `resources/views/vendor/feedback-board/mail.html`. Start with a copy of the [package's](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/resources/views/mail.html). The frame around it, with the name or logo of your app, is that of Laravel's own mails. The template gets:
+
+| Value | What it is |
+|---|---|
+| `kind` | `new`, `reply`, `reporter_reply`, `reopened`, `resolved`, `closed` or `declined` |
+| `name` | Who gets the mail |
+| `greeting`, `line`, `button`, `link_help`, `salutation` | The texts, with their values |
+| `quote` | What somebody wrote, line by line. It is empty when nobody did. |
+| `after` | The lines after the quote |
+| `url` | The address of the report |
+| `report` | `id`, `title`, `description`, `type`, `type_label`, `status`, `status_label` and, for developers, `reporter` |
+| `dir` | `rtl` or `ltr` |
 
 ## Inertia
 

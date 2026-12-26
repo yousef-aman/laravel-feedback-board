@@ -50,7 +50,7 @@ func (s Sender) Listeners() []laravel.Listener {
 
 func (s Sender) created(ctx context.Context, e events.Created) error {
 	s.later(ctx, e.ReportID, func(_ context.Context, report models.Report) (letter, error) {
-		return letter{kind: kindNew, quote: &report.Title, actor: report.Reporter}, nil
+		return letter{kind: kindNew, actor: report.Reporter}, nil
 	})
 
 	return nil

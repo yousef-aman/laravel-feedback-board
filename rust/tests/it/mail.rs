@@ -86,6 +86,10 @@ fn with_its_own_template() -> Application {
         .create()
 }
 
+fn with_its_own_texts() -> Application {
+    host(FeedbackBoard::<User>::new().texts(laravel::embed!("tests/fixtures/lang"))).create()
+}
+
 fn with_named_developers() -> Application {
     host(
         FeedbackBoard::<User>::new()
@@ -526,6 +530,69 @@ async fn an_arabic_mail_reads_from_right_to_left(app: Application) -> laravel::R
     Ok(())
 }
 
+#[laravel::test(app = with_addresses)]
+async fn a_card_shows_the_report(app: Application) -> laravel::Result<()> {
+    let desk = Desk::new(&app).await?;
+    let mail = mail::fake();
+    write(
+        &app,
+        &desk.lena,
+        format!("{REPORTS}/{}/replies", desk.report),
+        json!({ "body": "One\n\nTwo" }),
+    )
+    .await;
+    desk.change("/status", json!({ "status": "declined", "shown": "new" }))
+        .await
+        .assert_ok();
+
+    let (html, text) = texts_of(&mail, "omar@app.test");
+    let facts = format!(
+        "#{} · Bug · \u{2068}{}\u{2069}",
+        desk.report, desk.lena.name
+    );
+    let marked = |text: &str| {
+        text.replace("&#8296;", "\u{2068}")
+            .replace("&#8297;", "\u{2069}")
+    };
+    assert!(marked(&html).contains(&facts), "{html}");
+    assert!(html.contains("background-color: #e4e4e7; color: #3f3f46;\">New</span>"));
+    assert!(html.contains("&#8296;One&#8297;<br><br>&#8296;Two&#8297;"));
+    assert!(text.contains(&format!("{facts} · New")), "{text}");
+
+    // The reporter knows who they are.
+    let (html, text) = texts_of(&mail, &desk.lena.email);
+    assert!(html.contains("background-color: #fee2e2; color: #991b1b;\">Declined</span>"));
+    assert!(text.contains(&format!("#{} · Bug · Declined", desk.report)));
+    assert!(!html.contains(&desk.lena.name) && !html.contains("class=\"quote\""));
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_texts)]
+async fn any_text_can_name_the_report_and_the_reader(app: Application) -> laravel::Result<()> {
+    let mut desk = Desk::new(&app).await?;
+    let lena = &mut desk.lena;
+    update!(lena { locale: Some("eo") }).await?;
+    let mail = mail::fake();
+
+    desk.change("/comments", json!({ "body": "Fixed.", "internal": false }))
+        .await
+        .assert_successful();
+
+    let (id, name) = (desk.report, &desk.lena.name);
+    let subject = format!("[Acme #{id}] The button is gone");
+    assert_eq!(sent(&mail), [letter(&desk.lena.email, &subject)]);
+    let (_, text) = texts_of(&mail, &desk.lena.email);
+    for part in [
+        format!("Saluton {name}"),
+        format!("Bug de {name} estas New"),
+        format!("Vidi #{id}"),
+        format!("If the “Vidi #{id}” button does not work"),
+    ] {
+        assert!(text.contains(&part), "{part} in {text}");
+    }
+    Ok(())
+}
+
 #[laravel::test(app = without_mail)]
 async fn the_mail_can_be_off(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
@@ -555,12 +622,17 @@ async fn a_mail_that_fails_is_logged_and_stops_no_report(app: Application) -> la
 
 #[laravel::test(app = with_its_own_template)]
 async fn an_application_replaces_the_template(app: Application) -> laravel::Result<()> {
+    let lena = User::factory().create().await?;
     let mail = mail::fake();
+    let mut body = report();
+    body["description"] = json!("Since this morning.");
 
-    send_report(&app, &User::factory().create().await?).await;
+    write(&app, &lena, REPORTS.to_owned(), body).await;
 
     let (html, text) = texts_of(&mail, "omar@app.test");
-    assert!(html.contains("<p>Acme says: A new report was submitted.</p>"));
-    assert!(text.contains("Acme says: A new report was submitted."));
+    let line = "Acme says to omar@app.test: A new report was submitted. new, bug, new: \
+                The button is gone. Since this morning.";
+    assert!(html.contains(line), "{html}");
+    assert!(text.contains(line), "{text}");
     Ok(())
 }

@@ -168,6 +168,17 @@ impl Status {
     pub const fn is_open(self) -> bool {
         matches!(self, Self::New | Self::InReview | Self::InProgress)
     }
+
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::New => "new",
+            Self::InReview => "in_review",
+            Self::InProgress => "in_progress",
+            Self::Resolved => "resolved",
+            Self::Closed => "closed",
+            Self::Declined => "declined",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

@@ -33,4 +33,13 @@ enum AgentLevel: string
     {
         return __('feedback-board::feedback-board.agents.level_'.$this->value);
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Notes => 'lock-closed',
+            self::Drafts => 'document',
+            self::Send => 'paper-airplane',
+        };
+    }
 }

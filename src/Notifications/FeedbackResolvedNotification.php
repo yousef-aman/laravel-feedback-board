@@ -8,7 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailWords};
 
 class FeedbackResolvedNotification extends Notification
 {
@@ -27,28 +27,13 @@ class FeedbackResolvedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = MailLayout::message($this->item, 'reporter', $notifiable)
-            ->subject(__('feedback-board::feedback-board.mail.resolved_subject', ['title' => $this->item->title]))
-            ->line(__('feedback-board::feedback-board.mail.resolved_line'));
-
-        if ($this->reply !== null) {
-            $mail->line($this->replyLine($this->reply));
-        }
-
-        return $mail->actionUrl === null ? $mail : $mail->line(__('feedback-board::feedback-board.mail.resolved_ask'));
-    }
-
-    private function replyLine(FeedbackComment $reply): string
-    {
-        $body = trim((string) $reply->body);
-
-        return $body !== '' ? MailText::line($body) : __('feedback-board::feedback-board.mail.reply_images');
+        return MailLayout::report('resolved', $this->item, 'reporter', $notifiable, $this->reply === null ? null : (string) $this->reply->body);
     }
 
     public function toArray(object $notifiable): array
     {
         return MailLayout::database(
-            __('feedback-board::feedback-board.mail.resolved_subject', ['title' => e($this->item->title)]),
+            (new MailWords($this->item, $notifiable))->html('resolved_subject'),
             $this->item,
             'reporter',
             ['feedback_item_id' => $this->item->id, 'kind' => 'resolved'] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),

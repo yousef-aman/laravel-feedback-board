@@ -25,6 +25,7 @@ var ErrReopened = errors.New("reports: the reporter has reopened the report")
 type Move struct {
 	To    models.Status
 	Shown models.Status
+	Place Place
 }
 
 // ChangeStatus also discards the prepared reply of a report that it ends.
@@ -34,6 +35,13 @@ func ChangeStatus(ctx context.Context, id int64, move Move, actor models.UserRef
 			notFixed := report.ReporterAnswer != nil && *report.ReporterAnswer == models.AnswerNotFixed
 			if move.Shown == models.StatusResolved && report.Status != models.StatusResolved && notFixed {
 				return ErrReopened
+			}
+			// A new place in the column that the report has left meanwhile.
+			if move.Place.isGiven() && move.Shown == move.To && report.Status != move.To {
+				return nil
+			}
+			if err := move.Place.take(ctx, id, move.To); err != nil {
+				return err
 			}
 			if !move.To.Open() {
 				if err := discardWaiting(ctx, id); err != nil {

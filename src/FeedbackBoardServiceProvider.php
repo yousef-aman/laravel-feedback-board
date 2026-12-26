@@ -31,6 +31,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'create_feedback_prepared_replies_table',
                 'update_feedback_items_add_reporter_answer',
                 'update_feedback_tables_add_indexes',
+                'update_feedback_items_add_board_position',
             ])
             ->hasTranslations()
             ->hasViews()
@@ -161,6 +162,11 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Livewire\Livewire::component('feedback-board::feedback-detail', \YousefAman\FeedbackBoard\Livewire\FeedbackDetail::class);
         \Livewire\Livewire::component('feedback-board::agent-keys', \YousefAman\FeedbackBoard\Livewire\AgentKeys::class);
         // anonymous components in resources/views/components are auto-registered via ->hasViews('feedback-board')
+
+        $this->publishes(
+            [__DIR__.'/../resources/views/mail' => resource_path('views/vendor/feedback-board/mail')],
+            'feedback-board-mail',
+        );
 
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so
         // `php artisan view:cache` does not compile them in apps without Filament.

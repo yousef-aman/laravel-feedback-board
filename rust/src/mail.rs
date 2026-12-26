@@ -4,6 +4,7 @@ use laravel::event::{Event, listener};
 use laravel::mail::{self, Message};
 use laravel::prelude::*;
 use laravel::{lang, resolve, url};
+use serde_json::json;
 
 use crate::directory::{self, Directory};
 use crate::events::{FeedbackCreated, FeedbackReopened, FeedbackReplied, FeedbackStatusChanged};
@@ -38,7 +39,7 @@ async fn a_report_was_sent(event: Event<FeedbackCreated>) {
             kind: "new",
             audience: Audience::Developers,
             report: &report,
-            quote: Some(&report.title),
+            quote: None,
         }
         .send(reporter_of(&report))
         .await
@@ -181,12 +182,14 @@ impl Letter<'_> {
         for reader in readers {
             let Some(email) = reader
                 .email
+                .as_deref()
                 .filter(|email| done.insert(email.to_lowercase()))
             else {
                 continue;
             };
-            let locale = reader.locale.unwrap_or_else(lang::locale);
-            let message = self.message(&texts.words(&locale))?;
+            let locale = reader.locale.clone().unwrap_or_else(lang::locale);
+            let name = reader.label().unwrap_or_default();
+            let message = self.message(&texts.words(&locale), name)?;
             // One wrong address must not cost the others their mail.
             if let Err(error) = mail::to(email).locale(locale).send_background(message) {
                 laravel::report(error);
@@ -196,34 +199,67 @@ impl Letter<'_> {
         Ok(())
     }
 
-    fn message(&self, words: &Words) -> laravel::Result<Message> {
-        let text = |name: &str| words.get(&format!("mail.{name}")).to_owned();
-        let id = self.report.id.to_string();
-        let line = words.fill(&format!("mail.{}_line", self.kind), &[("id", &id)]);
-        let subject = words.fill(
-            &format!("mail.{}_subject", self.kind),
-            &[("title", &one_line(&self.report.title))],
-        );
-        let quote = self.quote.map(str::trim).map(|quote| match quote {
-            "" => vec![text("reply_images")],
-            quote => quote.lines().map(ToOwned::to_owned).collect(),
-        });
-        let ask = (self.kind == "resolved").then(|| text("resolved_ask"));
+    fn message(&self, words: &Words, name: &str) -> laravel::Result<Message> {
+        let report = self.report;
+        let id = report.id.to_string();
+        let title = one_line(&report.title);
+        let type_label = words.get(&format!("type.{}", report.r#type.name()));
+        let status_label = words.get(&format!("status.{}", report.status.name()));
+        let reporter = one_line(report.reporter_label().unwrap_or_default());
+        let name = one_line(name);
+        let config = laravel::config();
+        // Any text of a mail can use them.
+        let mut values = vec![
+            ("id", id.as_str()),
+            ("title", &title),
+            ("type", type_label),
+            ("status", status_label),
+            ("reporter", &reporter),
+            ("name", &name),
+            ("app", &config.app.name),
+        ];
+        let text = |name: &str| words.fill(&format!("mail.{name}"), &values);
+
+        let subject = text(&format!("{}_subject", self.kind));
+        let line = text(&format!("{}_line", self.kind));
+        let greeting = text("greeting");
+        let salutation = text("salutation");
         let button = text("view_report");
-        let link_help = words.fill("mail.link_help", &[("action", &button)]);
+        let quote = self.quote.map(str::trim);
+        let mut after = Vec::new();
+        if quote == Some("") {
+            after.push(text("reply_images"));
+        }
+        if self.kind == "resolved" {
+            after.push(text("resolved_ask"));
+        }
+        values.push(("action", &button));
+        let link_help = words.fill("mail.link_help", &values);
 
         Ok(Message::new().subject(subject).view(view(
             "feedback-board::mail",
             data! {
                 "dir" => words.get("dir"),
-                "greeting" => text("greeting"),
+                "kind" => self.kind,
+                name,
+                greeting,
                 line,
-                quote,
-                ask,
+                "report" => json!({
+                    "id": report.id,
+                    "title": title,
+                    "description": report.description,
+                    "type": report.r#type,
+                    "type_label": type_label,
+                    "status": report.status,
+                    "status_label": status_label,
+                    "reporter": (self.audience == Audience::Developers).then_some(&reporter),
+                }),
+                "quote" => quote.unwrap_or_default().lines().map(str::trim).collect::<Vec<_>>(),
+                after,
                 button,
                 "url" => self.link()?,
                 link_help,
-                "salutation" => text("salutation"),
+                salutation,
             },
         )))
     }

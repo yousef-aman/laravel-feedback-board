@@ -24,6 +24,12 @@ function hMail(Illuminate\Notifications\Notification $notification): array
     return [(string) $email->getHtmlBody(), (string) $email->getTextBody()];
 }
 
+/** The HTML with the lines of a quote joined, and without its entities. */
+function hShown(string $html): string
+{
+    return (string) preg_replace('/\x{2069}<br>\s*(<br>\s*)*\x{2068}/u', ' ', html_entity_decode($html));
+}
+
 dataset('reporter markup', [
     // text as typed, what the HTML must show, a pattern the HTML must not contain
     'link' => ['see [a](https://evil.example) now', 'see [a](https://evil.example) now', '#href="https://evil\.example#'],
@@ -41,7 +47,7 @@ it('keeps a reporter title inert in the new-report mail', function (string $text
 
     [$html] = hMail(new NewFeedbackNotification($item));
 
-    expect(html_entity_decode($html))->toContain($shown)
+    expect(hShown($html))->toContain($shown)
         ->and(preg_match($forbidden, $html))->toBe(0);
 })->with('reporter markup');
 
@@ -52,7 +58,7 @@ it('keeps a reporter reply inert in the mail to developers', function (string $t
 
     [$html] = hMail(new ReporterRepliedNotification($comment));
 
-    expect(html_entity_decode($html))->toContain($shown)
+    expect(hShown($html))->toContain($shown)
         ->and(preg_match($forbidden, $html))->toBe(0);
 })->with('reporter markup');
 
@@ -62,7 +68,7 @@ it('keeps a note inert in the mail about a report that is not fixed', function (
 
     [$html] = hMail(new ReporterReopenedNotification($item, $note));
 
-    expect(html_entity_decode($html))->toContain($shown)
+    expect(hShown($html))->toContain($shown)
         ->and(preg_match($forbidden, $html))->toBe(0);
 })->with('reporter markup');
 
@@ -84,12 +90,14 @@ it('keeps the title and the note of a report that is not fixed inert, in the mai
     }
 });
 
-it('shows the escaping as backslashes in the plain-text part', function () {
-    $item = FeedbackItem::factory()->create(['title' => 'see [a](https://evil.example) now']);
+it('shows a title and a reply as typed in the plain-text part', function () {
+    $item = FeedbackItem::factory()->create(['title' => 'see [a](https://evil.example) *now*']);
+    $comment = FeedbackComment::factory()->for($item, 'item')->create(['author_role' => AuthorRole::Reporter, 'body' => "1. <b>One</b>\n\n- [two](https://evil.example)"]);
 
-    [, $text] = hMail(new NewFeedbackNotification($item));
+    [, $text] = hMail(new ReporterRepliedNotification($comment));
 
-    expect($text)->toContain('see \[a\](https://evil.example) now');
+    expect($text)->toContain("\u{2068}see [a](https://evil.example) *now*\u{2069}")
+        ->toContain("\u{2068}1. <b>One</b>\u{2069}\n\n\u{2068}- [two](https://evil.example)\u{2069}");
 });
 
 it('keeps a link inert when the host turns on secured Markdown encoding', function () {

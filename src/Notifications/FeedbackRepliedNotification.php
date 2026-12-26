@@ -8,7 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Models\FeedbackComment;
-use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailWords};
 
 class FeedbackRepliedNotification extends Notification
 {
@@ -27,13 +27,7 @@ class FeedbackRepliedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $item = $this->comment->item;
-        $body = trim((string) $this->comment->body);
-
-        return MailLayout::message($item, 'reporter', $notifiable)
-            ->subject(__('feedback-board::feedback-board.mail.reply_subject', ['title' => $item->title]))
-            ->line(__('feedback-board::feedback-board.mail.reply_line', ['id' => $item->id]))
-            ->line($body !== '' ? MailText::line($body) : __('feedback-board::feedback-board.mail.reply_images'));
+        return MailLayout::report('reply', $this->comment->item, 'reporter', $notifiable, (string) $this->comment->body);
     }
 
     public function toArray(object $notifiable): array
@@ -42,7 +36,7 @@ class FeedbackRepliedNotification extends Notification
 
         // Filament renders a notification title as (sanitized) HTML: the reporter's title must be text.
         return MailLayout::database(
-            __('feedback-board::feedback-board.mail.reply_subject', ['title' => e($item->title)]),
+            (new MailWords($item, $notifiable))->html('reply_subject'),
             $item,
             'reporter',
             ['feedback_item_id' => $item->id, 'kind' => 'reply'],

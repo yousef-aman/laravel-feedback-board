@@ -27,6 +27,7 @@ func createFeedbackItemsTable(ctx context.Context) error {
 		table.Timestamp("reporter_activity_at").Nullable()
 		table.String("reporter_answer").Length(16).Nullable()
 		table.Timestamp("reporter_answered_at").Nullable()
+		table.BigInteger("board_position").Nullable()
 		table.Timestamps()
 
 		table.Index("reporter_type", "reporter_id")

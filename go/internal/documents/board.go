@@ -62,9 +62,10 @@ type cardRow struct {
 	Internal       int64
 	Attachments    int64
 	Unread         int64
+	BoardPosition  *int64
 }
 
-// Board has the newest report first.
+// Board has the newest report first, except where a developer has put a card somewhere else.
 func (d ForDevelopers) Board(ctx context.Context, developer models.UserRef) (*Board, error) {
 	start, err := reports.FirstVisit(ctx, developer)
 	if err != nil {
@@ -74,6 +75,7 @@ func (d ForDevelopers) Board(ctx context.Context, developer models.UserRef) (*Bo
 	if err != nil {
 		return nil, fmt.Errorf("documents: finding the cards of the board: %w", err)
 	}
+	reports.ByPlace(rows, func(row cardRow) (*int64, time.Time) { return row.BoardPosition, row.CreatedAt })
 	covers, err := covers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("documents: finding the covers of the board: %w", err)
@@ -152,7 +154,7 @@ func cardRows(ctx context.Context, developer models.UserRef, start time.Time) ([
 			"feedback_items.id", "feedback_items.type", "feedback_items.title", "feedback_items.status", "feedback_items.priority",
 			"feedback_items.created_at", "feedback_items.resolved_at", "feedback_items.reporter_type", "feedback_items.reporter_id",
 			"feedback_items.reporter_name", "feedback_items.reporter_email", "feedback_items.reporter_answer",
-			"feedback_items.assignee_type", "feedback_items.assignee_id", "feedback_reads.read_at",
+			"feedback_items.assignee_type", "feedback_items.assignee_id", "feedback_items.board_position", "feedback_reads.read_at",
 		).
 		SelectSub(comments.WhereEq("feedback_comments.is_internal", false), "replies").
 		SelectSub(comments.WhereEq("feedback_comments.is_internal", true), "internal").

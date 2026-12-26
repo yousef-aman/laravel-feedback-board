@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"go.laravel.com/config"
 	"go.laravel.com/lang"
 	"go.laravel.com/mail"
 	"go.laravel.com/notification"
@@ -38,60 +39,105 @@ func (r reader) PreferredLocale() string { return r.Locale }
 type content struct {
 	Dir        string
 	Align      string
+	Kind       string
+	Name       string
 	Greeting   string
-	Lines      []string
+	Line       string
+	Report     card
+	Quote      []string
+	After      []string
 	Button     string
 	Route      string
-	Report     int64
 	LinkHelp   string
 	Salutation string
 }
 
-func (l letter) Messages(ctx context.Context, _ reader) (notification.Messages, error) {
+type card struct {
+	ID          int64
+	Title       string
+	Description string
+	Type        string
+	TypeLabel   string
+	Status      string
+	StatusLabel string
+	// Reporter is only for the developers.
+	Reporter string
+}
+
+func (l letter) Messages(ctx context.Context, to reader) (notification.Messages, error) {
 	words := l.texts.In(lang.Locale(ctx))
-	button := words.Get("mail.view_report")
+	name, reporter := oneLine(people.Person(to).Label()), l.reporter()
+	about := card{
+		ID:          l.report.ID,
+		Title:       oneLine(l.report.Title),
+		Type:        string(l.report.Type),
+		TypeLabel:   words.Get("type." + string(l.report.Type)),
+		Status:      string(l.report.Status),
+		StatusLabel: words.Get("status." + string(l.report.Status)),
+	}
+	if l.report.Description != nil {
+		about.Description = *l.report.Description
+	}
+	// Any text of a mail can use them.
+	values := []string{
+		"id", strconv.FormatInt(about.ID, 10), "title", about.Title, "type", about.TypeLabel, "status", about.StatusLabel,
+		"reporter", reporter, "name", name, "app", config.From(ctx).App.Name,
+	}
+	text := func(name string) string { return words.Get("mail."+name, values...) }
+
+	button := text("view_report")
 	shown := content{
 		Dir:        words.Get("dir"),
 		Align:      "left",
-		Greeting:   words.Get("mail.greeting"),
-		Lines:      l.lines(words),
+		Kind:       l.kind,
+		Name:       name,
+		Greeting:   text("greeting"),
+		Line:       text(l.kind + "_line"),
+		Report:     about,
+		Quote:      l.quoted(),
 		Button:     button,
 		Route:      links.Name + ".page",
-		Report:     l.report.ID,
-		LinkHelp:   words.Get("mail.link_help", "action", button),
-		Salutation: words.Get("mail.salutation"),
+		LinkHelp:   words.Get("mail.link_help", append(values, "action", button)...),
+		Salutation: text("salutation"),
 	}
 	if shown.Dir == "rtl" {
 		shown.Align = "right"
 	}
 	if l.forDevelopers() {
-		shown.Route = links.Name + ".board.page"
+		shown.Route, shown.Report.Reporter = links.Name+".board.page", reporter
+	}
+	if l.quote != nil && shown.Quote == nil {
+		shown.After = append(shown.After, text("reply_images"))
+	}
+	if l.kind == kindResolved {
+		shown.After = append(shown.After, text("resolved_ask"))
 	}
 
-	return notification.Messages{Mail: mail.Message{
-		Subject: words.Get("mail."+l.kind+"_subject", "title", oneLine(l.report.Title)),
-		View:    links.Name + "::mail",
-		Data:    shown,
-	}}, nil
+	return notification.Messages{Mail: mail.Message{Subject: text(l.kind + "_subject"), View: links.Name + "::mail", Data: shown}}, nil
 }
 
 func (l letter) forDevelopers() bool {
 	return l.kind == kindNew || l.kind == kindReporterReply || l.kind == kindReopened
 }
 
-func (l letter) lines(words texts.Texts) []string {
-	lines := []string{words.Get("mail."+l.kind+"_line", "id", strconv.FormatInt(l.report.ID, 10))}
-	if l.quote != nil {
-		quote := oneLine(*l.quote)
-		if quote == "" {
-			lines = append(lines, words.Get("mail.reply_images"))
-		} else {
-			// The marks give the quote the direction of its own first letter, whatever the language of the mail.
-			lines = append(lines, "\u2068"+quote+"\u2069")
+func (l letter) reporter() string {
+	for _, label := range []*string{l.report.ReporterName, l.report.ReporterEmail} {
+		if label != nil && oneLine(*label) != "" {
+			return oneLine(*label)
 		}
 	}
-	if l.kind == kindResolved {
-		lines = append(lines, words.Get("mail.resolved_ask"))
+
+	return ""
+}
+
+// quoted is nil when someone sent only images, too.
+func (l letter) quoted() []string {
+	if l.quote == nil {
+		return nil
+	}
+	var lines []string
+	for line := range strings.Lines(strings.TrimSpace(*l.quote)) {
+		lines = append(lines, oneLine(line))
 	}
 
 	return lines

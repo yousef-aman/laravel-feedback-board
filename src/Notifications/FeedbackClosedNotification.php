@@ -9,7 +9,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailWords};
 
 /** Tells the reporter that an open report was closed or declined, so ended without a resolution. */
 class FeedbackClosedNotification extends Notification
@@ -30,29 +30,18 @@ class FeedbackClosedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = MailLayout::message($this->item, 'reporter', $notifiable)
-            ->subject(__('feedback-board::feedback-board.mail.'.$this->kind().'_subject', ['title' => $this->item->title]))
-            ->line(__('feedback-board::feedback-board.mail.'.$this->kind().'_line'));
-
-        return $this->reply === null ? $mail : $mail->line($this->replyLine($this->reply));
+        return MailLayout::report($this->kind(), $this->item, 'reporter', $notifiable, $this->reply === null ? null : (string) $this->reply->body);
     }
 
     public function toArray(object $notifiable): array
     {
         return MailLayout::database(
-            __('feedback-board::feedback-board.mail.'.$this->kind().'_subject', ['title' => e($this->item->title)]),
+            (new MailWords($this->item, $notifiable))->html($this->kind().'_subject'),
             $this->item,
             'reporter',
             ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),
             $notifiable,
         );
-    }
-
-    private function replyLine(FeedbackComment $reply): string
-    {
-        $body = trim((string) $reply->body);
-
-        return $body !== '' ? MailText::line($body) : __('feedback-board::feedback-board.mail.reply_images');
     }
 
     /** 'declined', or 'closed' for any other status. */

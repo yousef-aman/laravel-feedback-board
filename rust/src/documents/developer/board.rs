@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::HashSet;
 
 use laravel::db::{self, col};
@@ -5,6 +6,7 @@ use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
 use super::{cover, numbers};
+use crate::actions::places;
 use crate::current_user::CurrentUser;
 use crate::documents::attachment::attachment;
 use crate::models::{
@@ -33,6 +35,7 @@ pub struct Card {
     pub reporter_answer: Option<ReporterAnswer>,
     assignee_type: Option<String>,
     assignee_id: Option<String>,
+    board_position: Option<i64>,
     // When the developer opened it.
     read_at: Option<Timestamp>,
     replies: i64,
@@ -50,10 +53,11 @@ impl Card {
     }
 }
 
-// The newest report is first.
+// The newest report is first, except where a developer has put a card somewhere else.
 pub async fn board(developer: &CurrentUser) -> laravel::Result<Value> {
     let start = FeedbackRead::start(developer).await?;
-    let cards = cards(developer, start).await?;
+    let mut cards = cards(developer, start).await?;
+    cards.sort_by_key(|card| Reverse(places::position(card.board_position, card.created_at)));
     let covers = cover::of_every_report().await?;
     let waiting = with_a_waiting_reply().await?;
     let names = Names::of(
@@ -129,6 +133,7 @@ async fn cards(developer: &CurrentUser, start: Timestamp) -> laravel::Result<Vec
             "reporter_answer",
             "assignee_type",
             "assignee_id",
+            "board_position",
             "read_at",
         ])
         .add_select([

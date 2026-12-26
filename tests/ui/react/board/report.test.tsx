@@ -544,7 +544,7 @@ describe('a card that is dragged while its report opens', () => {
         await drag(10, 'in_review')
         await server.give('GET board/reports/10')
         await waitFor(() => expect(status().value).toBe('new'))
-        expect(server.asked.slice(1)).toEqual(['GET board/reports/10', 'POST board/moves {"report":10,"status":"in_review","shown":"new"}', 'GET board/reports/10'])
+        expect(server.asked.slice(1)).toEqual(['GET board/reports/10', 'POST board/moves {"report":10,"status":"in_review","shown":"new","above":null,"below":7}', 'GET board/reports/10'])
 
         await server.give('GET board/reports/10', reportWith(recorded.waiting, { status: 'in_review' }))
         expect(status().value).toBe('in_review')

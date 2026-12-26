@@ -1,18 +1,59 @@
+{#
+    Every mail of the package. `kind` says what happened: `new`, `reply`, `reporter_reply`, `reopened`, `resolved`,
+    `closed` or `declined`. The README lists the other values. The view renders twice, and `mail_text` is true for the
+    plain text. The marks around what people wrote give it the direction of its own first letter.
+#}
 {% extends "laravel::mail.message" %}
 {% import "laravel::mail.components" as mail %}
 {% set side = "right" if dir == "rtl" else "left" %}
+{% set far_side = "left" if dir == "rtl" else "right" %}
+{% set status_colors = {
+    "new": "background-color: #e4e4e7; color: #3f3f46;",
+    "in_review": "background-color: #e0f2fe; color: #075985;",
+    "in_progress": "background-color: #fef3c7; color: #92400e;",
+    "resolved": "background-color: #dcfce7; color: #166534;",
+    "closed": "background-color: #e4e4e7; color: #3f3f46;",
+    "declined": "background-color: #fee2e2; color: #991b1b;",
+} %}
 
 {% block head %}
 {% if dir == "rtl" %}<style>.header, .footer { direction: rtl; text-align: right; }</style>{% endif %}
 {% endblock %}
 
+{% macro facts() -%}
+#{{ report.id }} · {{ report.type_label }}{% if report.reporter %} · &#8296;{{ report.reporter }}&#8297;{% endif %}
+{%- endmacro %}
+
+{% macro quoted() -%}
+{% for text in quote %}{% if text %}&#8296;{{ text }}&#8297;{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}
+{%- endmacro %}
+
 {% block content %}
 <div dir="{{ dir }}" style="text-align: {{ side }};">
-<h1>{{ greeting }}</h1>
-<p>{{ line }}</p>
-{# The marks around a line give it the direction of its own first letter. #}
-{% if quote %}<p>{% for text in quote %}&#8296;{{ text }}&#8297;{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
-{% if ask %}<p>{{ ask }}</p>{% endif %}
+<p>{{ greeting }}</p>
+<h1 style="margin: 0 0 16px; font-size: 20px;">{{ line }}</h1>
+{% if mail_text %}
+<p>{{ facts() }} · {{ report.status_label }}<br>&#8296;{{ report.title }}&#8297;</p>
+{% if quote %}<blockquote>{{ quoted() }}</blockquote>{% endif %}
+{% else %}
+<table class="report" dir="{{ dir }}" width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#fafafa" style="margin: 0 0 24px; border: 1px solid #e4e4e7; border-radius: 8px; border-collapse: separate; background-color: #fafafa;">
+<tr>
+<td align="{{ side }}" valign="top" style="padding: 14px 16px 0; color: #71717b; font-size: 13px; line-height: 1.6;">{{ facts() }}</td>
+<td align="{{ far_side }}" valign="top" style="padding: 12px 16px 0; white-space: nowrap;"><span class="status" style="display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; {{ status_colors[report.status] }}">{{ report.status_label }}</span></td>
+</tr>
+<tr>
+<td class="title" colspan="2" align="{{ side }}" style="padding: 4px 16px 14px; color: #09090b; font-size: 16px; font-weight: 600; line-height: 1.5; word-break: break-word;">&#8296;{{ report.title }}&#8297;</td>
+</tr>
+</table>
+{% if quote %}
+<table class="quote" dir="{{ dir }}" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 24px;">
+<tr>
+<td align="{{ side }}" style="padding: 2px 16px; border-{{ side }}: 3px solid #d4d4d8; word-break: break-word;">{{ quoted() }}</td>
+</tr>
+</table>
+{% endif %}
+{% endif %}
+{% for text in after %}<p>{{ text }}</p>{% endfor %}
 {{ mail.button(button, url, align=side) }}
 <p>{{ salutation }}<br>{{ app_name }}</p>
 </div>
