@@ -41,6 +41,8 @@ async fn a_change_is_answered_with_the_report_as_it_is_then(
 async fn a_status_from_before_the_reporter_reopened_it_is_refused(
     app: Application,
 ) -> laravel::Result<()> {
+    // The note comes before the change of status in the feed only when both have the same second.
+    app.freeze_second();
     let desk = Desk::new(&app).await?;
     desk.change("/status", json!({ "status": "resolved", "shown": "new" }))
         .await
