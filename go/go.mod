@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	go.laravel.com v0.5.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (
