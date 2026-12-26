@@ -106,9 +106,9 @@ func TestAFileThatMayHaveARowStays(t *testing.T) {
 
 func TestAnUploadThatIsCutOffLeavesNoFile(t *testing.T) {
 	t.Parallel()
-	var asked []string
+	requests := make(chan string, 9)
 	client := testapp.New(t, testapp.RemoteDisk(t, func(_ http.ResponseWriter, r *http.Request) {
-		asked = append(asked, r.Method+" "+r.URL.Path)
+		requests <- r.Method + " " + r.URL.Path
 		if r.Method == http.MethodPut {
 			// The file is there, but nobody hears of it.
 			io.Copy(io.Discard, r.Body)
@@ -127,6 +127,10 @@ func TestAnUploadThatIsCutOffLeavesNoFile(t *testing.T) {
 
 	add(client, toReport).AssertStatus(http.StatusInternalServerError)
 
+	var asked []string
+	for len(requests) > 0 {
+		asked = append(asked, <-requests)
+	}
 	if len(asked) != 2 || asked[1] != strings.Replace(asked[0], "PUT", "DELETE", 1) {
 		t.Errorf("the disk was asked for %v, want the file to go again", asked)
 	}
