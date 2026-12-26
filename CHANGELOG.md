@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-27
+
 ### Added
 
 - **Screens without Livewire.** Set `FEEDBACK_BOARD_SCREENS=shared`, and the report button, "My reports" and the board need no Livewire on the page. They work in Blade, Livewire, Turbo and Inertia apps, with Vue, Svelte or React, and there is nothing to install with npm or to build. The launcher line, the addresses and the rights stay the same, and a panel of Filament 4 or 5 keeps the Livewire screens. The shared board does not have everything: sending a report to GitHub or to the AI runner, AI triage, failed deliveries and captured server errors are only on the Livewire board. New config key: `screens` (default `livewire`). See `docs/screens.md`.
@@ -227,7 +229,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.1.0...v1.2.0
