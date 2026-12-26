@@ -1,1 +1,10 @@
-{ "form": { "heading": "</script><script>alert(1)</script><!--" }, "reports": { "subheading": "Viaj raportoj" } }
+{
+  "form": { "heading": "</script><script>alert(1)</script><!--" },
+  "reports": { "subheading": "Viaj raportoj" },
+  "mail": {
+    "greeting": "Saluton :name",
+    "reply_subject": "[:app #:id] :title",
+    "reply_line": ":type de :reporter estas :status",
+    "view_report": "Vidi #:id"
+  }
+}

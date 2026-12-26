@@ -17,12 +17,33 @@ final class ReportMailMessage extends MailMessage
 {
     private bool $reportButton = false;
 
-    public function __construct(?string $reportUrl)
+    /** @var array<string, mixed>|null */
+    private ?array $feedback = null;
+
+    public function __construct(?string $reportUrl, ?string $button = null)
     {
         if ($reportUrl !== null) {
-            parent::action(__('feedback-board::feedback-board.mail.view_report'), $reportUrl);
+            parent::action($button ?? __('feedback-board::feedback-board.mail.view_report'), $reportUrl);
             $this->reportButton = true;
         }
+    }
+
+    /**
+     * What the template gets as $feedback. The lines that the message has by now say the same, for a
+     * template that was published before 1.5; the package's own shows only those added later.
+     *
+     * @param  array<string, mixed>  $feedback
+     */
+    public function about(array $feedback): self
+    {
+        $this->feedback = ['lines' => count($this->introLines)] + $feedback;
+
+        return $this;
+    }
+
+    public function data()
+    {
+        return $this->feedback === null ? parent::data() : ['feedback' => $this->feedback] + parent::data();
     }
 
     public function action($text, $url)

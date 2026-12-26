@@ -1,24 +1,67 @@
-{{/* Dir is rtl or ltr, and Align the side where its lines start. Route is the name of the page that shows the report with
-     the number Report. Greeting, Lines, Button, LinkHelp and Salutation are texts in the language of whoever gets the
-     mail. Some lines hold what a user wrote. */}}
+{{/* Every mail of the package. Kind says what happened: new, reply, reporter_reply, reopened, resolved, closed or
+     declined. Dir is rtl or ltr, and Align the side where its lines start. Route is the name of the page that shows the
+     report. The README lists the other values. The view renders twice, and isText is true for the plain text. The marks
+     around what people wrote give it the direction of its own first letter. */}}
 {{ template "mail::layout" . }}
 
 {{ define "head" }}{{ if eq .Dir "rtl" }}<style>.header, .footer { direction: rtl; text-align: right; }</style>{{ end }}{{ end }}
 
 {{ define "content" }}
+{{- $end := "right" }}{{ if eq .Dir "rtl" }}{{ $end = "left" }}{{ end }}
 <div dir="{{ .Dir }}" style="text-align: {{ .Align }};">
-<h1>{{ .Greeting }}</h1>
-{{- range .Lines }}
+<p>{{ .Greeting }}</p>
+<h1 style="margin: 0 0 16px; font-size: 20px;">{{ .Line }}</h1>
+{{- if isText }}
+<p>{{ template "facts" .Report }} · {{ .Report.StatusLabel }}<br>&#8296;{{ .Report.Title }}&#8297;</p>
+{{- with .Quote }}
+<blockquote>{{ template "quote" . }}</blockquote>
+{{- end }}
+{{- else }}
+<table class="report" dir="{{ .Dir }}" width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#fafafa" style="margin: 0 0 24px; border: 1px solid #e4e4e7; border-radius: 8px; border-collapse: separate; background-color: #fafafa;">
+<tr>
+<td align="{{ .Align }}" valign="top" style="padding: 14px 16px 0; color: #71717b; font-size: 13px; line-height: 1.6;">{{ template "facts" .Report }}</td>
+<td align="{{ $end }}" valign="top" style="padding: 12px 16px 0; white-space: nowrap;"><span class="status" style="display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; {{ template "status-colors" .Report.Status }}">{{ .Report.StatusLabel }}</span></td>
+</tr>
+<tr>
+<td class="title" colspan="2" align="{{ .Align }}" style="padding: 4px 16px 14px; color: #09090b; font-size: 16px; font-weight: 600; line-height: 1.5; word-break: break-word;">&#8296;{{ .Report.Title }}&#8297;</td>
+</tr>
+</table>
+{{- if .Quote }}
+<table class="quote" dir="{{ .Dir }}" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin: 0 0 24px;">
+<tr>
+<td align="{{ .Align }}" style="padding: 2px 16px; border-{{ .Align }}: 3px solid #d4d4d8; word-break: break-word;">{{ template "quote" .Quote }}</td>
+</tr>
+</table>
+{{- end }}
+{{- end }}
+{{- range .After }}
 <p>{{ . }}</p>
 {{- end }}
-{{ template "mail::button" (dict "Label" .Button "URL" (route .Route "report" .Report) "Align" .Align) }}
+{{ template "mail::button" (dict "Label" .Button "URL" (route .Route "report" .Report.ID) "Align" .Align) }}
 <p>{{ .Salutation }}<br>{{ config.App.Name }}</p>
 </div>
 {{ end }}
 
+{{ define "facts" -}}
+#{{ .ID }} · {{ .TypeLabel }}{{ with .Reporter }} · &#8296;{{ . }}&#8297;{{ end }}
+{{- end }}
+
+{{ define "quote" -}}
+{{ range $i, $line := . }}{{ if $i }}<br>{{ end }}{{ with $line }}&#8296;{{ . }}&#8297;{{ end }}{{ end }}
+{{- end }}
+
+{{ define "status-colors" -}}
+{{ if eq . "in_review" }}background-color: #e0f2fe; color: #075985;
+{{- else if eq . "in_progress" }}background-color: #fef3c7; color: #92400e;
+{{- else if eq . "resolved" }}background-color: #dcfce7; color: #166534;
+{{- else if eq . "declined" }}background-color: #fee2e2; color: #991b1b;
+{{- else }}background-color: #e4e4e7; color: #3f3f46;
+{{- end }}
+{{- end }}
+
 {{ define "subcopy" }}{{ template "mail::subcopy" (render "link" .) }}{{ end }}
 
 {{ define "link" }}
-{{- $url := route .Route "report" .Report -}}
+{{- $url := route .Route "report" .Report.ID -}}
 <div dir="{{ .Dir }}" style="text-align: {{ .Align }};">{{ .LinkHelp }} <a href="{{ $url }}">{{ $url }}</a></div>
 {{- end }}

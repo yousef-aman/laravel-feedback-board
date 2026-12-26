@@ -162,6 +162,11 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
         \Livewire\Livewire::component('feedback-board::agent-keys', \YousefAman\FeedbackBoard\Livewire\AgentKeys::class);
         // anonymous components in resources/views/components are auto-registered via ->hasViews('feedback-board')
 
+        $this->publishes(
+            [__DIR__.'/../resources/views/mail' => resource_path('views/vendor/feedback-board/mail')],
+            'feedback-board-mail',
+        );
+
         // Filament-only views (they use <x-filament-panels::*>) live outside resources/views so
         // `php artisan view:cache` does not compile them in apps without Filament.
         if (\YousefAman\FeedbackBoard\Support\Ui::livewirePanels()) {

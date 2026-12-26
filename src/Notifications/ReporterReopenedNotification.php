@@ -8,7 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
-use YousefAman\FeedbackBoard\Support\{MailLayout, MailText};
+use YousefAman\FeedbackBoard\Support\{MailLayout, MailWords};
 
 /** Tells developers that a resolved report is back in review, with the reporter's note when there is one. */
 class ReporterReopenedNotification extends Notification
@@ -28,18 +28,14 @@ class ReporterReopenedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = MailLayout::message($this->item, 'developer', $notifiable)
-            ->subject(__('feedback-board::feedback-board.mail.reopened_subject', ['title' => $this->item->title]))
-            ->line(__('feedback-board::feedback-board.mail.reopened_line', ['id' => $this->item->id]));
-
-        return $this->note === null ? $mail : $mail->line(MailText::line((string) $this->note->body));
+        return MailLayout::report('reopened', $this->item, 'developer', $notifiable, $this->note === null ? null : (string) $this->note->body);
     }
 
     public function toArray(object $notifiable): array
     {
         // Filament renders a notification title as (sanitized) HTML: the reporter's title must be text.
         return MailLayout::database(
-            __('feedback-board::feedback-board.mail.reopened_subject', ['title' => e($this->item->title)]),
+            (new MailWords($this->item, $notifiable))->html('reopened_subject'),
             $this->item,
             'developer',
             ['feedback_item_id' => $this->item->id, 'kind' => 'reporter_reopened'] + ($this->note === null ? [] : ['feedback_comment_id' => $this->note->id, 'reply' => (string) $this->note->body]),

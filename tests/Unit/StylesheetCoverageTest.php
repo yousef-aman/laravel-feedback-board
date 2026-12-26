@@ -14,7 +14,8 @@ function fbStyledClasses(): array
 
 it('styles every static fb- class used in the package views', function () {
     $views = [
-        ...glob(__DIR__.'/../../resources/views/*/*.blade.php'),
+        // An e-mail has styles of its own.
+        ...preg_grep('#/mail/#', glob(__DIR__.'/../../resources/views/*/*.blade.php'), PREG_GREP_INVERT),
         ...glob(__DIR__.'/../../resources/views-filament/*/*.blade.php'),
         ...glob(__DIR__.'/../../ui/{*,*/*}/*.{ts,tsx}', GLOB_BRACE),
     ];

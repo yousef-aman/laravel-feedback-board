@@ -212,7 +212,7 @@ Then add `'database'` to `notifications.channels` in `config/feedback-board.php`
 
 Notifications are sent, and destination deliveries (webhook, Slack, GitHub) queued, only after the report, reply or status change is saved. If sending or queueing fails (for example, the mail server is down, or a Slack outage on the `sync` queue), the failure is reported to your exception handler and the user's action is still kept.
 
-**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). When the reporter of a resolved report answers "Not yet" (see [Did this fix it?](#did-this-fix-it)), your developers get one notification, `Not fixed yet: {title}`, which carries the reporter's note when there is one. "Yes, it's fixed" notifies nobody. A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. In the plain-text part of an e-mail, the escaping shows as a backslash before characters such as `[` or `*`. The new-report database notification's `feedback_title` key holds the raw report title.
+**Who is told what.** A new report and a reporter's reply notify your developers; the reply's notification names the report (`Reporter replied: {title}`, with its number). When the reporter of a resolved report answers "Not yet" (see [Did this fix it?](#did-this-fix-it)), your developers get one notification, `Not fixed yet: {title}`, which carries the reporter's note when there is one. "Yes, it's fixed" notifies nobody. A developer's or the AI's public reply, and the Resolved status, notify the reporter, and so does an open report moved to Closed or Declined; filing a finished report away (for example Resolved to Closed) sends nothing. Text a reporter wrote is escaped in e-mails (Markdown), the Filament bell (HTML) and Slack (`<`, `>` and `&`), and quoted as code in GitHub issues and comments; the webhook payload and the GitHub issue's title carry it unchanged. The new-report database notification's `feedback_title` key holds the raw report title.
 
 **Links to the report.** Each e-mail has a "View report" button, with the link written out under it, and so does each Filament bell entry. The reporter's button opens "My reports" on the report; a developer's opens the board on the report. Database payloads also carry the link as `feedback_url`.
 
@@ -227,6 +227,73 @@ use YousefAman\FeedbackBoard\Models\FeedbackItem;
 FeedbackBoard::linkReportsUsing(fn (FeedbackItem $item, string $audience, ?object $recipient) => $audience === 'developer'
     ? route('admin.feedback', ['report' => $item->id])
     : route('portal.reports', ['report' => $item->id]));
+```
+
+#### Changing the e-mails
+
+An e-mail says what happened, shows the report in a card with its number, type, status and title, quotes the reply or the note, and ends with the button. Developers also see who sent the report. You can change all of it.
+
+**The frame.** The logo, the footer, the font and the colour of the button are those of your app's own e-mails: its mail layout (`php artisan vendor:publish --tag=laravel-mail`) and theme (`mail.markdown.theme`).
+
+**The texts.** They are in the group `mail` of the [translations](#i18n--rtl-support). Write only the ones that you change:
+
+```php
+// lang/vendor/feedback-board/en/feedback-board.php
+return [
+    'mail' => [
+        'greeting' => 'Hello :name,',
+        'resolved_subject' => '[#:id] Fixed: :title',
+        'resolved_line' => 'Good news: we fixed what you reported.',
+    ],
+];
+```
+
+| Texts | Where |
+|-------|-------|
+| `new_subject`, `new_line` | A new report, to developers |
+| `reporter_reply_subject`, `reporter_reply_line` | The reporter's reply, to developers |
+| `reopened_subject`, `reopened_line` | The answer "Not yet", to developers |
+| `reply_subject`, `reply_line` | A reply to the reporter |
+| `resolved_subject`, `resolved_line`, `resolved_ask` | A resolved report, to the reporter |
+| `closed_subject`, `closed_line`, `declined_subject`, `declined_line` | A closed or declined report, to the reporter |
+| `failure_report`, `failure_pause` | A failed delivery, to developers |
+| `greeting`, `salutation`, `view_report`, `link_help`, `reply_images` | Every e-mail |
+
+Each of these texts can use these values, and so can the subject, which is also the title in Filament's bell:
+
+| Value | What it is |
+|-------|------------|
+| `:id`, `:title` | The report's number and title |
+| `:type`, `:status` | Its type and status, in the language of the e-mail |
+| `:reporter` | Who sent it |
+| `:name` | Who gets the e-mail: the user's name, or the address when there is no user |
+| `:app` | Your `app.name` |
+
+**The design.** Publish the two views of the e-mails, and edit your copies:
+
+```bash
+php artisan vendor:publish --tag=feedback-board-mail
+```
+
+They go to `resources/views/vendor/feedback-board/mail`. `theme.blade.php` is the CSS of the card and the quote, added to your app's theme. `notification.blade.php` is the Markdown template of every e-mail. It gets what Laravel gives a notification's template, such as `$actionUrl` and `$actionText`, and `$feedback`:
+
+| In `$feedback` | What it is |
+|----------------|------------|
+| `kind` | `new`, `reply`, `reporter_reply`, `reopened`, `resolved`, `closed`, `declined` or `delivery_failed` |
+| `name` | Who gets the e-mail |
+| `greeting`, `line`, `salutation`, `link_help` | The texts, with their values |
+| `before`, `after` | The other lines, before and after the card |
+| `quote` | What somebody wrote, line by line; empty when nobody did |
+| `report` | `id`, `title`, `description`, `type`, `type_label`, `status`, `status_label`, `color` and, for developers, `reporter` |
+
+To write, for example, another sentence for a declined report, use `@if ($feedback['kind'] === 'declined')`. To see an e-mail in the browser while you work on it, return it from a route:
+
+```php
+use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Notifications\FeedbackResolvedNotification;
+
+Route::get('/mail-preview', fn () => (new FeedbackResolvedNotification(FeedbackItem::latest('id')->firstOrFail()))->toMail(auth()->user()))
+    ->middleware('can:feedback-board.manage');
 ```
 
 #### Did this fix it?
@@ -424,7 +491,7 @@ English and Arabic are reviewed by the maintainer. The other languages are machi
 
 **Direction.** Arabic (`ar`), Central Kurdish (`ckb`), Persian (`fa`), Hebrew (`he`), Kurdish (`ku`) and Urdu (`ur`) set `dir` to `rtl`. Pass the direction value to your layout's `<html>` tag as shown in the usage example above.
 
-The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They keep your app's mail layout and theme (`mail.markdown.theme`), and their greeting and sign-off come from the package's translations. They use the package's own Markdown template, `feedback-board::mail.notification`, so a customised `vendor/notifications/email.blade.php` does not change them; publish the package's views to customise that template.
+The package's e-mails follow the same direction: in a right-to-left language their text runs and aligns right to left. A report title or reply inside an e-mail keeps its own direction, so an English reply in an Arabic e-mail, or the reverse, keeps its word order. They use the package's own Markdown template, so a customised `vendor/notifications/email.blade.php` does not change them; [Changing the e-mails](#changing-the-e-mails) says what does.
 
 ## Styling & theming
 
