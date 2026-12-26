@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Failas :name yra didesnis nei :size MB.',
         'file_type_not_allowed' => 'Failo :name tipas neleidžiamas.',
         'error_session' => 'Jūsų sesija baigėsi. Įkelkite puslapį iš naujo ir bandykite dar kartą.',
+        'error_signed_out' => 'Jūsų sesija baigėsi. Prisijunkite iš naujo kitame skirtuke ir bandykite dar kartą.',
         'error_rate_limited' => 'Per daug pranešimų per trumpą laiką. Palaukite minutę ir bandykite dar kartą.',
         'error_generic' => 'Pranešimo išsiųsti nepavyko. Bandykite dar kartą.',
     ],

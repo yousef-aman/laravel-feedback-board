@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Skedari :name është më i madh se :size MB.',
         'file_type_not_allowed' => 'Lloji i skedarit :name nuk lejohet.',
         'error_session' => 'Sesioni juaj ka skaduar. Ringarkoni faqen dhe provoni përsëri.',
+        'error_signed_out' => 'Sesioni juaj ka skaduar. Identifikohuni sërish në një skedë tjetër dhe provoni përsëri.',
         'error_rate_limited' => 'Tepër shumë raportime brenda një kohe të shkurtër. Prisni një minutë dhe provoni përsëri.',
         'error_generic' => 'Raportimi nuk u dërgua dot. Provoni përsëri.',
     ],

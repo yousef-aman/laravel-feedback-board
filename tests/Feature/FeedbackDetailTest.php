@@ -203,6 +203,21 @@ it('posts replies and internal notes with images only, and accepts only images',
         ->and($note->attachments->pluck('original_name')->all())->toBe(['trace.png']);
 });
 
+it('names every refused file of the last pick under the composer', function () {
+    Livewire::actingAs(detailDev())->test(FeedbackDetail::class, ['item' => FeedbackItem::factory()->create()])
+        ->set('upload', UploadedFile::fake()->create('earlier.pdf', 5, 'application/pdf'))
+        ->set('upload', UploadedFile::fake()->create('first.pdf', 5, 'application/pdf'))
+        ->set('samePick', true)
+        ->set('upload', UploadedFile::fake()->create('second.pdf', 5, 'application/pdf'))
+        ->assertSee('first.pdf')
+        ->assertSee('second.pdf')
+        ->assertDontSee('earlier.pdf')
+        ->set('samePick', false)
+        ->set('upload', UploadedFile::fake()->image('fix.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('.pdf');
+});
+
 it('shows every attachment in the gallery, internal-note images included, with other files as download tiles', function () {
     $storage = app(AttachmentStorage::class);
     $item = FeedbackItem::factory()->create();

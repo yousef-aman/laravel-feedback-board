@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name hi :size MB aia lian a ni.',
         'file_type_not_allowed' => 'He file chi hi phal a ni lo: :name.',
         'error_session' => 'I session a tawp tawh. Page hi reload la, ti nawn leh rawh.',
+        'error_signed_out' => 'I session a tawp tawh. Tab dangah sign in leh la, ti nawn leh rawh.',
         'error_rate_limited' => 'Hun rei lo teah report a tam lutuk. Minute khat nghâk la, ti nawn leh rawh.',
         'error_generic' => 'Report hi thawn theih a ni lo. Ti nawn leh rawh.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Tiedosto :name on suurempi kuin :size Mt.',
         'file_type_not_allowed' => 'Tiedoston :name tyyppi ei ole sallittu.',
         'error_session' => 'Istuntosi on vanhentunut. Lataa sivu uudelleen ja yritä uudestaan.',
+        'error_signed_out' => 'Istuntosi on vanhentunut. Kirjaudu uudelleen sisään toisella välilehdellä ja yritä uudestaan.',
         'error_rate_limited' => 'Liian monta raporttia lyhyessä ajassa. Odota minuutti ja yritä uudelleen.',
         'error_generic' => 'Raporttia ei voitu lähettää. Yritä uudelleen.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name supera los :size MB.',
         'file_type_not_allowed' => ':name no es un tipo de archivo permitido.',
         'error_session' => 'Su sesión ha caducado. Recargue la página e inténtelo de nuevo.',
+        'error_signed_out' => 'Su sesión ha caducado. Vuelva a iniciar sesión en otra pestaña e inténtelo de nuevo.',
         'error_rate_limited' => 'Demasiados reportes en poco tiempo. Espere un minuto e inténtelo de nuevo.',
         'error_generic' => 'No se pudo enviar el reporte. Inténtelo de nuevo.',
     ],

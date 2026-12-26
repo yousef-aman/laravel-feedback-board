@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Datoteka :name je veća od :size MB.',
         'file_type_not_allowed' => 'Tip datoteke :name nije dozvoljen.',
         'error_session' => 'Vaša sesija je istekla. Ponovo učitajte stranicu i pokušajte još jednom.',
+        'error_signed_out' => 'Vaša sesija je istekla. Ponovo se prijavite u drugoj kartici pregledača i pokušajte još jednom.',
         'error_rate_limited' => 'Previše prijava za kratko vreme. Sačekajte minut i pokušajte ponovo.',
         'error_generic' => 'Prijavu nije bilo moguće poslati. Pokušajte ponovo.',
     ],

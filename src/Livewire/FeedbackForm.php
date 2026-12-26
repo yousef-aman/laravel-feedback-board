@@ -11,7 +11,7 @@ use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
 use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Enums\FeedbackType;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
+use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
@@ -20,6 +20,7 @@ use YousefAman\FeedbackBoard\Support\Ui;
 class FeedbackForm extends Component
 {
     use AuthorizesFeedbackUser;
+    use LeadsToWrongField;
     use WithStagedUploads;
 
     public string $title = '';

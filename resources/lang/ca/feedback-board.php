@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name supera els :size MB.',
         'file_type_not_allowed' => ':name no és un tipus de fitxer permès.',
         'error_session' => 'La teva sessió ha caducat. Torna a carregar la pàgina i prova-ho de nou.',
+        'error_signed_out' => 'La teva sessió ha caducat. Torna a iniciar sessió en una altra pestanya i prova-ho de nou.',
         'error_rate_limited' => 'Massa incidències en poc temps. Espera un minut i torna-ho a provar.',
         'error_generic' => 'No s’ha pogut enviar la incidència. Torna-ho a provar.',
     ],

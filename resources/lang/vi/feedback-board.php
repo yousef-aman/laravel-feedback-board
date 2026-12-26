@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Tệp :name lớn hơn :size MB.',
         'file_type_not_allowed' => 'Tệp :name thuộc loại không được phép.',
         'error_session' => 'Phiên làm việc của bạn đã hết hạn. Vui lòng tải lại trang và thử lại.',
+        'error_signed_out' => 'Phiên làm việc của bạn đã hết hạn. Vui lòng đăng nhập lại ở một tab khác rồi thử lại.',
         'error_rate_limited' => 'Quá nhiều báo cáo trong thời gian ngắn. Vui lòng đợi một phút rồi thử lại.',
         'error_generic' => 'Không gửi được báo cáo. Vui lòng thử lại.',
     ],

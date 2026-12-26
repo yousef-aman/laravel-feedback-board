@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name 超過 :size MB。',
         'file_type_not_allowed' => '不接受 :name 的檔案類型。',
         'error_session' => '你的登入時段已過期。請重新載入頁面，然後再試。',
+        'error_signed_out' => '你的登入時段已過期。請在另一個分頁重新登入，然後再試。',
         'error_rate_limited' => '短時間內匯報次數過多。請等一分鐘後再試。',
         'error_generic' => '未能送出匯報。請再試一次。',
     ],

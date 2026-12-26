@@ -232,8 +232,9 @@ it('takes an answer from nobody else', function (string $press) {
     [$item, $reporter] = resolvedReport();
     $window = reportWindow($item, $reporter);
 
-    $this->actingAs(TestUser::create(['name' => 'Dev', 'email' => 'dev@x.com']));
-    $window->call($press)->assertForbidden();
+    $this->actingAs($dev = TestUser::create(['name' => 'Dev', 'email' => 'dev@x.com']));
+    $window->call($press)->assertUnauthorized();
+    reportWindow($item, $dev)->call($press)->assertForbidden();
 
     expect($item->fresh()->getAttributes())->toBe($item->getAttributes());
 })->with(['confirmFixed', 'notYet']);
@@ -243,8 +244,10 @@ it('changes nothing for an admin the app lets do everything', function (string $
     $window = reportWindow($item, $reporter)->set('note', 'Still broken');
 
     Gate::before(fn () => true);
-    $this->actingAs(TestUser::create(['name' => 'Admin', 'email' => 'admin@x.com']));
-    $window->call($press)->assertOk()->assertDontSee('Thank you for telling us.')->assertDontSee('The report is open again');
+    $this->actingAs($admin = TestUser::create(['name' => 'Admin', 'email' => 'admin@x.com']));
+    $window->call($press)->assertUnauthorized();
+    reportWindow($item, $admin)->set('note', 'Still broken')->call($press)
+        ->assertOk()->assertDontSee('Thank you for telling us.')->assertDontSee('The report is open again');
 
     expect($item->fresh()->getAttributes())->toBe($item->getAttributes())
         ->and($item->comments()->count())->toBe(0);

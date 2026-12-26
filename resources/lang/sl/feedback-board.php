@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Datoteka :name je večja od :size MB.',
         'file_type_not_allowed' => 'Datoteka :name ni dovoljene vrste.',
         'error_session' => 'Vaša seja je potekla. Znova naložite stran in poskusite še enkrat.',
+        'error_signed_out' => 'Vaša seja je potekla. Znova se prijavite v drugem zavihku in poskusite še enkrat.',
         'error_rate_limited' => 'Preveč prijav v kratkem času. Počakajte minuto in poskusite znova.',
         'error_generic' => 'Prijave ni bilo mogoče poslati. Poskusite znova.',
     ],

@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name lebih besar daripada :size MB.',
         'file_type_not_allowed' => 'Jenis fail :name tidak dibenarkan.',
         'error_session' => 'Sesi anda telah tamat. Muat semula halaman dan cuba lagi.',
+        'error_signed_out' => 'Sesi anda telah tamat. Log masuk semula di tab lain dan cuba lagi.',
         'error_rate_limited' => 'Terlalu banyak laporan dalam masa yang singkat. Tunggu seminit dan cuba lagi.',
         'error_generic' => 'Laporan tidak dapat dihantar. Sila cuba lagi.',
     ],

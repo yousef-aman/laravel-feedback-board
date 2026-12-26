@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Mae :name yn fwy na\'r terfyn o :size MB.',
         'file_type_not_allowed' => 'Ni chaniateir y math hwn o ffeil: :name.',
         'error_session' => 'Mae eich sesiwn wedi dod i ben. Ail-lwythwch y dudalen a rhowch gynnig arall arni.',
+        'error_signed_out' => 'Mae eich sesiwn wedi dod i ben. Mewngofnodwch eto mewn tab arall a rhowch gynnig arall arni.',
         'error_rate_limited' => 'Gormod o adroddiadau mewn amser byr. Arhoswch funud a rhowch gynnig arall arni.',
         'error_generic' => 'Nid oedd modd anfon yr adroddiad. Rhowch gynnig arall arni.',
     ],

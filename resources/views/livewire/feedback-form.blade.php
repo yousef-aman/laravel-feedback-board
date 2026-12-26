@@ -1,9 +1,10 @@
 <div class="fb-scope fb-form fb-sheet" data-fb-theme="{{ \YousefAman\FeedbackBoard\Support\Ui::theme() }}" dir="{{ __('feedback-board::feedback-board.dir') }}"
-     x-data="{ @include('feedback-board::partials.upload-queue') }"
+     x-data="{ another: false, @include('feedback-board::partials.upload-queue') }"
      x-on:paste="! $wire.sent && pasted($event)"
      x-on:dragover.prevent
      x-on:drop.prevent="! $wire.sent && dropped($event)"
-     x-on:fb-launcher-opened.window="$wire.sent && $wire.set('sent', false)">
+     x-on:fb-launcher-opened.window="$wire.sent && $wire.set('sent', false)"
+     x-on:feedback-refused="@include('feedback-board::partials.wrong-field')">
     @include('feedback-board::partials.assets')
     {{-- The head lives here, not around the component, so a paste while focus rests on its close button reaches the same scope. --}}
     <div class="fb-slide-over__head">
@@ -26,14 +27,16 @@
                 @endif
                 <div class="fb-sent__actions">
                     <a class="fb-btn fb-btn--primary" href="{{ $followUrl }}">{{ __('feedback-board::feedback-board.form.follow') }}</a>
-                    <button type="button" class="fb-btn" wire:click="$set('sent', false)">{{ __('feedback-board::feedback-board.form.send_another') }}</button>
+                    <button type="button" class="fb-btn" x-on:click="another = true" wire:click="$set('sent', false)">{{ __('feedback-board::feedback-board.form.send_another') }}</button>
                 </div>
             </div>
+            @include('feedback-board::partials.session-ended')
         </div>
     @else
-        <form wire:submit="submit" class="fb-sheet">
+        {{-- The button for another report goes away with the thanks, and the focus with it: it comes back where the form begins. --}}
+        <form wire:submit="submit" class="fb-sheet" x-init="if (another) { another = false; $root.querySelector('button').focus() }">
             <div class="fb-sheet__body">
-                <fieldset class="fb-fieldset">
+                <fieldset class="fb-fieldset"@error('type') aria-describedby="{{ $uid }}-type-error"@enderror>
                     <legend class="fb-label fb-legend">{{ __('feedback-board::feedback-board.form.type') }}</legend>
                     <div class="fb-types">
                         @foreach ($types as $type)
@@ -49,26 +52,26 @@
                             </label>
                         @endforeach
                     </div>
-                    @error('type') <span class="fb-error">{{ $message }}</span> @enderror
+                    @error('type') <span id="{{ $uid }}-type-error" class="fb-error">{{ $message }}</span> @enderror
                 </fieldset>
 
                 <div class="fb-field">
                     <label class="fb-label" for="{{ $uid }}-title">{{ __('feedback-board::feedback-board.form.title') }} <span class="fb-required" aria-hidden="true">*</span></label>
-                    <input type="text" id="{{ $uid }}-title" class="fb-input" wire:model="title" maxlength="255" aria-required="true" dir="auto" placeholder="{{ __('feedback-board::feedback-board.form.title_placeholder') }}" />
-                    @error('title') <span class="fb-error">{{ $message }}</span> @enderror
+                    <input type="text" id="{{ $uid }}-title" class="fb-input" wire:model="title" maxlength="255" aria-required="true" dir="auto" placeholder="{{ __('feedback-board::feedback-board.form.title_placeholder') }}" @error('title') aria-invalid="true" aria-describedby="{{ $uid }}-title-error" @enderror />
+                    @error('title') <span id="{{ $uid }}-title-error" class="fb-error">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="fb-field">
                     <label class="fb-label" for="{{ $uid }}-description">{{ __('feedback-board::feedback-board.form.description') }}</label>
-                    <textarea id="{{ $uid }}-description" class="fb-textarea" wire:model="description" rows="4" dir="auto" placeholder="{{ __('feedback-board::feedback-board.form.description_placeholder') }}"></textarea>
-                    @error('description') <span class="fb-error">{{ $message }}</span> @enderror
+                    <textarea id="{{ $uid }}-description" class="fb-textarea" wire:model="description" rows="4" dir="auto" placeholder="{{ __('feedback-board::feedback-board.form.description_placeholder') }}" @error('description') aria-invalid="true" aria-describedby="{{ $uid }}-description-error" @enderror></textarea>
+                    @error('description') <span id="{{ $uid }}-description-error" class="fb-error">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="fb-field">
                     <span class="fb-label">{{ __('feedback-board::feedback-board.form.attachments') }}</span>
                     <label class="fb-dropzone" x-bind:class="{ 'fb-dropzone--over': dragging }"
                            x-on:dragover.prevent="dragging = true" x-on:dragleave="dragging = false" x-on:drop.prevent.stop="dropped($event)">
-                        <input type="file" class="fb-file-input" multiple x-on:change="picked($event)">
+                        <input type="file" class="fb-file-input" multiple x-on:change="picked($event)" @if ($errors->hasAny(['upload', 'files', 'files.*'])) aria-describedby="{{ $uid }}-upload-error" @endif>
                         <x-feedback-board::icon name="arrow-up-tray" class="fb-dropzone__icon" />
                         <span class="fb-dropzone__title">{{ __('feedback-board::feedback-board.form.drop') }} <span class="fb-dropzone__browse">{{ __('feedback-board::feedback-board.form.browse') }}</span></span>
                         <span class="fb-dropzone__hint">{{ __('feedback-board::feedback-board.form.paste_hint') }} · {{ __('feedback-board::feedback-board.form.attachments_hint', ['types' => $attachmentTypes, 'size' => $attachmentSize]) }} · {{ __('feedback-board::feedback-board.form.max_files', ['count' => $maxFiles]) }}</span>
@@ -97,19 +100,19 @@
                             @endforeach
                         </ul>
                     @endif
-                    @foreach (['upload', 'files', 'files.*'] as $field)
-                        @error($field) <span class="fb-error">{{ $message }}</span> @enderror
-                    @endforeach
+                    @include('feedback-board::partials.upload-errors')
                 </div>
 
                 <div class="fb-context-note">
                     <x-feedback-board::icon name="information-circle" />
                     <p>{{ $contextNote }} <span class="fb-context-note__url" dir="ltr">{{ $pageUrl }}</span></p>
                 </div>
+
+                @include('feedback-board::partials.session-ended')
             </div>
 
             <div class="fb-sheet__foot">
-                <button type="submit" class="fb-btn fb-btn--primary fb-btn--lg" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="submit">
+                <button type="submit" class="fb-btn fb-btn--primary fb-btn--lg" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="submit">
                     <x-feedback-board::icon name="paper-airplane" />{{ __('feedback-board::feedback-board.form.submit') }}
                 </button>
                 <button type="button" class="fb-btn fb-btn--lg" x-on:click="$dispatch('fb-overlay-close')">{{ __('feedback-board::feedback-board.form.cancel') }}</button>

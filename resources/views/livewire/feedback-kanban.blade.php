@@ -24,6 +24,7 @@
     @endif
 
     @error('move') <p class="fb-notice fb-notice--warning" role="alert">{{ $message }}</p> @enderror
+    @include('feedback-board::partials.session-ended', ['class' => 'fb-notice fb-notice--warning'])
 
     {{-- The card moves at once and is dimmed until the board is drawn again. Between two columns, and below a short one, the nearest column counts. --}}
     <div class="fb-kanban__columns"

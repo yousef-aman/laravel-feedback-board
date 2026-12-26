@@ -2,6 +2,7 @@
 <div class="fb-scope" data-fb-theme="{{ \YousefAman\FeedbackBoard\Support\Ui::theme() }}" dir="{{ __('feedback-board::feedback-board.dir') }}">
     @if ($allowed)
         <button type="button" class="fb-btn fb-btn--sm" wire:click="open">{{ $t('connect') }}</button>
+        @include('feedback-board::partials.session-ended')
 
         @if ($showing)
             <div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close()">
@@ -39,6 +40,7 @@
                                 </fieldset>
                             @endif
                             <div><button type="submit" class="fb-btn fb-btn--primary">{{ $t('create') }}</button></div>
+                            @include('feedback-board::partials.session-ended')
                         </form>
 
                         @if ($plain !== null)

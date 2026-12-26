@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name ni kubwa kuliko MB :size.',
         'file_type_not_allowed' => 'Aina ya faili ya :name hairuhusiwi.',
         'error_session' => 'Kipindi chako kimeisha. Pakia ukurasa upya kisha ujaribu tena.',
+        'error_signed_out' => 'Kipindi chako kimeisha. Ingia tena katika akaunti kwenye kichupo kingine kisha ujaribu tena.',
         'error_rate_limited' => 'Ripoti nyingi mno kwa muda mfupi. Subiri dakika moja kisha ujaribu tena.',
         'error_generic' => 'Ripoti haikuweza kutumwa. Jaribu tena.',
     ],

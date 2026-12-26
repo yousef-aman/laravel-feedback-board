@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Mas malaki sa :size MB ang :name.',
         'file_type_not_allowed' => 'Hindi pinapayagan ang uri ng file ng :name.',
         'error_session' => 'Nag-expire na ang session mo. I-reload ang page at subukan ulit.',
+        'error_signed_out' => 'Nag-expire na ang session mo. Mag-sign in ulit sa ibang tab at subukan muli.',
         'error_rate_limited' => 'Masyadong maraming report sa maikling panahon. Maghintay ng isang minuto at subukan ulit.',
         'error_generic' => 'Hindi naipadala ang report. Subukan ulit.',
     ],

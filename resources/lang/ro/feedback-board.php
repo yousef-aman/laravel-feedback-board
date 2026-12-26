@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name depășește :size MB.',
         'file_type_not_allowed' => ':name nu este un tip de fișier permis.',
         'error_session' => 'Sesiunea a expirat. Reîncărcați pagina și încercați din nou.',
+        'error_signed_out' => 'Sesiunea a expirat. Conectați-vă din nou într-o altă filă și încercați încă o dată.',
         'error_rate_limited' => 'Prea multe sesizări într-un timp scurt. Așteptați un minut și încercați din nou.',
         'error_generic' => 'Sesizarea nu a putut fi trimisă. Încercați din nou.',
     ],

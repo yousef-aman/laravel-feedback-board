@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name dépasse :size Mo.',
         'file_type_not_allowed' => 'Type de fichier non autorisé : :name',
         'error_session' => 'Votre session a expiré. Rechargez la page et réessayez.',
+        'error_signed_out' => 'Votre session a expiré. Reconnectez-vous dans un autre onglet et réessayez.',
         'error_rate_limited' => 'Trop de signalements en peu de temps. Attendez une minute et réessayez.',
         'error_generic' => 'Le signalement n’a pas pu être envoyé. Réessayez.',
     ],

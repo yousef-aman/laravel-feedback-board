@@ -429,7 +429,7 @@ class FeedbackBoard
         $pinned = request()->attributes->get(ReportPin::ATTRIBUTE);
 
         if (is_string($pinned)) {
-            return $configured === null || in_array($pinned, $configured, true) ? [$pinned] : [];
+            return in_array($pinned, $configured ?? array_keys((array) config('auth.guards', [])), true) ? [$pinned] : [];
         }
 
         $panel = $this->currentPanel();

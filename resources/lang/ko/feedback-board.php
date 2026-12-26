@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name 파일의 크기가 :size MB를 초과합니다.',
         'file_type_not_allowed' => ':name 파일은 허용되지 않는 형식입니다.',
         'error_session' => '세션이 만료되었습니다. 페이지를 새로 고친 후 다시 시도해 주세요.',
+        'error_signed_out' => '세션이 만료되었습니다. 다른 탭에서 다시 로그인한 후 한 번 더 시도해 주세요.',
         'error_rate_limited' => '짧은 시간에 너무 많은 제보를 보냈습니다. 1분 후에 다시 시도해 주세요.',
         'error_generic' => '제보를 보내지 못했습니다. 다시 시도해 주세요.',
     ],

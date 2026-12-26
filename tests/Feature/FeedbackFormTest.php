@@ -92,6 +92,33 @@ it('rejects uploads past the file limit and deletes them', function () {
     expect(fbTemporaryUploadCount())->toBe($before);
 });
 
+it('drops the message about a refused file once another file is chosen', function () {
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->set('upload', UploadedFile::fake()->create('virus.exe', 10))
+        ->assertSee('virus.exe')
+        ->set('upload', UploadedFile::fake()->image('shot.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('virus.exe')
+        ->assertCount('files', 1);
+});
+
+it('names every refused file of the same pick, and none of an earlier one', function () {
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->set('upload', UploadedFile::fake()->create('earlier.exe', 10))
+        ->set('upload', UploadedFile::fake()->create('first.exe', 10))
+        ->set('samePick', true)
+        ->set('upload', UploadedFile::fake()->create('second.exe', 10))
+        ->set('upload', UploadedFile::fake()->image('shot.png'))
+        ->assertSee('first.exe')
+        ->assertSee('second.exe')
+        ->assertDontSee('earlier.exe')
+        ->assertCount('files', 1)
+        ->set('samePick', false)
+        ->set('upload', UploadedFile::fake()->image('next.png'))
+        ->assertHasNoErrors('upload')
+        ->assertDontSee('.exe');
+});
+
 it('removes a pending file and deletes it', function () {
     $component = Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
         ->set('upload', UploadedFile::fake()->image('a.png'))
@@ -254,6 +281,20 @@ it('moves focus to the sent panel after a successful submit', function () {
         ->call('submit')
         ->assertHasNoErrors()
         ->assertSeeHtml('role="status" tabindex="-1" x-init="$nextTick(() => $el.focus())"');
+});
+
+it('moves focus to the start of the form after "Send another", and at no other time', function () {
+    $focus = 'x-init="if (another) { another = false; $root.querySelector(\'button\').focus() }"';
+
+    Livewire::actingAs(fbFormUser())->test(FeedbackForm::class)
+        ->assertSeeHtml('x-data="{ another: false,')
+        ->assertSeeHtml($focus)
+        ->set('title', 'Cannot export')
+        ->call('submit')
+        ->assertSeeHtml('x-on:click="another = true" wire:click="$set(\'sent\', false)"')
+        ->assertDontSeeHtml($focus)
+        ->set('sent', false)
+        ->assertSeeHtml($focus);
 });
 
 it('formats file sizes for the upload list', function (int $bytes, string $text) {

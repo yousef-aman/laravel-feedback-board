@@ -38,6 +38,7 @@ return [
         'file_too_large' => 'Il file :name supera :size MB.',
         'file_type_not_allowed' => 'Il file :name è di un tipo non ammesso.',
         'error_session' => 'La tua sessione è scaduta. Ricarica la pagina e riprova.',
+        'error_signed_out' => 'La tua sessione è scaduta. Accedi di nuovo in un\'altra scheda del browser e riprova.',
         'error_rate_limited' => 'Troppe segnalazioni in poco tempo. Aspetta un minuto e riprova.',
         'error_generic' => 'Non è stato possibile inviare la segnalazione. Riprova.',
     ],

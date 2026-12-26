@@ -55,4 +55,12 @@ class AuthenticateFeedbackUser extends Authenticate
 
         $this->auth->shouldUse($resolved['guard']);
     }
+
+    protected function unauthenticated($request, array $guards)
+    {
+        // The package's own components say so in place; a redirect would take the typed text with it.
+        abort_if($request->hasHeader('X-Livewire') && $request->attributes->has(ReportPin::ATTRIBUTE), 401);
+
+        parent::unauthenticated($request, $guards);
+    }
 }

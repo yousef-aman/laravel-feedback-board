@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name fayli :size MB dan katta.',
         'file_type_not_allowed' => ':name ruxsat etilgan fayl turiga kirmaydi.',
         'error_session' => 'Seans muddati tugadi. Sahifani yangilab, qayta urinib ko\'ring.',
+        'error_signed_out' => 'Seans muddati tugadi. Boshqa varaqda hisobingizga qayta kirib, yana urinib ko\'ring.',
         'error_rate_limited' => 'Qisqa vaqt ichida juda ko\'p murojaat yuborildi. Bir daqiqa kutib, qayta urinib ko\'ring.',
         'error_generic' => 'Murojaatni yuborib bo\'lmadi. Qayta urinib ko\'ring.',
     ],

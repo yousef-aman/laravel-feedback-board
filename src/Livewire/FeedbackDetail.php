@@ -14,7 +14,7 @@ use YousefAman\FeedbackBoard\Actions\{ApplyTriageSuggestion, ApproveOutcomeReply
 use YousefAman\FeedbackBoard\Destinations\Support\DeliveryError;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\WithStagedUploads;
+use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
@@ -23,6 +23,7 @@ use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Perso
 
 class FeedbackDetail extends Component
 {
+    use LeadsToWrongField;
     use WithStagedUploads;
 
     public FeedbackItem $item;

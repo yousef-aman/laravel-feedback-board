@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name is groter dan :size MB.',
         'file_type_not_allowed' => ':name is geen toegestaan bestandstype.',
         'error_session' => 'Je sessie is verlopen. Laad de pagina opnieuw en probeer het nog eens.',
+        'error_signed_out' => 'Je sessie is verlopen. Log opnieuw in via een ander tabblad en probeer het nog eens.',
         'error_rate_limited' => 'Te veel meldingen in korte tijd. Wacht een minuut en probeer het opnieuw.',
         'error_generic' => 'De melding kon niet worden verzonden. Probeer het opnieuw.',
     ],

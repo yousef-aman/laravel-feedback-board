@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name er større enn :size MB.',
         'file_type_not_allowed' => ':name har en filtype som ikke er tillatt.',
         'error_session' => 'Økten din har utløpt. Last inn siden på nytt og prøv igjen.',
+        'error_signed_out' => 'Økten din har utløpt. Logg inn på nytt i en annen fane og prøv igjen.',
         'error_rate_limited' => 'For mange saker på kort tid. Vent et minutt og prøv igjen.',
         'error_generic' => 'Saken kunne ikke sendes. Prøv igjen.',
     ],

@@ -1,5 +1,6 @@
 <div class="fb-scope fb-item fb-sheet" data-fb-theme="{{ \YousefAman\FeedbackBoard\Support\Ui::theme() }}" dir="{{ __('feedback-board::feedback-board.dir') }}"
-     x-data="{ lightbox: null, zoom(el) { this.lightbox = { src: el.dataset.fbSrc, name: el.dataset.fbName } }, closeLightbox() { this.lightbox = null } }">
+     x-data="{ lightbox: null, zoom(el) { this.lightbox = { src: el.dataset.fbSrc, name: el.dataset.fbName } }, closeLightbox() { this.lightbox = null } }"
+     x-on:feedback-refused="@include('feedback-board::partials.wrong-field')">
     @include('feedback-board::partials.assets')
     <div class="fb-slide-over__head">
         <x-feedback-board::type-icon :type="$item->type" />
@@ -114,7 +115,7 @@
         <div class="fb-reply__row">
             @if ($canAttach)
                 <label class="fb-icon-btn fb-reply__attach">
-                    <input type="file" class="fb-file-input" accept="image/*" multiple x-on:change="picked($event)">
+                    <input type="file" class="fb-file-input" accept="image/*" multiple x-on:change="picked($event)" @if ($errors->hasAny(['upload', 'files', 'files.*'])) aria-describedby="{{ $uid }}-upload-error" @endif>
                     <x-feedback-board::icon name="paper-clip" />
                     <span class="fb-sr-only">{{ __('feedback-board::feedback-board.composer.attach_image') }}</span>
                 </label>
@@ -122,18 +123,18 @@
             <label class="fb-sr-only" for="{{ $uid }}-body">{{ __('feedback-board::feedback-board.composer.reply_label') }}</label>
             <textarea id="{{ $uid }}-body" class="fb-textarea fb-reply__input" wire:model="body" rows="2" dir="auto"
                       placeholder="{{ __('feedback-board::feedback-board.composer.placeholder_reporter') }}"
-                      x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'"></textarea>
-            <button type="submit" class="fb-btn fb-btn--primary" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply">
+                      x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'" @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-body-error" @enderror></textarea>
+            <button type="submit" class="fb-btn fb-btn--primary" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply">
                 <x-feedback-board::icon name="paper-airplane" />{{ __('feedback-board::feedback-board.composer.send') }}
             </button>
         </div>
         <p class="fb-hint" x-show="uploading > 0" x-cloak>{{ __('feedback-board::feedback-board.form.uploading') }} <span x-text="progress + '%'"></span></p>
-        @foreach (['body', 'upload', 'files', 'files.*'] as $field)
-            @error($field) <span class="fb-error">{{ $message }}</span> @enderror
-        @endforeach
+        @error('body') <span id="{{ $uid }}-body-error" class="fb-error">{{ $message }}</span> @enderror
+        @include('feedback-board::partials.upload-errors')
         @if ($imagesFailed)
             <p class="fb-error">{{ __('feedback-board::feedback-board.composer.images_failed') }}</p>
         @endif
+        @include('feedback-board::partials.session-ended')
     </form>
 
     @include('feedback-board::partials.lightbox')

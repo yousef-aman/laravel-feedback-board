@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name er større end :size MB.',
         'file_type_not_allowed' => ':name har en filtype, der ikke er tilladt.',
         'error_session' => 'Din session er udløbet. Genindlæs siden, og prøv igen.',
+        'error_signed_out' => 'Din session er udløbet. Log ind igen i en anden fane, og prøv igen.',
         'error_rate_limited' => 'For mange henvendelser på kort tid. Vent et minut, og prøv igen.',
         'error_generic' => 'Henvendelsen kunne ikke sendes. Prøv igen.',
     ],

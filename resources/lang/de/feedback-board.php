@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name ist größer als :size MB.',
         'file_type_not_allowed' => ':name hat keinen erlaubten Dateityp.',
         'error_session' => 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es noch einmal.',
+        'error_signed_out' => 'Ihre Sitzung ist abgelaufen. Melden Sie sich in einem anderen Tab erneut an und versuchen Sie es noch einmal.',
         'error_rate_limited' => 'Zu viele Meldungen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann noch einmal.',
         'error_generic' => 'Die Meldung konnte nicht gesendet werden. Versuchen Sie es noch einmal.',
     ],

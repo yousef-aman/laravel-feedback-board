@@ -38,6 +38,7 @@ return [
         'file_too_large' => ':name 超过了 :size MB。',
         'file_type_not_allowed' => '不支持 :name 的文件类型。',
         'error_session' => '您的会话已过期。请刷新页面后重试。',
+        'error_signed_out' => '您的会话已过期。请在另一个标签页中重新登录，然后重试。',
         'error_rate_limited' => '短时间内提交的反馈过多。请稍等一分钟后重试。',
         'error_generic' => '反馈提交失败。请重试。',
     ],
