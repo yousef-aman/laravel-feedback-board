@@ -41,6 +41,7 @@ unsafe_code = "forbid"
 base64 = { version = "0.23", optional = true }
 hex = "0.4"
 hmac = "0.13"
+# The same version as in laravel-rust-http, which detects the type of an upload.
 infer = "0.19"
 laravel-rust = { version = "0.5", default-features = false, features = ["database", "minijinja"] }
 regex = { version = "1", optional = true }

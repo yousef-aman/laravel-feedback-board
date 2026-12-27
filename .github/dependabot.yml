@@ -44,6 +44,9 @@ updates:
         update-types:
           - minor
           - patch
+    # The framework detects the type of an upload with its own version of infer, and ours has to be the same one.
+    ignore:
+      - dependency-name: infer
   # An app with the module gets at least the versions in its go.mod. Before 1.0 a new minor version of the framework
   # can break, so it gets its own pull request.
   - package-ecosystem: gomod

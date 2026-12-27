@@ -26,6 +26,10 @@ fn with_large_files() -> Application {
     create_with(|settings| settings.max_kb = 20 * 1024)
 }
 
+fn with_drawings() -> Application {
+    create_with(|settings| settings.extensions = vec!["dwg".to_owned()])
+}
+
 fn with_many_files() -> Application {
     create_with(|settings| settings.max_files = 100)
 }
@@ -267,6 +271,22 @@ async fn a_file_of_another_type_is_refused(app: Application) -> laravel::Result<
 
     app.assert_database_empty("feedback_attachments").await;
     assert!(paths(&disk).await?.is_empty());
+    Ok(())
+}
+
+// Newer versions of infer know a drawing. With one of them only on our side, this file is refused.
+#[laravel::test(app = with_drawings)]
+async fn a_type_that_the_framework_does_not_know_goes_by_its_name(
+    app: Application,
+) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let reporter = Reporter::new(&app).await?;
+
+    reporter
+        .add(&b"AC1032\0\0\0\0\0\x06\x01\x80"[..], "plan.dwg")
+        .await
+        .assert_status(201);
+    app.assert_database_count("feedback_attachments", 1).await;
     Ok(())
 }
 
