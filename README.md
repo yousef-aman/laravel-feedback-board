@@ -40,7 +40,7 @@ All Ears is self-hosted by design. Reports are captured inside the authenticated
 
 How to install and set them up is in their own guides, [`rust/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/rust/README.md) and [`go/README.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/go/README.md). They do not have these parts of the package for PHP: the destinations (webhook, Slack, GitHub Issues), AI triage, the AI runner, captured server errors, and reporters on another guard.
 
-Laravel for Rust and Go is at version 0.5 itself. Until it is stable, both packages stay at 0.x, and a new version of the framework can need a new version of the package.
+Laravel for Rust and Go is not stable itself. Until it is, both packages stay at 0.x, and a new version of the framework can need a new version of the package: 0.2 is for version 0.7 of the framework, and 0.1 for 0.5.
 
 ## Laravel for PHP
 

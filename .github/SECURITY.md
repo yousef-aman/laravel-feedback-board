@@ -5,8 +5,8 @@
 | Package | Version | Supported |
 |---------|---------|-----------|
 | Laravel (PHP) | 1.x | Yes |
-| Laravel for Rust | 0.1.x | Yes |
-| Laravel for Go | 0.1.x | Yes |
+| Laravel for Rust | 0.2.x | Yes |
+| Laravel for Go | 0.2.x | Yes |
 
 ## Reporting a vulnerability
 

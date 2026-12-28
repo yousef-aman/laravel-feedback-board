@@ -5,6 +5,14 @@ All notable changes to the crate `laravel-feedback-board` are documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-28
+
+For `laravel-rust` 0.7. An app that stays on 0.5 keeps version 0.1 of this package.
+
+### Changed
+
+- **`laravel-rust` 0.7 is required.** Update both together, and read the [upgrade guide of the framework](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md). In this package nothing else changes: there are no new migrations or settings, and your code that uses it stays as it is.
+
 ## [0.1.0] - 2026-12-27
 
 The first release, for `laravel-rust` 0.5.

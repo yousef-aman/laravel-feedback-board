@@ -12,6 +12,7 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mail"
@@ -180,8 +181,8 @@ func TestAFailedMailIsOnlyReported(t *testing.T) {
 		testapp.Configure(func(cfg *feedbackboard.Config) {
 			cfg.DeveloperEmails = []string{"omar@example.test", "dana@example.test"}
 		}),
-		laraveltest.Env(map[string]string{"MAIL_MAILER": "refusing"}),
 		laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options) {
+			options.Configure = func(cfg *config.Config, _ *config.Env) { cfg.Mail.Mailer = "refusing" }
 			options.Register = func(app *laravel.Registrar) error {
 				app.Mailer("refusing", server)
 

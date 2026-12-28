@@ -22,7 +22,7 @@ The same package exists for [Laravel in PHP](https://github.com/yousef-aman/lara
 ## Requirements
 
 - Rust 1.99 or newer.
-- `laravel-rust` 0.5 with a database driver: `database-sqlite`, `database-mysql` or `database-postgres`. An app that has a database has one already. The package chooses none for you, and the framework does not compile without one.
+- `laravel-rust` 0.7 (for 0.5, use version 0.1 of this package) with a database driver: `database-sqlite`, `database-mysql` or `database-postgres`. An app that has a database has one already. The package chooses none for you, and the framework does not compile without one.
 - Users who sign in with Laravel's session guard. The package knows one user model and one guard.
 
 ## Installation
