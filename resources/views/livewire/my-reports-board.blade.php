@@ -67,7 +67,7 @@
     @endif
 
     @if ($selected)
-        <x-feedback-board::slide-over :id="$uid.'-report'" :labelledby="$uid.'-report-title'" wide show="true" close="$wire.close()">
+        <x-feedback-board::slide-over :id="$uid.'-report'" :labelledby="$uid.'-report-title'" wide show="true" close="$wire.close().catch(() => {})">
             @livewire('feedback-board::feedback-item-modal', ['item' => $selected, 'readBefore' => $readBefore, 'titleId' => $uid.'-report-title'], key('report-'.$selected->id))
         </x-feedback-board::slide-over>
     @endif

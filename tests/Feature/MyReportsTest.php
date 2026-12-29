@@ -48,8 +48,8 @@ it('opens a report from the list in a wide slide-over and closes it', function (
         ->assertSet('report', $item->id)
         ->assertSeeLivewire('feedback-board::feedback-item-modal')
         ->assertSeeHtml('class="fb-slide-over fb-slide-over--wide"')
-        ->assertSeeHtml('x-on:fb-overlay-close.stop="$wire.close()"')
-        ->assertSeeHtml('x-on:keydown.escape.window="true && ($wire.close())"')
+        ->assertSeeHtml('x-on:fb-overlay-close.stop="$wire.close().catch(() =&gt; {})"')
+        ->assertSeeHtml('x-on:keydown.escape.window="true && ($wire.close().catch(() =&gt; {}))"')
         ->call('close')
         ->assertSet('report', null)
         ->assertDontSeeLivewire('feedback-board::feedback-item-modal');

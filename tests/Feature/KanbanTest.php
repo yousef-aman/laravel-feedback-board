@@ -60,7 +60,7 @@ it('opens a card in a dialog and closes it', function () {
         ->call('open', $item->id)
         ->assertSet('selectedId', $item->id)
         ->assertSeeLivewire('feedback-board::feedback-detail')
-        ->assertSeeHtml('<div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close()" x-on:fb-overlay-close.stop="$wire.close()">')
+        ->assertSeeHtml('<div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close().catch(() => {})" x-on:fb-overlay-close.stop="$wire.close().catch(() => {})">')
         ->assertSeeHtml('<div class="fb-dialog__backdrop" wire:click="close"></div>')
         ->assertSeeHtml('<div class="fb-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="fb-drawer-title" x-trap.noscroll="true">')
         ->assertDontSeeHtml('fb-drawer"')

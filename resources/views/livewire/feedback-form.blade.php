@@ -3,7 +3,7 @@
      x-on:paste="! $wire.sent && pasted($event)"
      x-on:dragover.prevent
      x-on:drop.prevent="! $wire.sent && dropped($event)"
-     x-on:fb-launcher-opened.window="$wire.sent && $wire.set('sent', false)"
+     x-on:fb-launcher-opened.window="$wire.sent && $wire.set('sent', false).catch(() => {})"
      x-on:feedback-refused="@include('feedback-board::partials.wrong-field')">
     @include('feedback-board::partials.assets')
     {{-- The head lives here, not around the component, so a paste while focus rests on its close button reaches the same scope. --}}

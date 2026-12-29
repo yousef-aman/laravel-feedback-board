@@ -67,7 +67,7 @@ it('renders the launcher as a themed, direction-aware slide-over trigger', funct
         ->and($html)->not->toContain('x-transition')
         ->and($html)->not->toContain('fb-modal')
         ->and($html)->toContain("\$dispatch('fb-launcher-opened')")
-        ->and($html)->toContain("x-on:fb-launcher-opened.window=\"\$wire.sent && \$wire.set('sent', false)\"")
+        ->and($html)->toContain("x-on:fb-launcher-opened.window=\"\$wire.sent && \$wire.set('sent', false).catch(() => {})\"")
         ->and($html)->toContain('wire:model="title" maxlength="255" aria-required="true" dir="auto" placeholder="مثال: زر الحفظ لا يستجيب في صفحة الطلبات"')
         ->and($html)->toContain('aria-label="إغلاق"');
 });

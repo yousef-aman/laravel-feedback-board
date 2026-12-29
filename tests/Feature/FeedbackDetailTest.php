@@ -160,7 +160,7 @@ it('shows comments with avatars and role tags, tints internal notes, and switche
         ->assertSeeHtml('<span class="fb-role fb-role--team fb-tint">'.AuthorRole::Developer->label().'</span>')
         ->assertSeeHtml('<bdi class="fb-entry__name">Lena Client</bdi>')
         ->assertSeeHtml('<span class="fb-role">'.AuthorRole::Reporter->label().'</span>')
-        ->assertSeeHtml('x-on:submit.prevent="mode === \'internal\' ? $wire.internalNote() : $wire.reply()"')
+        ->assertSeeHtml('x-on:submit.prevent="(mode === \'internal\' ? $wire.internalNote() : $wire.reply()).catch(() => {})"')
         ->assertSeeHtml('x-bind:aria-pressed="mode === \'internal\'"')
         ->assertSeeHtml('x-bind:class="{ \'fb-dev-composer--internal\': mode === \'internal\' }"')
         ->assertDontSeeHtml('wire:model="note"');

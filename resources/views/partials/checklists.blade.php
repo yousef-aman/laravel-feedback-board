@@ -45,7 +45,7 @@
          },
          save(task) {
              const beside = (side) => Number(task[side]?.dataset.task) || null;
-             return $wire.moveTask(Number(task.dataset.task), Number(task.closest('[data-checklist]').dataset.checklist), beside('previousElementSibling'), beside('nextElementSibling'));
+             return $wire.moveTask(Number(task.dataset.task), Number(task.closest('[data-checklist]').dataset.checklist), beside('previousElementSibling'), beside('nextElementSibling')).catch(() => {});
          },
          async step(event, by) {
              const task = event.target.closest('.fb-task[draggable]');
@@ -103,7 +103,7 @@
                         <li class="fb-task" wire:key="task-{{ $task['id'] }}" data-task="{{ $task['id'] }}" draggable="true">
                             <button type="button" class="fb-task__grip" title="{{ __('feedback-board::feedback-board.plan.move_task') }}" aria-describedby="{{ $uid }}-task-{{ $task['id'] }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><x-feedback-board::icon name="grip" /><span class="fb-sr-only">{{ __('feedback-board::feedback-board.plan.move_task') }}</span></button>
                             <label class="fb-check" id="{{ $uid }}-task-{{ $task['id'] }}">
-                                <input type="checkbox" x-bind:checked="{{ $task['done'] ? 'true' : 'false' }}" @checked($task['done']) x-on:change="$wire.checkTask({{ $task['id'] }}, $el.checked)">
+                                <input type="checkbox" x-bind:checked="{{ $task['done'] ? 'true' : 'false' }}" @checked($task['done']) x-on:change="$wire.checkTask({{ $task['id'] }}, $el.checked).catch(() => {})">
                                 <span @class(['fb-task__done' => $task['done']]) dir="auto">{{ $task['text'] }}</span>
                             </label>
                             <x-feedback-board::plan-edit class="fb-pencil" :form="'task-'.$task['id']" :closed="$planClosed" aria-describedby="{{ $uid }}-task-{{ $task['id'] }}"><x-feedback-board::icon name="pencil" /><span class="fb-sr-only">{{ __('feedback-board::feedback-board.outcomes.edit') }}</span></x-feedback-board::plan-edit>
@@ -113,7 +113,7 @@
             </ul>
             {{-- The cursor stays, for the next one. --}}
             <form class="fb-task-new" wire:key="task-new-{{ $list['id'] }}" x-data="{ text: '' }"
-                  x-on:submit.prevent="if (text.trim() !== '') { const sent = text; $wire.addTask({{ $list['id'] }}, sent).then((added) => { if (added && text === sent) text = ''; }); }">
+                  x-on:submit.prevent="if (text.trim() !== '') { const sent = text; $wire.addTask({{ $list['id'] }}, sent).then((added) => { if (added && text === sent) text = ''; }).catch(() => {}); }">
                 <input class="fb-input" aria-label="{{ __('feedback-board::feedback-board.plan.task') }}" x-model="text" maxlength="500" dir="auto" autocomplete="off">
                 <button type="submit" class="fb-btn fb-btn--sm" x-init="@include('feedback-board::partials.focus-back')" wire:loading.attr="disabled" wire:target="addTask">{{ __('feedback-board::feedback-board.plan.add_task') }}</button>
             </form>

@@ -96,7 +96,7 @@
                  {{-- With a place, the server takes the same status twice for a card that only changes its place. --}}
                  const kept = shown === to && from !== to;
                  if (place.dataset.report) place.classList.add('fb-card--dragging');
-                 return $wire.moveTo(id, to, shown, ...(kept ? [] : [beside('previousElementSibling'), beside('nextElementSibling')]));
+                 return $wire.moveTo(id, to, shown, ...(kept ? [] : [beside('previousElementSibling'), beside('nextElementSibling')])).catch(() => {});
              },
              async step(event, by) {
                  const card = event.target.closest('.fb-card');
@@ -133,8 +133,8 @@
                         <div class="fb-card" wire:key="k-{{ $item->id }}" data-report="{{ $item->id }}" data-shown="{{ $status }}"
                              role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                              wire:click="open({{ $item->id }})"
-                             x-on:keydown.enter.prevent="$wire.open({{ $item->id }})"
-                             x-on:keydown.space.prevent="$wire.open({{ $item->id }})"
+                             x-on:keydown.enter.prevent="$wire.open({{ $item->id }}).catch(() => {})"
+                             x-on:keydown.space.prevent="$wire.open({{ $item->id }}).catch(() => {})"
                              draggable="true">
                             @if ($card['news']['new'] ?? false)
                                 <span class="fb-card__news fb-card__news--new"><span aria-hidden="true">{{ __('feedback-board::feedback-board.kanban.new') }}</span><span class="fb-sr-only">{{ __('feedback-board::feedback-board.kanban.new_report') }}</span></span>
@@ -219,7 +219,7 @@
     </div>
 
     @if ($selected)
-        <div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close()" x-on:fb-overlay-close.stop="$wire.close()">
+        <div class="fb-dialog" x-data x-on:keydown.escape.window="$wire.close().catch(() => {})" x-on:fb-overlay-close.stop="$wire.close().catch(() => {})">
             <div class="fb-dialog__backdrop" wire:click="close"></div>
             <div class="fb-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="fb-drawer-title" x-trap.noscroll="true">
                 @livewire('feedback-board::feedback-detail', ['item' => $selected], key('detail-'.$selected->id))

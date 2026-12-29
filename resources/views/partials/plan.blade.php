@@ -28,7 +28,7 @@
 @endforeach
 
 @if ($planOpen !== null)
-    <div id="{{ $uid }}-plan" class="fb-plan" wire:key="plan-{{ $planOpen }}" role="group" aria-labelledby="{{ $uid }}-{{ $planOpen }}" x-data x-on:keydown.escape.stop="$wire.openPlan('{{ $planOpen }}')"
+    <div id="{{ $uid }}-plan" class="fb-plan" wire:key="plan-{{ $planOpen }}" role="group" aria-labelledby="{{ $uid }}-{{ $planOpen }}" x-data x-on:keydown.escape.stop="$wire.openPlan('{{ $planOpen }}').catch(() => {})"
          x-init="$nextTick(() => $el.querySelector('input, button').focus())">
         @if ($planOpen === 'due')
             <x-feedback-board::plan-form save="$wire.saveDue($el.elements.day.value)" target="saveDue" close="openPlan('due')">
@@ -42,7 +42,7 @@
                 @foreach ($planPeople as $person)
                     <li class="fb-choice" wire:key="member-{{ $person['key'] }}">
                         <label class="fb-check">
-                            <input type="checkbox" x-bind:checked="{{ in_array($person, $plan['members'], true) ? 'true' : 'false' }}" @checked(in_array($person, $plan['members'], true)) x-on:change="$wire.putMember({{ \Illuminate\Support\Js::from($person['key']) }}, $el.checked)">
+                            <input type="checkbox" x-bind:checked="{{ in_array($person, $plan['members'], true) ? 'true' : 'false' }}" @checked(in_array($person, $plan['members'], true)) x-on:change="$wire.putMember({{ \Illuminate\Support\Js::from($person['key']) }}, $el.checked).catch(() => {})">
                             <x-feedback-board::avatar :name="$person['name']" />
                             <bdi>{{ $person['name'] }}</bdi>
                         </label>
@@ -61,7 +61,7 @@
                         @else
                             <li class="fb-choice" wire:key="label-{{ $label['id'] }}">
                                 <label class="fb-check" id="{{ $uid }}-label-{{ $label['id'] }}">
-                                    <input type="checkbox" x-bind:checked="{{ in_array($label['id'], $plan['labels'], true) ? 'true' : 'false' }}" @checked(in_array($label['id'], $plan['labels'], true)) x-on:change="$wire.putLabel({{ $label['id'] }}, $el.checked)">
+                                    <input type="checkbox" x-bind:checked="{{ in_array($label['id'], $plan['labels'], true) ? 'true' : 'false' }}" @checked(in_array($label['id'], $plan['labels'], true)) x-on:change="$wire.putLabel({{ $label['id'] }}, $el.checked).catch(() => {})">
                                     <x-feedback-board::tag :label="$label" />
                                 </label>
                                 <x-feedback-board::plan-edit class="fb-pencil" :form="'label-'.$label['id']" :closed="$planClosed" aria-describedby="{{ $uid }}-label-{{ $label['id'] }}"><x-feedback-board::icon name="pencil" /><span class="fb-sr-only">{{ __('feedback-board::feedback-board.outcomes.edit') }}</span></x-feedback-board::plan-edit>
