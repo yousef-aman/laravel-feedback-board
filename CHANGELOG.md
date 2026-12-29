@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-29
+
+Both fixes are for the Livewire screens. There are no migrations and no settings to change.
+
+### Fixed
+
+- **The report form and the image preview take the focus on a busy computer too.** When the browser was slow to draw, the focus stayed on the page behind them, so typing and screen readers did not reach the opened dialog.
+- **A request that fails no longer leaves an error in the browser's console with Livewire 4**, for example when the session has ended or the connection is lost while a reply is written. The message for the person was already shown, and what they typed stays.
+
+### Upgrading
+
+- If you published the package's views, delete your copies or publish them again (`php artisan vendor:publish --tag=feedback-board-views --force`) and re-apply your changes, to get these fixes.
+
 ## [1.6.0] - 2026-12-29
 
 **After this upgrade, run the two new migrations** (see "Upgrading" below). Nothing breaks before that, but the new features do not show.
@@ -260,7 +273,8 @@ These notes apply only to apps that installed the package from its development b
 - **Closed and declined reports.** The reporter now gets `FeedbackClosedNotification` (payload `kind: closed` or `declined`) when an open report is closed or declined.
 - **AI providers.** A published `config/feedback-board.php` replaces the package's whole `ai` array, so it has no `gemini` or `openai` settings. To use either provider, copy the `ai.gemini` and `ai.openai` blocks from the package's config file into yours.
 
-[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/yousef-aman/laravel-feedback-board/compare/v1.3.0...v1.4.0
