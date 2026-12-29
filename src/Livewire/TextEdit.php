@@ -42,7 +42,7 @@ class TextEdit extends Component
     public function mount(FeedbackItem $item, string $text): void
     {
         $this->item = $item;
-        $this->comment = $text === 'report' ? null : $item->comments()->findOrFail((int) $text);
+        $this->comment = $text === 'report' ? null : ($item->comments()->find((int) $text) ?? abort(404));
         $this->authorizeEdit();
 
         $this->title = $item->title;
