@@ -178,9 +178,10 @@ interface LabelRowProps extends PlanProps {
     label: Label
     editing: boolean
     onEdit: (on: boolean) => void
+    onDeleted: () => void
 }
 
-function LabelRow({ label, report, reports, change, editing, onEdit }: LabelRowProps) {
+function LabelRow({ label, report, reports, change, editing, onEdit, onDeleted }: LabelRowProps) {
     const { api, t } = useScreen()
     const uid = useId()
     const button = useFocusOnReturn()
@@ -200,7 +201,7 @@ function LabelRow({ label, report, reports, change, editing, onEdit }: LabelRowP
 
     async function remove(): Promise<void> {
         if (!window.confirm(t('plan.delete_label'))) return
-        if (await change(() => reports.saveLabels(() => deleteLabel(api, label.id)))) onEdit(false)
+        if (await change(() => reports.saveLabels(() => deleteLabel(api, label.id)))) onDeleted()
     }
 
     return editing ? (
@@ -226,6 +227,7 @@ function Labels({ report, reports, change }: PlanProps) {
     const labels = reports.board.data?.labels ?? []
     const [editing, setEditing] = useState<number | 'new' | null>(labels.length === 0 ? 'new' : null)
     const button = useFocusOnReturn(editing === 'new')
+    const [deleted, setDeleted] = useState(0)
 
     /** Whoever makes a label wants it on the report that is open. */
     async function create(label: Omit<Label, 'id'>): Promise<void> {
@@ -247,7 +249,17 @@ function Labels({ report, reports, change }: PlanProps) {
             {labels.length > 0 && (
                 <ul className="fb-choices">
                     {labels.map((label) => (
-                        <LabelRow key={label.id} label={label} editing={editing === label.id} onEdit={(on) => setEditing(on ? label.id : null)} {...{ report, reports, change }} />
+                        <LabelRow
+                            key={label.id}
+                            label={label}
+                            editing={editing === label.id}
+                            onEdit={(on) => setEditing(on ? label.id : null)}
+                            onDeleted={() => {
+                                setEditing(null)
+                                setDeleted((count) => count + 1)
+                            }}
+                            {...{ report, reports, change }}
+                        />
                     ))}
                 </ul>
             )}
@@ -255,7 +267,8 @@ function Labels({ report, reports, change }: PlanProps) {
                 <LabelForm onSave={create} onCancel={() => setEditing(null)} />
             ) : (
                 <div>
-                    <button ref={button} type="button" className="fb-btn fb-btn--sm" onClick={() => setEditing('new')}>
+                    {/* Another one after a deletion, so that it takes the focus the label had. */}
+                    <button key={deleted} ref={button} type="button" className="fb-btn fb-btn--sm" onClick={() => setEditing('new')}>
                         <Icon name="plus" />
                         {t('plan.new_label')}
                     </button>

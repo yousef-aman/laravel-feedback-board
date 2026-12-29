@@ -326,6 +326,26 @@ describe('the labels', () => {
         expect(since()).toEqual(['POST board/labels/2/delete {}'])
         expect(texts('.fb-tag', card(5))).toEqual(['Billing'])
         expect(texts('.fb-tag', card(2))).toEqual([])
+        expect(document.activeElement).toBe(button('New label'))
+    })
+
+    it('are put on the report they were made for, also when another one is open by then', async () => {
+        server.on('POST board/labels', { status: 201, body: recorded.labelCreated }).hold('POST board/labels').on('POST board/reports/5/labels', five({ labels: [1, 2, 4] }))
+        await draw()
+        await open(5)
+        await press('Edit Labels')
+        await press('New label')
+        await userEvent.type(screen.getByLabelText('Name'), 'Speed')
+        await press('Save')
+        await userEvent.keyboard('{Escape}{Escape}{Escape}')
+        expect(screen.queryByRole('dialog')).toBeNull()
+        const other = recorded.board.data.reports.find(({ id }) => id === 7)
+        fireEvent.click(card(7))
+        await server.give('POST board/labels')
+        await settle()
+
+        expect(server.asked[server.asked.length - 1]).toBe('POST board/reports/5/labels {"label":4,"on":true}')
+        expect(screen.getByRole('dialog').querySelector('h2')?.textContent).toBe(other?.title)
     })
 
     it('says that somebody deleted it, and shows those there are', async () => {
@@ -428,6 +448,25 @@ describe('the checklists', () => {
         await press('Delete')
         expect(since(3)).toEqual(['POST board/reports/5/tasks/3/delete {}'])
         expect(shown()[0]).toHaveLength(2)
+        expect(document.activeElement).toBe(row_(1, 'Edit'))
+    })
+
+    it('goes on from the next task when one is deleted, and from the checklist after its last', async () => {
+        const [fix, after] = lists as [Checklist, Checklist]
+        server.on('POST board/reports/5/tasks/2/delete', five({ checklists: [{ ...fix, tasks: fix.tasks.slice(1) }, after] })).on('POST board/reports/5/tasks/4/delete', 'lost')
+        await draw()
+        await open(5)
+        await userEvent.click(row_(2, 'Edit'))
+        await press('Delete')
+        expect(document.activeElement).toBe(row_(1, 'Edit'))
+
+        await userEvent.click(row_(4, 'Edit'))
+        await press('Delete')
+        expect(alerts()).toEqual(['This was not saved. Try again.'])
+        expect(document.activeElement).toBe(row_(4, 'Delete'))
+        server.on('POST board/reports/5/tasks/4/delete', five({ checklists: [fix, { ...after, tasks: [] }] }))
+        await press('Delete')
+        expect(document.activeElement).toBe(button('Edit', section(2)))
     })
 
     it('are added, renamed and deleted', async () => {
@@ -457,6 +496,7 @@ describe('the checklists', () => {
         await press('Delete')
         expect(confirm).toHaveBeenCalledWith('Delete this checklist and its tasks?')
         expect(section(7)).toBeNull()
+        expect(document.activeElement).toBe(button('Add a checklist'))
         expect(since()).toEqual([
             'POST board/reports/5/checklists {"title":"Checklist"}',
             'POST board/reports/5/checklists/7 {"title":"Later"}',
@@ -543,6 +583,25 @@ describe('the order of the tasks', () => {
         await server.give(`${MOVE}4/move`, { status: 409, body: { message: GONE, code: 'gone', data: recorded.conversation.data } })
         expect(ids()).toEqual([[2, 1, 3], [4]])
         expect(alerts()).toEqual([GONE])
+    })
+
+    it('leaves a task alone while its text is changed, and still counts it', async () => {
+        layOut()
+        await draw()
+        await open(5)
+        await userEvent.click(row_(1, 'Edit'))
+        const field = within(row(1)).getByLabelText('Task')
+        fireEvent.keyDown(field, { key: 'ArrowDown', altKey: true })
+        const text = dragData()
+        fireEvent.dragStart(field, { dataTransfer: text })
+        expect(text.types).toEqual([])
+        expect(since()).toEqual([])
+
+        const data = dragData()
+        fireEvent.dragStart(row(4), { dataTransfer: data })
+        at('drop', section(1), data, 210)
+        await settle()
+        expect(since()).toEqual([`${MOVE}4/move {"checklist":1,"above":1,"below":3}`])
     })
 
     it('does nothing where the task already is, or with anything else that is dragged', async () => {

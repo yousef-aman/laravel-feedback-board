@@ -103,7 +103,7 @@ describe('the labels', function () {
             ->call('saveLabel', $billing->id, 'Money', 'pink')->assertSet('planClosed', 'label-'.$billing->id);
         expect($billing->fresh()->only('name'))->toBe(['name' => 'Money'])->and(textsOf($detail, 'fb-tag--pink', 'fb-prop'))->toBe(['Money']);
 
-        $detail->call('openPlanForm', 'label-'.$billing->id)->call('deleteLabel', $billing->id);
+        $detail->call('openPlanForm', 'label-'.$billing->id)->call('deleteLabel', $billing->id)->assertSet('planClosed', 'label-new');
         expect(textsOf($detail, 'fb-choice'))->toBe(['Speed Edit'])->and(FeedbackLabel::count())->toBe(1);
     });
 
@@ -130,7 +130,8 @@ describe('the checklists', function () {
         $detail->call('openPlanForm', "list-{$id}")->call('saveChecklist', $id, 'Repair');
         expect($lists())->toBe(['Repair' => []]);
 
-        $detail->call('openPlanForm', "list-{$id}")->call('deleteChecklist', $id)->assertSet('planForm', null);
+        $detail->call('openPlanForm', "list-{$id}")->call('deleteChecklist', $id)->assertSet('planForm', null)->assertSet('planClosed', 'list-new')
+            ->call('openPlanForm', 'list-new')->assertSet('planClosed', null);
         expect($lists())->toBe([]);
     });
 
@@ -148,11 +149,14 @@ describe('the checklists', function () {
             ->call('moveTask', $tell, $fix, $find, $count)->assertSet('planClosed', null);
         expect($lists())->toBe(['Fix' => ['Find', 'Tell', 'Count once'], 'After' => []]);
 
-        $detail->call('checkTask', $find, false)->call('openPlanForm', "task-{$tell}")->call('deleteTask', $tell);
+        $detail->call('checkTask', $find, false)->call('openPlanForm', "task-{$tell}")->call('deleteTask', $tell)->assertSet('planClosed', "task-{$count}");
         expect($lists())->toBe(['Fix' => ['Find', 'Count once'], 'After' => []])->and(textsOf($detail, 'fb-task__done'))->toBe([]);
 
         $detail->call('saveTask', $tell, 'Again');
         expect(textsOf($detail, 'fb-notice', 'fb-checklists'))->toBe(['Somebody else has changed this in the meantime. This is how it stands now.']);
+
+        $detail->call('deleteTask', $count)->assertSet('planClosed', "task-{$find}")->call('deleteTask', $find)->assertSet('planClosed', "list-{$fix}")
+            ->call('deleteTask', $find)->assertSet('planClosed', null)->assertHasNoErrors();
     });
 });
 

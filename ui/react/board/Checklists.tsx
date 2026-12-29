@@ -4,7 +4,7 @@ import { addChecklist, addTask, changeTask, deleteChecklist, deleteTask, moveTas
 import type { Checklist, DeveloperReport, Task } from '../../core'
 import { Icon } from '../Icon'
 import { useScreen } from '../ScreenRoot'
-import { useFocusOnReturn } from '../useFocusBack'
+import { isFocusFree, useFocusOnReturn } from '../useFocusBack'
 import { TextForm } from './InlineForm'
 import type { PlanProps } from './Plan'
 
@@ -21,8 +21,9 @@ function isTask({ dataTransfer }: DragEvent): boolean {
     return dataTransfer.types.includes('task')
 }
 
+/** None while its text is being changed: the arrows and the mouse belong to the field then. */
 function taskAt(target: EventTarget): number | null {
-    const row = (target as Element).closest<HTMLElement>('[data-task]')
+    const row = (target as Element).closest<HTMLElement>('[data-task][draggable]')
 
     return row === null ? null : Number(row.dataset['task'])
 }
@@ -73,9 +74,10 @@ function withTask(report: DeveloperReport, id: number, change: Partial<Task>): D
 interface RowProps extends PlanProps {
     task: Task
     away: boolean
+    onDelete: () => void
 }
 
-function TaskRow({ task: { id, text, done }, report, reports, change, away }: RowProps) {
+function TaskRow({ task: { id, text, done }, report, reports, change, away, onDelete }: RowProps) {
     const { api, t } = useScreen()
     const uid = useId()
     const [editing, setEditing] = useState(false)
@@ -96,15 +98,8 @@ function TaskRow({ task: { id, text, done }, report, reports, change, away }: Ro
 
     if (editing) {
         return (
-            <li className="fb-task fb-task--editing">
-                <TextForm
-                    label={t('plan.task')}
-                    text={text}
-                    max={TEXT_MAX}
-                    onSave={save}
-                    onCancel={() => setEditing(false)}
-                    onDelete={() => void change(() => reports.save(() => deleteTask(api, report.id, id)))}
-                />
+            <li className="fb-task fb-task--editing" data-task={id}>
+                <TextForm label={t('plan.task')} text={text} max={TEXT_MAX} onSave={save} onCancel={() => setEditing(false)} onDelete={onDelete} />
             </li>
         )
     }
@@ -153,7 +148,13 @@ function NewTask({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) {
     )
 }
 
-function Heading({ list: { id, title, tasks }, titleId, report, reports, change }: PlanProps & { list: Checklist; titleId: string }) {
+interface HeadingProps extends PlanProps {
+    list: Checklist
+    titleId: string
+    onDelete: () => void
+}
+
+function Heading({ list: { id, title, tasks }, titleId, report, reports, change, onDelete }: HeadingProps) {
     const { api, t } = useScreen()
     const [editing, setEditing] = useState(false)
     const button = useFocusOnReturn()
@@ -164,7 +165,7 @@ function Heading({ list: { id, title, tasks }, titleId, report, reports, change 
     }
 
     function remove(): void {
-        if (window.confirm(t('plan.delete_checklist'))) void change(() => reports.save(() => deleteChecklist(api, report.id, id)))
+        if (window.confirm(t('plan.delete_checklist'))) onDelete()
     }
 
     if (editing) return <TextForm label={t('plan.title')} text={title} max={TITLE_MAX} onSave={save} onCancel={() => setEditing(false)} onDelete={remove} />
@@ -193,6 +194,12 @@ function Heading({ list: { id, title, tasks }, titleId, report, reports, change 
     )
 }
 
+/** What takes the focus next, once what is `gone` is gone: that had it. */
+interface Focus {
+    gone?: string
+    next: string
+}
+
 /** What is left to do for a report. A task is put anywhere by dragging it, or by Alt and an arrow key. */
 export function Checklists(props: PlanProps) {
     const { report, reports, change } = props
@@ -204,14 +211,29 @@ export function Checklists(props: PlanProps) {
     const button = useFocusOnReturn()
     const [dragged, setDragged] = useState<{ id: number; height: number } | null>(null)
     const [spot, setSpot] = useState<Spot | null>(null)
-    const follow = useRef<number | null>(null)
+    const focus = useRef<Focus | null>(null)
 
     useLayoutEffect(() => {
-        if (follow.current === null) return
-        // The browser drops the focus of an element that moves.
-        root.current?.querySelector<HTMLElement>(`[data-task="${follow.current}"] .fb-task__grip`)?.focus()
-        follow.current = null
+        const { current } = root
+        if (current === null || focus.current === null) return
+        const { gone, next } = focus.current
+        if (gone !== undefined && current.querySelector(gone) !== null) return
+        focus.current = null
+        if (gone === undefined || isFocusFree(current)) current.querySelector<HTMLElement>(next)?.focus()
     }, [lists])
+
+    async function remove(gone: string, next: string, write: () => Promise<DeveloperReport>): Promise<void> {
+        const mine = { gone, next }
+        focus.current = mine
+        if (!(await change(() => reports.save(write))) && focus.current === mine) focus.current = null
+    }
+
+    function removeTask(id: number, { id: list, tasks }: Checklist): void {
+        const at = tasks.findIndex((task) => task.id === id)
+        const beside = tasks[at + 1] ?? tasks[at - 1]
+        const next = beside === undefined ? `[data-checklist="${list}"] .fb-text-btn` : `[data-task="${beside.id}"] :is(.fb-pencil, .fb-input)`
+        void remove(`[data-task="${id}"]`, next, () => deleteTask(api, report.id, id))
+    }
 
     function put(id: number, spot: Spot): void {
         const tasks = lists.find((list) => list.id === spot.checklist)?.tasks
@@ -266,7 +288,8 @@ export function Checklists(props: PlanProps) {
         event.preventDefault()
         const next = event.repeat ? null : stepped(lists, id, event.key === 'ArrowUp' ? -1 : 1)
         if (next === null) return
-        follow.current = id
+        // The browser drops the focus of an element that moves.
+        focus.current = { next: `[data-task="${id}"] .fb-task__grip` }
         put(id, next)
     }
 
@@ -283,12 +306,17 @@ export function Checklists(props: PlanProps) {
 
                 return (
                     <section key={list.id} className="fb-section" data-checklist={list.id} aria-labelledby={`${uid}-${list.id}`}>
-                        <Heading list={list} titleId={`${uid}-${list.id}`} {...props} />
+                        <Heading
+                            list={list}
+                            titleId={`${uid}-${list.id}`}
+                            onDelete={() => void remove(`[data-checklist="${list.id}"]`, ':scope > div > .fb-btn', () => deleteChecklist(api, report.id, list.id))}
+                            {...props}
+                        />
                         <ul className="fb-tasks">
                             {list.tasks.map((task) => (
                                 <Fragment key={task.id}>
                                     {task === next && gap}
-                                    <TaskRow task={task} away={spot !== null && task.id === dragged?.id} {...props} />
+                                    <TaskRow task={task} away={spot !== null && task.id === dragged?.id} onDelete={() => removeTask(task.id, list)} {...props} />
                                 </Fragment>
                             ))}
                             {next === undefined && gap}

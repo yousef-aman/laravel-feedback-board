@@ -27,7 +27,7 @@ trait PlansReport
     #[Locked]
     public ?string $planForm = null;
 
-    /** What closed last, of both: its button takes the focus back. */
+    /** What closed last, of both, or what stands beside it when it was deleted: its button takes the focus. */
     #[Locked]
     public ?string $planClosed = null;
 
@@ -45,6 +45,7 @@ trait PlansReport
     {
         $this->guardPlan();
         $this->planForm = $form;
+        $this->planClosed = null;
         $this->resetErrorBag(['plan', 'tasks']);
     }
 
@@ -96,6 +97,7 @@ trait PlansReport
         $this->plan('plan', function () use ($label, $labels): void {
             $labels->delete($label);
             $this->closePlanForm();
+            $this->planClosed = 'label-new';
         });
     }
 
@@ -113,6 +115,7 @@ trait PlansReport
         $this->plan('tasks', function () use ($list, $lists): void {
             $lists->delete($this->item, $list);
             $this->closePlanForm();
+            $this->planClosed = 'list-new';
         });
     }
 
@@ -143,9 +146,26 @@ trait PlansReport
     public function deleteTask(int $task, EditChecklists $lists): void
     {
         $this->plan('tasks', function () use ($task, $lists): void {
+            $beside = $this->besideTask($task);
             $lists->deleteTask($this->item, $task);
             $this->closePlanForm();
+            $this->planClosed = $beside;
         });
+    }
+
+    /** The next task, or the one before the last, or the checklist of an only one. */
+    private function besideTask(int $task): ?string
+    {
+        foreach ($this->item->checklists()->with('tasks')->get() as $list) {
+            $ids = $list->tasks->modelKeys();
+            if (($at = array_search($task, $ids, true)) !== false) {
+                $beside = $ids[$at + 1] ?? $ids[$at - 1] ?? null;
+
+                return $beside === null ? 'list-'.$list->getKey() : 'task-'.$beside;
+            }
+        }
+
+        return null;
     }
 
     /** @return array{plan: ?array<string, mixed>, planLabels: list<array{id: int, name: string, color: string}>, planPeople: list<array{key: string, name: string}>, planAlone: bool} */

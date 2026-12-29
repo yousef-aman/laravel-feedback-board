@@ -202,7 +202,17 @@ export function useReports(): Reports {
     }
 
     async function save(write: () => Promise<DeveloperReport>, guess?: (report: DeveloperReport) => DeveloperReport): Promise<void> {
-        await heard(openId as number, changeReport(() => ask(write), guess))
+        const id = openId as number
+        // Something in steps goes on after its dialog was closed, and another report may be open by then.
+        if (opening.current.id !== id) {
+            await ask(write).catch((error: unknown) => {
+                tell(id, error)
+                throw error
+            })
+
+            return
+        }
+        await heard(id, changeReport(() => ask(write), guess))
     }
 
     function changeStatus(status: Status, picked: Status): Promise<void> {
