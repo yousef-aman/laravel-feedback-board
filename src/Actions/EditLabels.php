@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Actions;
 
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Enums\LabelColor;
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackLabel};
@@ -30,7 +30,9 @@ class EditLabels
     /** @throws PlanProblem */
     public function change(int $id, string $name, LabelColor $color): void
     {
-        $this->find($id)->update(['name' => $name, 'color' => $color]);
+        $label = FeedbackLabel::query()->find($id) ?? throw new PlanProblem;
+
+        $label->update(['name' => $name, 'color' => $color]);
     }
 
     /** From every report too. */
@@ -48,15 +50,11 @@ class EditLabels
             return;
         }
 
-        try {
-            $item->labels()->syncWithoutDetaching([$this->find($id)->getKey()]);
-        } catch (UniqueConstraintViolationException) {
-            // Somebody else put it on a moment ago.
-        }
-    }
-
-    private function find(int $id): FeedbackLabel
-    {
-        return FeedbackLabel::query()->find($id) ?? throw new PlanProblem;
+        DB::transaction(function () use ($item, $id): void {
+            $stored = $item->lockStored();
+            // Locked, so that nobody deletes it before it is on the report.
+            $label = FeedbackLabel::query()->sharedLock()->find($id) ?? throw new PlanProblem;
+            $stored->labels()->syncWithoutDetaching([$label->getKey()]);
+        });
     }
 }

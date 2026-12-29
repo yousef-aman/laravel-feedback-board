@@ -1,8 +1,9 @@
 <?php
 
 use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Facades\{Notification, Schema};
+use Illuminate\Support\Facades\{DB, Notification, Schema};
 use Illuminate\Testing\TestResponse;
+use YousefAman\FeedbackBoard\Actions\{EditChecklists, EditLabels};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\Support\ReportPresenter;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackChecklist, FeedbackItem, FeedbackLabel, FeedbackMember, FeedbackTask};
@@ -260,6 +261,20 @@ describe('checklists', function () {
         expect($this->getJson(route('feedback-board.api.v1.board.show'))->json('data.reports.0.tasks'))->toBe(['done' => 1, 'total' => 3]);
     });
 });
+
+it('holds the report first, so that nothing goes while something is put in it', function (Closure $change) {
+    $list = $this->item->checklists()->create(['title' => 'Fix']);
+    $label = FeedbackLabel::create(['name' => 'Phones', 'color' => 'red']);
+    DB::enableQueryLog();
+
+    $change($this->item, $list->id, $label->id);
+
+    expect(DB::getQueryLog()[0]['query'])->toStartWith('update '.DB::getQueryGrammar()->wrapTable('feedback_items').' set ');
+})->with([
+    'a label' => [fn (FeedbackItem $item, int $list, int $label) => app(EditLabels::class)->put($item, $label, true)],
+    'a task' => [fn (FeedbackItem $item, int $list) => app(EditChecklists::class)->addTask($item, $list, 'Ask')],
+    'a list that goes' => [fn (FeedbackItem $item, int $list) => app(EditChecklists::class)->delete($item, $list)],
+]);
 
 it('goes with its report', function () {
     $label = FeedbackLabel::create(['name' => 'Phones', 'color' => 'red']);

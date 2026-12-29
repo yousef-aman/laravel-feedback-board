@@ -29,15 +29,18 @@ class EditChecklists
 
     public function delete(FeedbackItem $item, int $checklist): void
     {
-        $item->checklists()->whereKey($checklist)->delete();
+        // Not while a task is on its way into the list.
+        DB::transaction(fn () => $item->lockStored()->checklists()->whereKey($checklist)->delete());
     }
 
     /** @throws PlanProblem */
     public function addTask(FeedbackItem $item, int $checklist, string $text): FeedbackTask
     {
-        $tasks = $this->checklist($item, $checklist)->tasks();
+        return DB::transaction(function () use ($item, $checklist, $text): FeedbackTask {
+            $tasks = $this->checklist($item->lockStored(), $checklist)->tasks();
 
-        return $tasks->create(['text' => $text, 'position' => (int) $tasks->max('position') + 1]);
+            return $tasks->create(['text' => $text, 'position' => (int) $tasks->max('position') + 1]);
+        });
     }
 
     /**

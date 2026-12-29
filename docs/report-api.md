@@ -990,7 +990,7 @@ The limits count per user, by guard and user id. A request that is sent again co
 |---|---|---|
 | Create | 10 a minute | The config key `api.rate_limit` (`feedback-board.api.rate_limit`). |
 | Add a file to a report or a comment | 60 a minute, together | Fixed. |
-| Reply and answer | 20 a minute, together | Fixed. |
+| Reply, answer and [change a text](#change-a-text) | 20 a minute, together | Fixed. |
 
 The other routes have no limit. The report form (Livewire) has no limit of its own.
 

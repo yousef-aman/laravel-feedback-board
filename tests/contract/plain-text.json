@@ -16,5 +16,6 @@
     {"markdown":"**bold *both* bold** and ***all***","text":"bold both bold and all"},
     {"markdown":"1\\. not a list\n\n\\- nor this\n\n\\# nor this","text":"1. not a list\n\n- nor this\n\n# nor this"},
     {"markdown":"  \n","text":""},
-    {"markdown":"(https://example.com/a)é) and (انظر https://example.com/a)ثم)\n\n(https://example.com/a)猫) (https://example.com/a)𠀀)","text":"(https://example.com/a)é) and (انظر https://example.com/a)ثم)\n\n(https://example.com/a)猫) (https://example.com/a)𠀀)"}
+    {"markdown":"(https://example.com/a)é) and (انظر https://example.com/a)ثم)\n\n(https://example.com/a)猫) (https://example.com/a)𠀀)","text":"(https://example.com/a)é) and (انظر https://example.com/a)ثم)\n\n(https://example.com/a)猫) (https://example.com/a)𠀀)"},
+    {"markdown":"\u00a0 pasted\n\n- \u00a0**indented**\u00a0\n- \u00a0\n\n\u00a0last\u00a0","text":"\u00a0 pasted\n\n- \u00a0indented\u00a0\n- \u00a0\n\n\u00a0last\u00a0"}
 ]
