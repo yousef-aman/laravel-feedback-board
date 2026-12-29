@@ -40,3 +40,20 @@ it('writes a plain text as Markdown that reads the same', function (string $text
     'addresses' => ['See https://example.com/a_b_c?d=*e* and www.example.com/_x_'],
     'arabic' => ["لا يعمل\n1. زر *الحفظ*"],
 ]);
+
+/** The library cuts such an address in the middle of a letter, and half a letter fails in JSON and in the database. */
+it('ends an address before a letter, never inside one', function (string $markdown, string $url, string $after) {
+    $html = (string) Markdown::html($markdown);
+
+    expect(json_encode($html))->not->toBeFalse()
+        ->and($html)->toContain('href="'.$url.'">'.$url.'</a>'.$after.'</p>')
+        ->and(PlainText::of($markdown))->toBe($markdown);
+})->with([
+    'two bytes' => ['(https://example.com/a)é)', 'https://example.com/a)', 'é)'],
+    'arabic' => ['(see https://example.com/a)ثم)', 'https://example.com/a)ث', 'م)'],
+    'three bytes' => ['(https://example.com/a)猫)', 'https://example.com/a)', '猫)'],
+    'four bytes' => ['(https://example.com/a)𠀀)', 'https://example.com/a)', '𠀀)'],
+    'the same address twice' => ['(https://example.com/a)é) (https://example.com/a)è)', 'https://example.com/a)', 'è)'],
+    'more brackets' => ['(https://example.com/a))é)', 'https://example.com/a))', 'é)'],
+    'whole letters' => ['(https://example.com/é)', 'https://example.com/é', ')'],
+]);

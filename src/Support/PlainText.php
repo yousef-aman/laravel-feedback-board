@@ -50,6 +50,7 @@ final class PlainText
             $environment = new Environment(['max_nesting_level' => 20]);
             $environment->addExtension(new CommonMarkCoreExtension());
             $environment->addExtension(new GithubFlavoredMarkdownExtension());
+            $environment->addInlineParser(new Autolinks(), 10); // before the library's own
             self::$parser = new MarkdownParser($environment);
         }
 

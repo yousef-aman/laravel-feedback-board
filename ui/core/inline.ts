@@ -314,9 +314,17 @@ export function bareAddress(text: string, at: number): string | null {
     let end = match.length
     while (end > 1 && '?!.,:*_~'.includes(match.charAt(end - 1))) end--
     const url = match.slice(0, end).replace(/(?!^)&[a-z0-9]+;$/i, '')
-    const extra = url.endsWith(')') ? url.split(')').length - url.split('(').length : 0
 
-    return extra > 0 ? url.slice(0, -extra) : url
+    // What it closes without opening is the sentence's. The server counts that in bytes; no reader cuts a letter in two.
+    let extra = url.endsWith(')') ? url.split(')').length - url.split('(').length : 0
+    let kept = url.length
+    while (extra > 0) {
+        const letter = kept > 1 && (url.codePointAt(kept - 2) as number) > 0xffff ? url.slice(kept - 2, kept) : url.charAt(kept - 1)
+        kept -= letter.length
+        extra -= new TextEncoder().encode(letter).length
+    }
+
+    return url.slice(0, kept)
 }
 
 /** Where a link's address without angle brackets ends: at a space or at a parenthesis it did not open. */

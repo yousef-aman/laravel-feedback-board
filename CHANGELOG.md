@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The webhook and the runner's task say how a text is written.** The webhook has `item.description_format` and `change.body_format`, and the task for the AI runner `item.description_format`, each `plain` or `markdown`. A receiver that shows these texts should now expect Markdown.
 - **E-mails, Slack and AI triage get a formatted text without its signs.** The name of an image stands in its place. The same goes for what a reporter wrote in a GitHub issue; the team's own replies are posted there as Markdown.
 
+### Fixed
+
+- **An address in brackets no longer breaks the letter after it.** In an AI analysis, a text like `(see https://example.com/a)é)` was cut in the middle of the `é`, which JSON cannot hold, so the report could not be shown.
+
 ### Upgrading
 
 - Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). `update_feedback_tables_add_text_columns` is for formatted texts, images between the lines and edits; until it has run, every field is a plain one. `create_feedback_plan_tables` is for labels, due dates, members and checklists; until it has run, the board does not show them.

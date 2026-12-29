@@ -78,6 +78,7 @@ final class Markdown
         ]);
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
+        $environment->addInlineParser(new Autolinks(), 10); // before the library's own
         $environment->addExtension(new ExternalLinkExtension());
         $environment->addEventListener(DocumentParsedEvent::class, function (DocumentParsedEvent $event): void {
             $images = $nodes = [];
