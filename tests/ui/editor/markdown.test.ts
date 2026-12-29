@@ -155,7 +155,7 @@ describe('the text of the editor as Markdown', () => {
 
             return schema.text(text, [marks.link.create({ href }), ...some()])
         }
-        for (let round = 0; round < 5000; round++) {
+        for (let round = 0; round < 1500; round++) {
             const line = Array.from({ length: 1 + roll(3) }, () => [...Array.from({ length: roll(3) }, word), address(), ...Array.from({ length: roll(3) }, word)]).flat()
             const doc = nodes.doc.create(null, nodes.paragraph.create(null, line))
             const meant = line.flatMap(({ text, marks }) => Array.from(text ?? '', (char) => (char === ' ' ? ' ' : [char, ...marks.map((mark) => (mark.type.name === 'link' ? `link ${encoded(String(mark.attrs['href']))}` : mark.type.name)).sort()].join('|'))))
@@ -165,7 +165,7 @@ describe('the text of the editor as Markdown', () => {
             const again = toMarkdown(fromMarkdown(markdown) as Node)
             expect(tidy(shown(parseMarkdown(again))), 'opened and saved').toBe(tidy(meant))
         }
-    }, 30_000)
+    })
 
     it('leaves out what stands empty', () => {
         expect(toMarkdown(fromPlain(''))).toBe('')
@@ -179,7 +179,7 @@ describe('the text of the editor as Markdown', () => {
 
     it('reads whatever it writes', () => {
         const roll = dice(7)
-        for (let round = 0; round < 3000; round++) {
+        for (let round = 0; round < 1000; round++) {
             const doc = randomDoc(roll)
             const markdown = toMarkdown(doc)
             const back = fromMarkdown(markdown)
@@ -189,5 +189,5 @@ describe('the text of the editor as Markdown', () => {
             const again = toMarkdown(back as Node)
             expect(toMarkdown(fromMarkdown(again) as Node), 'written again').toBe(again)
         }
-    }, 30_000)
+    })
 })

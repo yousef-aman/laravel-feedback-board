@@ -205,4 +205,4 @@ it('asks only for texts that the configuration has, in every state', async () =>
     // And the configuration has nothing else, except what the other screen says of the same things.
     const others = new Set(keysOf(reportsScreen.strings))
     expect([...known].filter((key) => !asked.has(key) && !others.has(key))).toEqual(['activity.sentence.replied'])
-}, 20_000)
+})

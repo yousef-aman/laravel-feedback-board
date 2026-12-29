@@ -58,7 +58,7 @@ function known(key: string): boolean {
 }
 
 // Walks through every state in one go, which takes long on a busy machine.
-it('asks only for texts that the configuration has, in every state', { timeout: 30_000 }, async () => {
+it('asks only for texts that the configuration has, in every state', async () => {
     const { conversation } = REPORTS
     const comments = conversation.comments.map((comment) => ({ ...comment, mine: false }))
     server.on('GET reports/5', data({ ...conversation, comments }))
