@@ -235,7 +235,7 @@ return [
         'only_you' => 'Other developers appear here once they have opened the board.',
         'new_label' => 'New label',
         'name' => 'Name',
-        'color' => 'Colour',
+        'color' => 'Color',
         'colors' => [
             'gray' => 'Gray', 'red' => 'Red', 'orange' => 'Orange', 'yellow' => 'Yellow',
             'green' => 'Green', 'blue' => 'Blue', 'purple' => 'Purple', 'pink' => 'Pink',

@@ -111,7 +111,7 @@ describe('the labels', function () {
         $detail = detail()->call('openPlan', 'labels')->call('saveLabel', null, $name, $color)->assertSet('planForm', 'label-new');
 
         expect(textsOf($detail, 'fb-notice', 'fb-plan')[0])->toContain($error)->and(FeedbackLabel::count())->toBe(0);
-    })->with([['  ', 'red', 'Name'], [str_repeat('x', 51), 'red', 'Name'], ['Speed', 'black', 'Colour']]);
+    })->with([['  ', 'red', 'Name'], [str_repeat('x', 51), 'red', 'Name'], ['Speed', 'black', 'Color']]);
 
     it('say when somebody deleted one', function () {
         detail()->call('openPlan', 'labels')->call('putLabel', 9, true)->assertHasErrors('plan')->assertDispatched('feedback-updated');
