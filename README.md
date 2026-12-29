@@ -20,7 +20,7 @@ Your users press a button on the page where something went wrong, write a line a
 
 Everything stays in your own app and your own database.
 
-![Demo: a customer reports a bug with a screenshot; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; then the same board in other languages, right to left included](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
+![Demo: a customer reports a bug, with a word in bold and a screenshot in the text; a coding agent reads the report over MCP, fixes the code and writes the reply, which is sent once the developer approves it in the terminal; the customer reads the reply and confirms the fix; the board shows the confirmation and the last 30 days in numbers; the next card is dragged to another column and gets labels, a member, a due date and a finished task; then the same board in other languages, right to left included, light and dark](https://raw.githubusercontent.com/yousef-aman/laravel-feedback-board/main/.github/demo.gif)
 
 ## Pick your language
 
