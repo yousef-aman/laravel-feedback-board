@@ -80,6 +80,7 @@ impl Documents<'_> {
                 "extensions": settings.allowed_extensions(),
             },
             "types": self.types(),
+            "editor": self.editor(),
             "strings": self.form_texts(),
         }))
     }

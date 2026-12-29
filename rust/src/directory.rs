@@ -21,6 +21,9 @@ pub trait Directory: Send + Sync {
 
     // Those who hear about what reporters write.
     fn developers(&self) -> Answer<'_, Vec<Person>>;
+
+    // The same without the addresses of the settings, which are no users.
+    fn known_developers(&self) -> Answer<'_, HashMap<String, Person>>;
 }
 
 // Someone whom a row names, as the application knows them now.
@@ -90,12 +93,7 @@ impl<U: FeedbackUser> Directory for Users<U> {
                 query = query.connection(connection);
             }
 
-            Ok(query
-                .get::<U>()
-                .await?
-                .into_iter()
-                .map(|user| (user.auth_id().to_string(), user.feedback_person()))
-                .collect())
+            Ok(query.get::<U>().await?.iter().map(known).collect())
         })
     }
 
@@ -114,6 +112,20 @@ impl<U: FeedbackUser> Directory for Users<U> {
             Ok(find().await?.iter().map(U::feedback_person).collect())
         })
     }
+
+    fn known_developers(&self) -> Answer<'_, HashMap<String, Person>> {
+        Box::pin(async move {
+            let Some(find) = &self.developers else {
+                return Ok(HashMap::new());
+            };
+
+            Ok(find().await?.iter().map(known).collect())
+        })
+    }
+}
+
+fn known<U: FeedbackUser>(user: &U) -> (String, Person) {
+    (user.auth_id().to_string(), user.feedback_person())
 }
 
 // A number isn't a JSON string, and every other kind of ID is.

@@ -6,8 +6,8 @@ use serde_json::{Map, Value, json};
 
 use crate::directory::Directory;
 use crate::models::{
-    ActivityAction, AuthorRole, FeedbackActivity, FeedbackAttachment, FeedbackComment,
-    FeedbackItem, FeedbackPreparedReply, ReporterAnswer,
+    ActivityAction, AuthorRole, FeedbackActivity, FeedbackAttachment, FeedbackChecklist,
+    FeedbackComment, FeedbackItem, FeedbackPreparedReply, ReporterAnswer,
 };
 use crate::pages;
 use crate::person::Person;
@@ -40,7 +40,8 @@ const USER_WRITTEN: [&str; 13] = [
 ];
 
 // Every field is named here, so that the name and the email address of the reporter never get out.
-pub async fn present(report: &FeedbackItem, thread_page: i64) -> laravel::Result<Value> {
+pub async fn present(mut report: FeedbackItem, thread_page: i64) -> laravel::Result<Value> {
+    report.load_plan().await?;
     let files = FeedbackAttachment::query()
         .filter(FeedbackAttachment::feedback_item_id.eq(report.id))
         .order_by(FeedbackAttachment::id)
@@ -68,21 +69,31 @@ pub async fn present(report: &FeedbackItem, thread_page: i64) -> laravel::Result
             ("url", json!(route!(pages::board, [("report", report.id)])?)),
             ("title", json!(report.title)),
             ("description", json!(report.description)),
+            ("description_format", json!(report.description_format)),
             ("type", json!(report.r#type)),
             ("status", json!(report.status)),
             ("priority", json!(report.priority)),
+            (
+                "labels",
+                unless_empty(report.labels.iter().map(|label| json!(label.name))),
+            ),
+            ("due_on", json!(report.due_on)),
+            (
+                "checklists",
+                unless_empty(report.checklists.iter().map(checklist)),
+            ),
             ("created_at", json!(iso(report.created_at))),
             ("page_url", json!(meta("url").and_then(without_query))),
             ("locale", json!(meta("locale"))),
             ("browser", json!(meta("user_agent"))),
-            ("triage", triage(report)),
+            ("triage", triage(&report)),
             (
                 "context",
                 json!(context.filter(|_| has_context(report.meta.as_ref()))),
             ),
-            ("links", links(report)),
-            ("reporter_answer", reporter_answer(report).await?),
-            ("prepared_reply", prepared_reply(report).await?),
+            ("links", links(&report)),
+            ("reporter_answer", reporter_answer(&report).await?),
+            ("prepared_reply", prepared_reply(&report).await?),
         ]
         .into_iter()
         .filter(|(_, value)| !value.is_null() && value != "")
@@ -162,6 +173,9 @@ fn comment(
     }
     document["internal"] = comment.is_internal.into();
     document["body"] = json!(comment.body);
+    if let Some(format) = comment.body_format {
+        document["body_format"] = json!(format);
+    }
     document["attachments"] = files
         .iter()
         .filter(|file| file.feedback_comment_id == Some(comment.id))
@@ -179,13 +193,38 @@ fn name(id: &str, people: &HashMap<String, Person>) -> String {
 }
 
 fn file(file: &FeedbackAttachment) -> Value {
-    json!({
+    let mut document = json!({
         "id": file.id,
         "name": file.original_name,
         "mime": file.mime,
         "size": file.size,
         "image": is_image(file),
-    })
+    });
+    // Where it stands in a Markdown text: ![name](image:KEY).
+    if let Some(key) = &file.inline_key {
+        document["key"] = json!(key);
+    }
+
+    document
+}
+
+fn checklist(checklist: &FeedbackChecklist) -> Value {
+    let tasks: Vec<_> = checklist
+        .tasks
+        .iter()
+        .map(|task| json!({ "text": task.text, "done": task.done }))
+        .collect();
+
+    json!({ "title": checklist.title, "tasks": tasks })
+}
+
+fn unless_empty(values: impl Iterator<Item = Value>) -> Value {
+    let values: Vec<_> = values.collect();
+
+    match values.is_empty() {
+        true => Value::Null,
+        false => values.into(),
+    }
 }
 
 fn is_image(file: &FeedbackAttachment) -> bool {
@@ -298,7 +337,8 @@ mod tests {
 
     use super::*;
     use crate::documents::developer::queries::count_queries;
-    use crate::factories::{developer, reporter};
+    use crate::factories::{add_plan, developer, reporter};
+    use crate::models::TextFormat;
     use crate::support::create;
 
     async fn says(report: &FeedbackItem, length: usize) -> laravel::Result<i64> {
@@ -334,20 +374,20 @@ mod tests {
             (2, &ids[..2], false),
             (3, &[][..], false),
         ] {
-            let document = present(&report, page).await?;
+            let document = present(report.clone(), page).await?;
             assert_eq!(shown(&document), comments);
             assert_eq!(document["has_older"], has_older);
             assert_eq!(document["comments_total"], 4);
         }
 
         let long = says(&report, 40_000).await?;
-        let document = present(&report, 1).await?;
+        let document = present(report.clone(), 1).await?;
         assert_eq!(shown(&document), [long]);
         assert_eq!(
             document["comments"][0]["body"].as_str().unwrap().len(),
             40_000
         );
-        assert_eq!(shown(&present(&report, 2).await?), ids[2..]);
+        assert_eq!(shown(&present(report.clone(), 2).await?), ids[2..]);
         Ok(())
     }
 
@@ -368,7 +408,7 @@ mod tests {
                 .await?;
         }
 
-        let document = present(&report, 1).await?;
+        let document = present(report.clone(), 1).await?;
         let text = document.to_string();
 
         assert!(!text.contains(&lena.person.name));
@@ -393,13 +433,64 @@ mod tests {
                     .create()
                     .await?;
                 FeedbackAttachment::factory().on(&report).create().await?;
+                add_plan(&report).await?;
             }
             let before = queries.load(Ordering::Relaxed);
-            present(&report, 1).await?;
+            present(report.clone(), 1).await?;
             counts.push(queries.load(Ordering::Relaxed) - before);
         }
 
         assert_eq!(counts[0], counts[1]);
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn an_agent_reads_the_plan_and_how_texts_are_written() -> laravel::Result<()> {
+        let report = create!(FeedbackItem::factory() {
+            description: Some("Press **Save**: ![a.png](image:abcd12345)"),
+            description_format: Some(TextFormat::Markdown),
+            due_on: Some(laravel::time::civil::date(2026, 11, 5)),
+        })
+        .await?;
+        create!(FeedbackAttachment::factory().on(&report) { inline_key: Some("abcd12345") })
+            .await?;
+        create!(FeedbackComment::factory().on(&report) {
+            body: "**Again**",
+            body_format: Some(TextFormat::Markdown),
+        })
+        .await?;
+        add_plan(&report).await?;
+
+        let document = present(report, 1).await?;
+
+        assert_eq!(document["description_format"], "markdown");
+        assert_eq!(document["attachments"][0]["key"], "abcd12345");
+        assert_eq!(document["comments"][0]["body_format"], "markdown");
+        assert_eq!(document["labels"], json!(["Phones"]));
+        assert_eq!(document["due_on"], "2026-11-05");
+        assert_eq!(
+            document["checklists"],
+            json!([{
+                "title": "Now",
+                "tasks": [{ "text": "Ask", "done": true }, { "text": "Fix", "done": false }],
+            }])
+        );
+        Ok(())
+    }
+
+    #[laravel::test(app = create)]
+    async fn what_is_not_set_is_left_out() -> laravel::Result<()> {
+        let report = FeedbackItem::factory().create().await?;
+        FeedbackAttachment::factory().on(&report).create().await?;
+        FeedbackComment::factory().on(&report).create().await?;
+
+        let document = present(report, 1).await?;
+
+        for name in ["description_format", "labels", "due_on", "checklists"] {
+            assert_eq!(document.get(name), None, "{name}");
+        }
+        assert_eq!(document["attachments"][0].get("key"), None);
+        assert_eq!(document["comments"][0].get("body_format"), None);
         Ok(())
     }
 
@@ -417,7 +508,7 @@ mod tests {
             })
             .await?;
         }
-        let answer = present(&report, 1).await?["reporter_answer"].clone();
+        let answer = present(report.clone(), 1).await?["reporter_answer"].clone();
         assert_eq!(answer["answer"], "not_fixed");
         assert_eq!(answer["comment_id"], 8);
 
@@ -426,11 +517,14 @@ mod tests {
             reporter_answered_at: Some(laravel::now()),
         })
         .await?;
-        let answer = present(&fixed, 1).await?["reporter_answer"].clone();
+        let answer = present(fixed.clone(), 1).await?["reporter_answer"].clone();
         assert_eq!(answer.get("comment_id"), None);
 
         let silent = FeedbackItem::factory().create().await?;
-        assert_eq!(present(&silent, 1).await?.get("reporter_answer"), None);
+        assert_eq!(
+            present(silent.clone(), 1).await?.get("reporter_answer"),
+            None
+        );
         Ok(())
     }
 

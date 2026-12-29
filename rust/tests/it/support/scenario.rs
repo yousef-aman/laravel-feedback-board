@@ -6,6 +6,7 @@ use laravel::db::{self, AssertSqlSafe, Driver, values};
 use laravel::model::create;
 use laravel::storage::{self, FakeDisk};
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -37,6 +38,9 @@ impl Scenario {
                 "feedback_prepared_replies",
                 last_id(&rows["prepared_replies"]),
             ),
+            ("feedback_labels", last_id(&rows["labels"])),
+            ("feedback_checklists", last_id(&rows["checklists"])),
+            ("feedback_tasks", last_task_id(&rows["checklists"])),
         ] {
             count_from(table, last + 1).await?;
         }
@@ -79,6 +83,16 @@ impl Scenario {
             scenario.insert_read(row).await?;
         }
 
+        for row in rows["labels"].as_array().unwrap() {
+            insert_label(row).await?;
+        }
+        for row in rows["members"].as_array().unwrap() {
+            scenario.insert_member(row).await?;
+        }
+        for row in rows["checklists"].as_array().unwrap() {
+            insert_checklist(row).await?;
+        }
+
         Ok(scenario)
     }
 
@@ -103,6 +117,9 @@ impl Scenario {
                 reporter_email: reporter.map(|user| &user.email),
                 title: row["title"].as_str(),
                 description: row["description"].as_str(),
+                description_format: row["description_format"].as_str(),
+                edited_at: time(&row["edited_at"]),
+                due_on: row["due_on"].as_str().map(|day| day.parse::<Date>().unwrap()),
                 r#type: row["type"].as_str(),
                 status: row["status"].as_str(),
                 priority: row["priority"].as_str(),
@@ -134,6 +151,8 @@ impl Scenario {
                 author_id: &author_id,
                 author_role: row["role"].as_str(),
                 body: row["body"].as_str(),
+                body_format: row["body_format"].as_str(),
+                edited_at: time(&row["edited_at"]),
                 is_internal: row["internal"].as_bool(),
                 created_at: time(&row["created_at"]),
                 updated_at: time(&row["created_at"]),
@@ -173,6 +192,7 @@ impl Scenario {
                 original_name: row["name"].as_str(),
                 mime: row["mime"].as_str(),
                 size: row["size"].as_i64(),
+                inline_key: row["inline_key"].as_str(),
                 created_at: time(&row["created_at"]),
                 updated_at: time(&row["created_at"]),
             })
@@ -189,11 +209,12 @@ impl Scenario {
             _ => (None, None),
         };
         let properties = match action {
-            "assigned" | "unassigned" => {
-                let (assignee_type, assignee_id) = self.columns(&row["assignee"]);
+            "assigned" | "unassigned" | "member_added" | "member_removed" => {
+                let person = row.get("member").unwrap_or(&row["assignee"]);
+                let (assignee_type, assignee_id) = self.columns(person);
                 Some(json!({ "assignee_type": assignee_type, "assignee_id": assignee_id }))
             }
-            "priority_changed" | "type_changed" => {
+            "priority_changed" | "type_changed" | "due_changed" => {
                 Some(json!({ "from": row["from"], "to": row["to"] }))
             }
             "reporter_reopened" => Some(json!({ "comment_id": row["comment"] })),
@@ -302,6 +323,20 @@ impl Scenario {
         Ok(())
     }
 
+    async fn insert_member(&self, row: &Value) -> laravel::Result<()> {
+        let (member_type, member_id) = self.columns(&row["person"]);
+
+        db::table("feedback_item_members")
+            .insert(values! {
+                feedback_item_id: row["report"].as_i64(),
+                member_type: member_type,
+                member_id: member_id,
+            })
+            .await?;
+
+        Ok(())
+    }
+
     fn columns(&self, key: &Value) -> (Option<&'static str>, Option<String>) {
         let person = key.as_str().map(|key| self.person(key));
 
@@ -331,6 +366,69 @@ fn last_id(rows: &Value) -> i64 {
         .filter_map(|row| row["id"].as_i64())
         .max()
         .unwrap()
+}
+
+fn last_task_id(checklists: &Value) -> i64 {
+    let checklists = checklists.as_array().unwrap();
+
+    checklists
+        .iter()
+        .flat_map(|checklist| checklist["tasks"].as_array().unwrap())
+        .filter_map(|task| task["id"].as_i64())
+        .max()
+        .unwrap()
+}
+
+async fn insert_label(row: &Value) -> laravel::Result<()> {
+    let now = laravel::now();
+    db::table("feedback_labels")
+        .insert(values! {
+            id: row["id"].as_i64(),
+            name: row["name"].as_str(),
+            color: row["color"].as_str(),
+            created_at: &now,
+            updated_at: &now,
+        })
+        .await?;
+    for report in row["reports"].as_array().unwrap() {
+        db::table("feedback_item_label")
+            .insert(values! {
+                feedback_item_id: report.as_i64(),
+                feedback_label_id: row["id"].as_i64(),
+            })
+            .await?;
+    }
+
+    Ok(())
+}
+
+// The tasks are in the order of the list.
+async fn insert_checklist(row: &Value) -> laravel::Result<()> {
+    let now = laravel::now();
+    db::table("feedback_checklists")
+        .insert(values! {
+            id: row["id"].as_i64(),
+            feedback_item_id: row["report"].as_i64(),
+            title: row["title"].as_str(),
+            created_at: &now,
+            updated_at: &now,
+        })
+        .await?;
+    for (position, task) in (1..).zip(row["tasks"].as_array().unwrap()) {
+        db::table("feedback_tasks")
+            .insert(values! {
+                id: task["id"].as_i64(),
+                feedback_checklist_id: row["id"].as_i64(),
+                text: task["text"].as_str(),
+                done: task["done"].as_bool(),
+                position: position,
+                created_at: &now,
+                updated_at: &now,
+            })
+            .await?;
+    }
+
+    Ok(())
 }
 
 // A database server counts on from the rows of earlier tests, and the recordings start at 1.

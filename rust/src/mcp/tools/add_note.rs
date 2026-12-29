@@ -5,7 +5,7 @@ use super::arguments::{must, text};
 use super::{Arguments, report_id, said, tool};
 use crate::actions::comments::{self, NewComment};
 use crate::mcp::access::Agent;
-use crate::models::AuthorRole;
+use crate::models::{AuthorRole, TextFormat};
 
 pub const NAME: &str = "add_note";
 
@@ -45,6 +45,7 @@ pub async fn run(arguments: &Arguments, agent: &Agent) -> laravel::Result<CallTo
         author: &agent.owner,
         role: AuthorRole::Ai,
         body,
+        format: TextFormat::Plain,
         is_internal: true,
     })
     .await?;

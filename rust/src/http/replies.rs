@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::new_comment::NewComment;
 use crate::current_user::CurrentUser;
 use crate::documents::reporter;
-use crate::models::{AuthorRole, FeedbackItem, ReportPolicy};
+use crate::models::{AuthorRole, FeedbackItem, ReportPolicy, TextFormat};
 use crate::texts::Texts;
 
 // Together with the answers to "Did this fix the problem?".
@@ -18,7 +18,10 @@ pub struct NewReply {
     // PostgreSQL refuses a text that has a NUL in it.
     #[validate(not_regex(r"\x00"), max_length(16_000))]
     body: Option<String>,
+    format: Option<TextFormat>,
     file: Option<UploadedFile>,
+    #[validate(regex(r"^[a-z0-9]{8,32}$"))]
+    key: Option<String>,
 }
 
 pub async fn store(
@@ -35,7 +38,9 @@ pub async fn store(
         role: AuthorRole::Reporter,
         is_internal: false,
         body: input.body,
+        format: input.format,
         file: input.file,
+        key: input.key,
     };
     let id = reply
         .save(request.headers(), &user, &texts.current())

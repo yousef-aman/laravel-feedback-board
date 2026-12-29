@@ -57,6 +57,24 @@ impl<'a> Desk<'a> {
             .await
     }
 
+    // The id of the checklist, and those of its tasks.
+    pub async fn add_checklist(&self, title: &str, tasks: &[&str]) -> (i64, Vec<i64>) {
+        let added = self.change("/checklists", json!({ "title": title })).await;
+        let mut report = added.assert_status(201).json();
+        let last = |report: &Value| {
+            let lists = report["data"]["checklists"].as_array().unwrap();
+            lists.last().unwrap().clone()
+        };
+        let id = last(&report)["id"].as_i64().unwrap();
+        for text in tasks {
+            let path = format!("/checklists/{id}/tasks");
+            let added = self.change(&path, json!({ "text": text })).await;
+            report = added.assert_status(201).json();
+        }
+
+        (id, ids_of_tasks(&last(&report)))
+    }
+
     #[cfg(feature = "mcp")]
     pub async fn finish(&self) -> laravel::Result<()> {
         db::table("feedback_items")
@@ -88,4 +106,13 @@ impl<'a> Desk<'a> {
             )
             .await
     }
+}
+
+pub fn ids_of_tasks(checklist: &Value) -> Vec<i64> {
+    let tasks = checklist["tasks"].as_array().unwrap();
+
+    tasks
+        .iter()
+        .map(|task| task["id"].as_i64().unwrap())
+        .collect()
 }

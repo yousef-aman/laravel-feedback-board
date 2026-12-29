@@ -108,6 +108,9 @@ async fn a_reply_is_saved_and_answered_with_the_report(app: Application) -> lara
             "role": "reporter",
             "mine": true,
             "body": "It happens in Safari too.",
+            "format": "plain",
+            "edited_at": null,
+            "editable": true,
             "created_at": time,
             "attachments": [],
         }])

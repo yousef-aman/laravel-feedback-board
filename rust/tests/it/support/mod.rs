@@ -2,6 +2,7 @@ mod contract;
 pub mod pictures;
 mod rows;
 mod scenario;
+mod statements;
 mod users;
 
 use std::env;
@@ -21,8 +22,9 @@ use serde_json::{Value, json};
 #[cfg(feature = "mcp")]
 pub use contract::differences;
 pub use contract::{assert_recorded, recording};
-pub use rows::{comment_by, file_of, time_of};
+pub use rows::{comment_by, file_of, file_with, time_of};
 pub use scenario::Scenario;
+pub use statements::{Statements, assert_locks_a_report};
 pub use users::{Account, Member, User};
 
 // The address without a signed query, as a program without a page sends to it.

@@ -4,8 +4,9 @@ use laravel::str;
 use crate::FeedbackUser;
 use crate::current_user::CurrentUser;
 use crate::models::{
-    ActivityAction, FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackComment,
-    FeedbackItem, FeedbackPreparedReply, PreparedReplyState, ReplyImage, ReportType, Status, Via,
+    ActivityAction, FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackChecklist,
+    FeedbackComment, FeedbackItem, FeedbackLabel, FeedbackMember, FeedbackPreparedReply,
+    FeedbackTask, LabelColor, PreparedReplyState, ReplyImage, ReportType, Status, Via,
 };
 use crate::support::User;
 
@@ -25,6 +26,39 @@ pub async fn developer() -> laravel::Result<CurrentUser> {
 
 pub async fn reporter() -> laravel::Result<CurrentUser> {
     Ok((&User::factory().create().await?).into())
+}
+
+// Another label, another member, and a checklist with one task of two done.
+pub async fn add_plan(report: &FeedbackItem) -> laravel::Result<()> {
+    let label = create!(FeedbackLabel {
+        name: "Phones",
+        color: LabelColor::Red
+    })
+    .await?;
+    report.labels().attach([label.id]).await?;
+    let member = developer().await?;
+    create!(FeedbackMember {
+        feedback_item_id: report.id,
+        member_type: &member.kind,
+        member_id: &member.id,
+    })
+    .await?;
+    let checklist = create!(FeedbackChecklist {
+        feedback_item_id: report.id,
+        title: "Now"
+    })
+    .await?;
+    for (position, text) in [(1, "Ask"), (2, "Fix")] {
+        create!(FeedbackTask {
+            feedback_checklist_id: checklist.id,
+            text,
+            done: position == 1,
+            position,
+        })
+        .await?;
+    }
+
+    Ok(())
 }
 
 #[factory(FeedbackItem)]

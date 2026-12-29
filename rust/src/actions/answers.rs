@@ -8,7 +8,7 @@ use super::reports;
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackReopened;
 use crate::models::{
-    ActivityAction, AuthorRole, FeedbackActivity, FeedbackItem, ReporterAnswer, Status,
+    ActivityAction, AuthorRole, FeedbackActivity, FeedbackItem, ReporterAnswer, Status, TextFormat,
 };
 
 pub enum Answer {
@@ -55,6 +55,7 @@ async fn reopen(
                 author: reporter,
                 role: AuthorRole::Reporter,
                 body: &note,
+                format: TextFormat::Plain,
                 is_internal: false,
             });
             Some(reply.await?.id)

@@ -75,7 +75,7 @@ async fn strip(report: FeedbackItem, kind: &str, id: &str) -> laravel::Result<()
         .pluck(FeedbackComment::id)
         .await?;
 
-    delete_files(
+    files::delete_attachments(
         FeedbackAttachment::feedback_item_id.eq(report.id)
             & (FeedbackAttachment::feedback_comment_id.is_null()
                 | FeedbackAttachment::feedback_comment_id.is_in(theirs.clone())),
@@ -151,27 +151,13 @@ pub async fn delete_report(report_id: i64) -> laravel::Result<bool> {
         for (disk, path) in pictures {
             files::delete_after_commit(disk, path).await?;
         }
-        delete_files(FeedbackAttachment::feedback_item_id.eq(report_id)).await?;
+        files::delete_attachments(FeedbackAttachment::feedback_item_id.eq(report_id)).await?;
         // The database deletes what belongs to it.
         report.delete().await?;
 
         Ok(true)
     })
     .await
-}
-
-async fn delete_files(which: Condition) -> laravel::Result<()> {
-    let attachments = FeedbackAttachment::query()
-        .filter(which.clone())
-        .lock_for_update()
-        .get()
-        .await?;
-    FeedbackAttachment::query().filter(which).delete().await?;
-    for attachment in attachments {
-        files::delete_after_commit(attachment.disk, attachment.path).await?;
-    }
-
-    Ok(())
 }
 
 #[cfg(test)]

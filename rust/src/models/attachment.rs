@@ -16,6 +16,8 @@ pub struct FeedbackAttachment {
     pub size: i64,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+    // Where the picture stands in a Markdown text: `![name](image:KEY)`.
+    pub inline_key: Option<String>,
 }
 
 impl FeedbackAttachment {

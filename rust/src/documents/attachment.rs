@@ -11,6 +11,7 @@ pub fn attachment(file: &FeedbackAttachment) -> laravel::Result<Value> {
         "name": file.original_name,
         "url": route!(attachments::show, [("feedback_attachment", file.id)])?,
         "image": file.is_image(),
+        "key": file.inline_key,
         "size": file.size,
         "created_at": iso(file.created_at),
     }))

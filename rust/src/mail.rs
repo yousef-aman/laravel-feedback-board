@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use laravel::event::{Event, listener};
@@ -21,7 +22,7 @@ struct Letter<'a> {
     audience: Audience,
     report: &'a FeedbackItem,
     // What someone wrote. A reply can be only pictures, and is empty then.
-    quote: Option<&'a str>,
+    quote: Option<Cow<'a, str>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +68,7 @@ async fn a_report_was_answered(event: Event<FeedbackReplied>) {
             kind,
             audience,
             report: &report,
-            quote: Some(&comment.body),
+            quote: Some(comment.plain_body()),
         }
         .send(comment.author())
         .await
@@ -95,7 +96,7 @@ async fn a_report_was_finished(event: Event<FeedbackStatusChanged>) {
             kind,
             audience: Audience::Reporter,
             report: &report,
-            quote: reply.as_ref().map(|reply| reply.body.as_str()),
+            quote: reply.as_ref().map(FeedbackComment::plain_body),
         }
         .send((Some(user_type), Some(&event.actor_id)))
         .await
@@ -113,7 +114,7 @@ async fn a_report_was_reopened(event: Event<FeedbackReopened>) {
             kind: "reopened",
             audience: Audience::Developers,
             report: &report,
-            quote: note.as_ref().map(|note| note.body.as_str()),
+            quote: note.as_ref().map(FeedbackComment::plain_body),
         }
         .send(reporter_of(&report))
         .await
@@ -225,7 +226,7 @@ impl Letter<'_> {
         let greeting = text("greeting");
         let salutation = text("salutation");
         let button = text("view_report");
-        let quote = self.quote.map(str::trim);
+        let quote = self.quote.as_deref().map(str::trim);
         let mut after = Vec::new();
         if quote == Some("") {
             after.push(text("reply_images"));
@@ -247,7 +248,7 @@ impl Letter<'_> {
                 "report" => json!({
                     "id": report.id,
                     "title": title,
-                    "description": report.description,
+                    "description": report.plain_description(),
                     "type": report.r#type,
                     "type_label": type_label,
                     "status": report.status,

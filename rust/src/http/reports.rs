@@ -11,7 +11,9 @@ use super::once::{self, Once, Purpose};
 use crate::context::{Context, PageRoute};
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackCreated;
-use crate::models::{ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType};
+use crate::models::{
+    ActivityAction, FeedbackActivity, FeedbackItem, ReportPolicy, ReportType, TextFormat,
+};
 use crate::pages;
 use crate::settings::Settings;
 use crate::signed_query::SignedQuery;
@@ -31,6 +33,7 @@ pub struct NewReport {
     title: String,
     #[validate(not_regex(r"\x00"), max_length(16_000))]
     description: Option<String>,
+    format: Option<TextFormat>,
     // Nothing in here is checked, because it must never cost the report.
     page: Option<Value>,
 }
@@ -92,6 +95,10 @@ async fn save(
     once: &Once,
 ) -> laravel::Result<i64> {
     let now = laravel::now().timestamp();
+    let format = input
+        .description
+        .as_ref()
+        .and_then(|_| input.format?.stored());
 
     db::transaction(async |_| {
         let report = create!(FeedbackItem {
@@ -106,6 +113,7 @@ async fn save(
                 .map(|email| cut(email, MAX_REPORTER)),
             title: &input.title,
             description: input.description.as_ref(),
+            description_format: format,
             r#type: input.r#type,
             meta: Some(origin),
             created_at: now,
@@ -192,6 +200,7 @@ mod tests {
             r#type: ReportType::Bug,
             title: "The button is gone".to_owned(),
             description: None,
+            format: None,
             page: None,
         };
 

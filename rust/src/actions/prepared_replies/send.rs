@@ -9,7 +9,7 @@ use crate::current_user::CurrentUser;
 use crate::directory;
 use crate::models::{
     AuthorRole, FeedbackAttachment, FeedbackComment, FeedbackItem, FeedbackPreparedReply,
-    PreparedReplyState, ReplyImage, ReportPolicy, Status, Via,
+    PreparedReplyState, ReplyImage, ReportPolicy, Status, TextFormat, Via,
 };
 
 pub async fn send(
@@ -58,6 +58,7 @@ async fn deliver(
         author: &author,
         role: AuthorRole::Developer,
         body: &reply.body,
+        format: TextFormat::Plain,
         is_internal: false,
     })
     .await?;

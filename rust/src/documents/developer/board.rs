@@ -3,15 +3,17 @@ use std::collections::HashSet;
 
 use laravel::db::{self, col};
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde_json::{Value, json};
 
-use super::{cover, numbers};
+use super::{cover, numbers, plan};
 use crate::actions::places;
 use crate::current_user::CurrentUser;
 use crate::documents::attachment::attachment;
 use crate::models::{
-    FeedbackAttachment, FeedbackComment, FeedbackItem, FeedbackPreparedReply, FeedbackRead,
-    Priority, ReportType, ReporterAnswer, Status,
+    FeedbackAttachment, FeedbackChecklist, FeedbackComment, FeedbackItem, FeedbackMember,
+    FeedbackPreparedReply, FeedbackRead, FeedbackTask, Priority, ReportType, ReporterAnswer,
+    Status,
 };
 use crate::names::Names;
 use crate::person;
@@ -36,12 +38,15 @@ pub struct Card {
     assignee_type: Option<String>,
     assignee_id: Option<String>,
     board_position: Option<i64>,
+    due_on: Option<Date>,
     // When the developer opened it.
     read_at: Option<Timestamp>,
     replies: i64,
     internal: i64,
     unread: i64,
     attachments: i64,
+    tasks: i64,
+    done_tasks: i64,
 }
 
 impl Card {
@@ -60,10 +65,13 @@ pub async fn board(developer: &CurrentUser) -> laravel::Result<Value> {
     cards.sort_by_key(|card| Reverse(places::position(card.board_position, card.created_at)));
     let covers = cover::of_every_report().await?;
     let waiting = with_a_waiting_reply().await?;
+    let mut labels = plan::labels_of_every_report().await?;
+    let members = plan::members_of_every_report().await?;
     let names = Names::of(
         cards
             .iter()
-            .map(|card| (card.assignee_type.as_deref(), card.assignee_id.as_deref())),
+            .map(|card| (card.assignee_type.as_deref(), card.assignee_id.as_deref()))
+            .chain(members.values().flatten().map(FeedbackMember::as_someone)),
     )
     .await?;
 
@@ -92,11 +100,25 @@ pub async fn board(developer: &CurrentUser) -> laravel::Result<Value> {
                 "news": { "new": card.is_new_to(developer, start), "unread": card.unread },
                 "answer": card.reporter_answer,
                 "prepared": card.status.is_open() && waiting.contains(&card.id),
+                "labels": labels.remove(&card.id).unwrap_or_default(),
+                "due_on": card.due_on,
+                "members": members
+                    .get(&card.id)
+                    .into_iter()
+                    .flatten()
+                    .map(|member| names.get(member.as_someone()))
+                    .collect::<Vec<_>>(),
+                "tasks": (card.tasks > 0)
+                    .then(|| json!({ "done": card.done_tasks, "total": card.tasks })),
             }))
         })
         .collect::<laravel::Result<Vec<_>>>()?;
 
-    Ok(json!({ "reports": reports, "numbers": numbers::of(&cards).await? }))
+    Ok(json!({
+        "reports": reports,
+        "numbers": numbers::of(&cards).await?,
+        "labels": plan::labels().await?,
+    }))
 }
 
 async fn cards(developer: &CurrentUser, start: Timestamp) -> laravel::Result<Vec<Card>> {
@@ -112,6 +134,13 @@ async fn cards(developer: &CurrentUser, start: Timestamp) -> laravel::Result<Vec
     let files = db::table("feedback_attachments")
         .select([col("*").count()])
         .filter(FeedbackAttachment::feedback_item_id.eq(FeedbackItem::id));
+    let tasks = db::table("feedback_tasks")
+        .join(
+            "feedback_checklists",
+            FeedbackTask::feedback_checklist_id.eq(FeedbackChecklist::id),
+        )
+        .select([col("*").count()])
+        .filter(FeedbackChecklist::feedback_item_id.eq(FeedbackItem::id));
 
     db::table("feedback_items")
         .left_join(
@@ -134,6 +163,7 @@ async fn cards(developer: &CurrentUser, start: Timestamp) -> laravel::Result<Vec
             "assignee_type",
             "assignee_id",
             "board_position",
+            "due_on",
             "read_at",
         ])
         .add_select([
@@ -150,6 +180,10 @@ async fn cards(developer: &CurrentUser, start: Timestamp) -> laravel::Result<Vec
                 .filter(is_later)
                 .alias("unread"),
             files.alias("attachments"),
+            tasks.clone().alias("tasks"),
+            tasks
+                .filter(FeedbackTask::done.eq(true))
+                .alias("done_tasks"),
         ])
         .order_by(FeedbackItem::created_at.desc())
         .order_by(FeedbackItem::id.desc())
@@ -180,7 +214,7 @@ mod tests {
     use super::*;
     use crate::actions::reports;
     use crate::documents::developer::queries::count_queries;
-    use crate::factories::{developer, reporter};
+    use crate::factories::{add_plan, developer, reporter};
     use crate::models::{AuthorRole, PreparedReplyState, Via};
     use crate::support::{create, with_agents};
 
@@ -228,6 +262,7 @@ mod tests {
                     "confirmed": 0,
                     "not_yet": 0,
                 },
+                "labels": [],
             })
         );
         Ok(())
@@ -533,6 +568,7 @@ mod tests {
                     .approved_by(&omar, Via::Board)
                     .create()
                     .await?;
+                add_plan(&report).await?;
             }
 
             Ok(())
@@ -546,7 +582,10 @@ mod tests {
         add(9).await?;
         queries.store(0, Ordering::Relaxed);
 
-        assert_eq!(each(&omar, "id").await?.len(), 12);
+        assert_eq!(
+            each(&omar, "tasks").await?,
+            vec![json!({ "done": 1, "total": 2 }); 12]
+        );
         assert_eq!(queries.load(Ordering::Relaxed), of_three);
         Ok(())
     }

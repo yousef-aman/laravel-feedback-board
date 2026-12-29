@@ -25,7 +25,7 @@ pub fn assert_recorded(name: &str, answer: &Value) {
     );
 }
 
-// This edition has one kind of users, and the framework's own address for the stylesheet.
+// This edition has one kind of users, and the framework's own addresses for its files.
 fn as_this_edition(text: &str) -> String {
     let text = ["guard=web&", "guard=client&"]
         .iter()
@@ -34,6 +34,10 @@ fn as_this_edition(text: &str) -> String {
     text.replace(
         "/feedback-board/assets/stylesheet?",
         "/vendor/feedback-board/feedback-board.css?",
+    )
+    .replace(
+        "/feedback-board/assets/editor?",
+        "/vendor/feedback-board/editor.js?",
     )
 }
 
@@ -47,6 +51,7 @@ fn with_words(text: &str) -> String {
         ("user=", "USER"),
         ("signature=", "SIGNATURE"),
         ("feedback-board.css?id=", "VERSION"),
+        ("editor.js?id=", "VERSION"),
         ("fbk_", "KEY"),
     ];
 

@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::prepared_reply::writer;
+use crate::current_user::CurrentUser;
 use crate::documents::attachment::attachment;
 use crate::models::{
     ActivityAction, Assignee, AuthorRole, FeedbackActivity, FeedbackAttachment, FeedbackComment,
@@ -75,13 +76,16 @@ impl Feed {
     pub fn entries(
         &self,
         report: &FeedbackItem,
+        developer: &CurrentUser,
         files: &[FeedbackAttachment],
         names: &Names,
     ) -> laravel::Result<Vec<Value>> {
         let mut entries = Vec::new();
         for comment in &self.comments {
             let place = (comment.created_at.as_second(), true, comment.id);
-            entries.push((place, self.comment(comment, report, files, names)?));
+            let mut entry = self.comment(comment, report, files, names)?;
+            entry["editable"] = comment.is_editable_by(developer, report).into();
+            entries.push((place, entry));
         }
         for change in &self.changes {
             let place = (change.created_at.as_second(), false, change.id);
@@ -119,6 +123,8 @@ impl Feed {
             "name": name,
             "internal": comment.is_internal,
             "body": comment.body,
+            "format": comment.format(),
+            "edited_at": comment.edited_at.map(iso),
             "created_at": iso(comment.created_at),
             "attachments": files,
             "written_by": reply.map(|reply| writer(reply, names)),
@@ -138,7 +144,7 @@ impl Feed {
                         .and_then(|to| Priority::deserialize(to).ok())
                 )
             }
-            ActivityAction::TypeChanged => json!(change.text("to")),
+            ActivityAction::TypeChanged | ActivityAction::DueChanged => json!(change.text("to")),
             _ => Value::Null,
         };
 
@@ -161,7 +167,6 @@ mod tests {
     use laravel::testing::prelude::*;
 
     use super::*;
-    use crate::current_user::CurrentUser;
     use crate::documents::developer;
     use crate::documents::developer::queries::count_queries;
     use crate::factories::developer;
@@ -305,6 +310,30 @@ mod tests {
                 (None, None),
                 property("to", json!("feature")),
                 json!({ "action": "type_changed", "to": "feature" }),
+            ),
+            (
+                ActivityAction::DueChanged,
+                (None, None),
+                property("to", json!("2026-11-05")),
+                json!({ "action": "due_changed", "to": "2026-11-05" }),
+            ),
+            (
+                ActivityAction::DueChanged,
+                (None, None),
+                property("to", json!(null)),
+                json!({ "action": "due_changed" }),
+            ),
+            (
+                ActivityAction::MemberAdded,
+                (None, None),
+                assigned(Some(&sara.id)),
+                json!({ "action": "member_added", "assignee": "Sara" }),
+            ),
+            (
+                ActivityAction::MemberRemoved,
+                (None, None),
+                assigned(Some("999999")),
+                json!({ "action": "member_removed", "assignee": "#999999" }),
             ),
             (
                 ActivityAction::ReporterConfirmed,

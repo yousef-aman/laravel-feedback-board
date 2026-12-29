@@ -5,15 +5,18 @@ use serde_json::{Value, json};
 use super::context::{context, web_link};
 use super::cover;
 use super::feed::Feed;
+use super::plan;
 use super::prepared_reply::prepared_reply;
 use crate::current_user::CurrentUser;
 use crate::documents::attachment::{attachment, attachments};
-use crate::models::{FeedbackAttachment, FeedbackItem, FeedbackPreparedReply, FeedbackRead};
+use crate::models::{
+    FeedbackAttachment, FeedbackItem, FeedbackMember, FeedbackPreparedReply, FeedbackRead,
+};
 use crate::names::Names;
 use crate::time::iso;
 
 // The developer has read the report now.
-pub async fn report(report: FeedbackItem, developer: &CurrentUser) -> laravel::Result<Value> {
+pub async fn report(mut report: FeedbackItem, developer: &CurrentUser) -> laravel::Result<Value> {
     // Before the rest is loaded, so that a comment that comes in the meantime stays unread.
     FeedbackRead::mark(report.id, developer).await?;
 
@@ -22,14 +25,18 @@ pub async fn report(report: FeedbackItem, developer: &CurrentUser) -> laravel::R
         .order_by(FeedbackAttachment::id)
         .get()
         .await?;
+    report.load_plan().await?;
     let feed = Feed::of(&report).await?;
     let reply = FeedbackPreparedReply::waiting_on(&report).await?;
     let names = Names::of(
-        feed.everyone().chain(iter::once(report.assignee())).chain(
-            reply
-                .iter()
-                .flat_map(|reply| [reply.writer(), reply.approver()]),
-        ),
+        feed.everyone()
+            .chain(iter::once(report.assignee()))
+            .chain(report.members.iter().map(FeedbackMember::as_someone))
+            .chain(
+                reply
+                    .iter()
+                    .flat_map(|reply| [reply.writer(), reply.approver()]),
+            ),
     )
     .await?;
     let refs = report.external_refs.as_ref();
@@ -39,6 +46,9 @@ pub async fn report(report: FeedbackItem, developer: &CurrentUser) -> laravel::R
         "type": report.r#type,
         "title": report.title,
         "description": report.description,
+        "format": report.format(),
+        "edited_at": report.edited_at.map(iso),
+        "editable": report.is_editable_by(developer),
         "status": report.status,
         "priority": report.priority,
         "created_at": iso(report.created_at),
@@ -49,8 +59,12 @@ pub async fn report(report: FeedbackItem, developer: &CurrentUser) -> laravel::R
         "attachments": attachments(&files)?,
         "context": context(&report),
         "pull_request": refs.and_then(|refs| refs["pr_url"].as_str()).and_then(web_link),
-        "feed": feed.entries(&report, &files, &names)?,
+        "feed": feed.entries(&report, developer, &files, &names)?,
         "prepared": reply.map(|reply| prepared_reply(&reply, &names)).transpose()?,
+        "labels": report.labels.iter().map(|label| label.id).collect::<Vec<_>>(),
+        "due_on": report.due_on,
+        "members": plan::members(&report, &names),
+        "checklists": report.checklists.iter().map(plan::checklist).collect::<Vec<_>>(),
     }))
 }
 
@@ -124,6 +138,7 @@ mod tests {
                 "name": name,
                 "url": format!("http://localhost/feedback-board/attachments/{}", file.id),
                 "image": mime == "image/png",
+                "key": null,
                 "size": 512,
                 "created_at": time,
             }));
@@ -136,6 +151,9 @@ mod tests {
                 "type": "bug",
                 "title": "Save does nothing",
                 "description": "Twice.\nNothing.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "status": "in_review",
                 "priority": "urgent",
                 "created_at": time,
@@ -153,11 +171,18 @@ mod tests {
                     "name": "Dana",
                     "internal": true,
                     "body": "See the **log**.",
+                    "format": "plain",
+                    "edited_at": null,
+                    "editable": true,
                     "created_at": time,
                     "attachments": [files[0]],
                     "written_by": null,
                 }],
                 "prepared": null,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "checklists": [],
             })
         );
         Ok(())
@@ -386,7 +411,7 @@ mod tests {
     }
 
     #[laravel::test(app = create_with_agents)]
-    async fn a_longer_conversation_needs_no_more_queries() -> laravel::Result<()> {
+    async fn a_longer_conversation_and_plan_need_no_more_queries() -> laravel::Result<()> {
         let omar = developer().await?;
         let report = FeedbackItem::factory().create().await?;
         FeedbackPreparedReply::factory()
@@ -419,6 +444,7 @@ mod tests {
                     properties: json!({ "assignee_type": "user", "assignee_id": &author.id }),
                 })
                 .await?;
+                factories::add_plan(&report).await?;
             }
 
             Ok(())
@@ -433,6 +459,9 @@ mod tests {
         let document = read(&report, &omar).await?;
 
         assert_eq!(document["feed"].as_array().unwrap().len(), 24);
+        for part in ["labels", "members", "checklists"] {
+            assert_eq!(document[part].as_array().unwrap().len(), 12, "{part}");
+        }
         assert_eq!(queries.load(Ordering::Relaxed), of_three);
         Ok(())
     }

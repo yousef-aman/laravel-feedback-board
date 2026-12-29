@@ -70,7 +70,13 @@ async fn a_page_of_the_application_has_the_same_documents(app: Application) -> l
         let script = script.as_str().unwrap();
         assert!(script.contains("/screens.js?id="), "{script}");
         app.get(script).await.assert_ok();
+
+        let editor = page.prop(&format!("{screen}.config.editor")).unwrap();
+        assert_eq!(editor, &shared["editor"]);
     }
+    let script = shared["editor"]["url"].as_str().unwrap();
+    assert!(script.contains("/editor.js?id="), "{script}");
+    app.get(script).await.assert_ok();
     Ok(())
 }
 

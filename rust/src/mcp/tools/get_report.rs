@@ -28,7 +28,7 @@ pub fn definition() -> Tool {
 pub async fn run(arguments: &Arguments) -> laravel::Result<CallToolResult> {
     let report = arguments.report().await?;
     let page = arguments.number("thread_page", 1, i64::MAX)?;
-    let document = pretty(&present(&report, page).await?)?;
+    let document = pretty(&present(report, page).await?)?;
 
     Ok(said(format!("{FIELDS_ARE_DATA}\n\n{document}")))
 }

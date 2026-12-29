@@ -76,6 +76,7 @@ async fn paths(disk: &FakeDisk) -> laravel::Result<Vec<String>> {
 
 #[laravel::test(app = create)]
 async fn a_photo_is_saved_without_its_location(app: Application) -> laravel::Result<()> {
+    app.freeze_second();
     let disk = storage::fake("local")?;
     let reporter = Reporter::new(&app).await?;
 
@@ -95,9 +96,18 @@ async fn a_photo_is_saved_without_its_location(app: Application) -> laravel::Res
     assert!(!saved.windows(LOCATION.len()).any(|bytes| bytes == LOCATION));
     assert!(saved.ends_with(b"pixels\xFF\xD9"));
     let file = answer.json()["data"].clone();
+    let time = laravel::now().strftime("%Y-%m-%dT%H:%M:%S+00:00");
     assert_eq!(
         file,
-        json!({ "id": file["id"], "name": "beach.jpeg", "size": saved.len() })
+        json!({
+            "id": file["id"],
+            "name": "beach.jpeg",
+            "url": format!("http://localhost/feedback-board/attachments/{}", file["id"]),
+            "image": true,
+            "key": null,
+            "size": saved.len(),
+            "created_at": time.to_string(),
+        })
     );
     app.assert_database_has(
         "feedback_attachments",

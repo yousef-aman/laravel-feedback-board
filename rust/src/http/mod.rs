@@ -2,6 +2,7 @@ pub mod agent_keys;
 pub mod answers;
 pub mod attachments;
 pub mod config;
+pub mod edits;
 pub mod my_reports;
 pub mod prepared_images;
 pub mod replies;
@@ -69,6 +70,12 @@ pub fn routes(route: &mut Router, settings: &Settings) {
                             attachments::store_on_comment,
                         )
                         .middleware((limit("files", attachments::PER_MINUTE), uploads(settings)));
+                    route
+                        .post("/reports/{feedback_item}/edit", edits::report)
+                        .middleware(limit("replies", replies::PER_MINUTE));
+                    route
+                        .post("/comments/{feedback_comment}/edit", edits::comment)
+                        .middleware(limit("replies", replies::PER_MINUTE));
                     route.post("/agent-keys", agent_keys::store);
                     route.post("/agent-keys/{id}/revoke", agent_keys::revoke);
                 });

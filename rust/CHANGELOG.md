@@ -5,6 +5,23 @@ All notable changes to the crate `laravel-feedback-board` are documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**After this upgrade, run the new migrations** with `laravel migrate`. The package needs their columns and tables, and does not work without them.
+
+### Added
+
+- **Formatted texts.** The details of a report, the replies and the internal notes are written in an editor with bold, italic, headings, lists and links. Texts are stored as Markdown, and HTML in them is shown as text. Older texts stay as they were.
+- **Images between the lines.** A picture that is pasted or dropped in a text lands where the cursor is. An image from another address is never loaded.
+- **Edits.** Reporters can correct their own reports and replies, and developers their own replies and notes. An edited text says so, with the time. An edit sends no mail and no event, and a text in a closed or declined report stays as it is. When the text was changed in another window in the meantime, the editor says so and keeps what was typed.
+- **Labels, due dates, members and checklists on the board**, for developers only. A reporter does not see them on any screen, in any mail or in the API. The board can be filtered by a label.
+- **The same in the JSON API**, as in the package for PHP. Texts have `format`, `edited_at` and `editable`, files have `key`, and there are routes for the edits and for the four things on the board.
+- **More for coding agents.** `get_report` returns the labels, the due date and the checklists. It says which texts are Markdown, and which file is an image between the lines. No tool changes any of these.
+
+### Changed
+
+- **A mail shows a formatted text without the signs of Markdown**, with the name of an image in its place. This is also true for `quote` and `report.description` in a template of your own.
+
 ## [0.2.0] - 2026-12-28
 
 For `laravel-rust` 0.7. An app that stays on 0.5 keeps version 0.1 of this package.

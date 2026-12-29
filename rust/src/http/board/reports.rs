@@ -8,7 +8,7 @@ use crate::actions::reports;
 use crate::current_user::CurrentUser;
 use crate::documents::developer;
 use crate::http::new_comment::NewComment;
-use crate::models::{AuthorRole, FeedbackItem, Priority, Status};
+use crate::models::{AuthorRole, FeedbackItem, Priority, Status, TextFormat};
 use crate::texts::Texts;
 
 #[laravel::input]
@@ -41,9 +41,12 @@ pub struct Comment {
     // PostgreSQL refuses a text that has a NUL in it.
     #[validate(not_regex(r"\x00"), max_length(16_000))]
     body: Option<String>,
+    format: Option<TextFormat>,
     #[validate(required)]
     internal: bool,
     file: Option<UploadedFile>,
+    #[validate(regex(r"^[a-z0-9]{8,32}$"))]
+    key: Option<String>,
 }
 
 pub async fn show(
@@ -111,7 +114,9 @@ pub async fn comment(
         role: AuthorRole::Developer,
         is_internal: input.internal,
         body: input.body,
+        format: input.format,
         file: input.file,
+        key: input.key,
     };
     let id = comment
         .save(request.headers(), &user, &texts.current())

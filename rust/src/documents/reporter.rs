@@ -89,7 +89,7 @@ pub async fn report(mut report: FeedbackItem, reporter: &CurrentUser) -> laravel
     let comments = report
         .conversation
         .iter()
-        .map(|comment| public_comment(comment, reporter))
+        .map(|comment| public_comment(comment, &report, reporter))
         .collect::<laravel::Result<Vec<_>>>()?;
     let page = report.meta.as_ref().and_then(|meta| meta["url"].as_str());
 
@@ -97,7 +97,10 @@ pub async fn report(mut report: FeedbackItem, reporter: &CurrentUser) -> laravel
         "id": report.id,
         "type": report.r#type,
         "title": report.title,
-        "description": report.description.as_deref().filter(|text| !text.trim().is_empty()),
+        "description": report.shown_description(),
+        "format": report.format(),
+        "edited_at": report.edited_at.map(iso),
+        "editable": report.is_editable_by(reporter),
         "status": report.status,
         "created_at": iso(report.created_at),
         "page_url": page.filter(|address| !address.trim().is_empty()),
@@ -110,12 +113,21 @@ pub async fn report(mut report: FeedbackItem, reporter: &CurrentUser) -> laravel
     }))
 }
 
-fn public_comment(comment: &FeedbackComment, reporter: &CurrentUser) -> laravel::Result<Value> {
+fn public_comment(
+    comment: &FeedbackComment,
+    report: &FeedbackItem,
+    reporter: &CurrentUser,
+) -> laravel::Result<Value> {
+    let is_reply = comment.author_role == AuthorRole::Reporter;
+
     Ok(json!({
         "id": comment.id,
         "role": comment.author_role,
         "mine": comment.is_written_by(reporter),
         "body": comment.body,
+        "format": comment.format(),
+        "edited_at": comment.edited_at.map(iso),
+        "editable": is_reply && comment.is_editable_by(reporter, report),
         "created_at": iso(comment.created_at),
         "attachments": attachments(&comment.attachments)?,
     }))

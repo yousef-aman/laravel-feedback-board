@@ -1,7 +1,7 @@
 mod kind;
 mod metadata;
 
-use laravel::db;
+use laravel::db::{self, Condition};
 use laravel::http::UploadedFile;
 use laravel::model::create;
 use laravel::storage::{self, Disk};
@@ -22,6 +22,7 @@ const MAX_EXTENSION: usize = 20;
 pub struct Upload {
     file: UploadedFile,
     kind: Kind,
+    key: Option<String>,
 }
 
 impl Upload {
@@ -51,7 +52,17 @@ impl Upload {
     ) -> laravel::Result<Option<Self>> {
         let kind = kind::allowed_kind(&file, allowed).await?;
 
-        Ok(kind.map(|kind| Self { file, kind }))
+        Ok(kind.map(|kind| Self {
+            file,
+            kind,
+            key: None,
+        }))
+    }
+
+    // The name that the text has for an image between its lines.
+    pub fn with_key(mut self, key: Option<String>) -> Self {
+        self.key = key.filter(|_| is_image(Some(&self.kind.mime), self.file.client_name()));
+        self
     }
 
     pub fn size(&self) -> u64 {
@@ -71,6 +82,7 @@ impl Upload {
             name: shortened(self.file.client_name()),
             mime: self.kind.mime.clone(),
             size: self.file.size().try_into()?,
+            key: self.key.clone(),
         })
     }
 
@@ -103,6 +115,7 @@ pub struct StoredFile {
     name: String,
     pub mime: String,
     pub size: i64,
+    key: Option<String>,
 }
 
 impl StoredFile {
@@ -115,6 +128,7 @@ impl StoredFile {
             original_name: &self.name,
             mime: Some(&self.mime),
             size: self.size,
+            inline_key: self.key.as_ref(),
         })
         .await
     }
@@ -221,6 +235,20 @@ pub fn disk(name: &str) -> laravel::Result<Disk> {
         laravel::report(error);
         laravel::abort!(404)
     })
+}
+
+pub async fn delete_attachments(which: Condition) -> laravel::Result<()> {
+    let attachments = FeedbackAttachment::query()
+        .filter(which.clone())
+        .lock_for_update()
+        .get()
+        .await?;
+    FeedbackAttachment::query().filter(which).delete().await?;
+    for attachment in attachments {
+        delete_after_commit(attachment.disk, attachment.path).await?;
+    }
+
+    Ok(())
 }
 
 // A disk can't undo a delete, so it waits until the change is saved.

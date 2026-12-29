@@ -32,7 +32,7 @@ name = "feedback_board"
 
 [features]
 # The server that a developer's coding agent connects to.
-mcp = ["dep:base64", "dep:regex", "dep:rmcp", "dep:unicode-normalization"]
+mcp = ["dep:base64", "dep:rmcp", "dep:unicode-normalization"]
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -44,7 +44,7 @@ hmac = "0.13"
 # The same version as in laravel-rust-http, which detects the type of an upload.
 infer = "0.19"
 laravel-rust = { version = "0.7", default-features = false, features = ["database", "minijinja"] }
-regex = { version = "1", optional = true }
+regex = "1"
 rmcp = { version = "3.17", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

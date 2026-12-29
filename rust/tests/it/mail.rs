@@ -17,7 +17,8 @@ use crate::board::BOARD;
 use crate::board::desk::Desk;
 use crate::support::pictures::PNG;
 use crate::support::{
-    REPORTS, User, configure, create, host, report, report_address, send_report, with_agents,
+    REPORTS, User, comment_by, configure, create, host, report, report_address, send_report,
+    with_agents,
 };
 
 const DEVELOPERS: (&str, &str) = (
@@ -316,6 +317,65 @@ async fn a_reply_goes_to_the_other_side(app: Application) -> laravel::Result<()>
     let (_, text) = texts_of(&mail, &desk.lena.email);
     assert!(text.contains("Which one?") && !text.contains("Between us."));
     assert!(text.contains(&format!("/feedback-board/feedback?report={}", desk.report)));
+    Ok(())
+}
+
+#[laravel::test(app = with_addresses)]
+async fn a_formatted_text_reads_without_its_signs(app: Application) -> laravel::Result<()> {
+    let desk = Desk::new(&app).await?;
+    let body = "It is **fixed**. See ![x.png](image:none12345)";
+
+    for (format, quote) in [("markdown", "It is fixed. See x.png"), ("plain", body)] {
+        let mail = mail::fake();
+        let reply = json!({ "body": body, "format": format, "internal": false });
+        desk.change("/comments", reply).await.assert_successful();
+
+        let (_, text) = texts_of(&mail, &desk.lena.email);
+        assert!(text.contains(quote), "{text}");
+    }
+    let mail = mail::fake();
+    write(
+        &app,
+        &desk.lena,
+        format!("{REPORTS}/{}/replies", desk.report),
+        json!({ "body": body, "format": "markdown" }),
+    )
+    .await;
+    let (_, text) = texts_of(&mail, "omar@app.test");
+    assert!(text.contains("It is fixed. See x.png"), "{text}");
+    Ok(())
+}
+
+#[laravel::test(app = with_addresses)]
+async fn nobody_is_written_to_about_an_edit_or_the_plan(app: Application) -> laravel::Result<()> {
+    let desk = Desk::new(&app).await?;
+    let comment = comment_by(&desk.lena, "reporter", desk.report, false).await?;
+    let mail = mail::fake();
+
+    let text = json!({
+        "title": "Save fails",
+        "description": null,
+        "body": "Now fixed.",
+        "format": "plain",
+        "edited_at": null,
+    });
+    for address in [
+        format!("{REPORTS}/{}/edit", desk.report),
+        format!("/feedback-board/api/v1/comments/{comment}/edit"),
+    ] {
+        write(&app, &desk.lena, address, text.clone()).await;
+    }
+    let team = app.get(format!("{BOARD}/team")).acting_as(&desk.omar);
+    let member = team.await.json()["data"][0]["key"].clone();
+    desk.add_checklist("Now", &["Ask"]).await;
+    for (path, body) in [
+        ("/due", json!({ "due_on": "2026-11-05" })),
+        ("/members", json!({ "member": member, "on": true })),
+    ] {
+        desk.change(path, body).await.assert_ok();
+    }
+
+    mail.assert_nothing_sent();
     Ok(())
 }
 

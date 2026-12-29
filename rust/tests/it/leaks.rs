@@ -13,7 +13,7 @@ const API: &str = "/feedback-board/api/v1";
 // A part of every value that only the developers or another reporter may see.
 const HIDDEN: &str = "HIDDEN";
 
-const INTERNAL: [&str; 11] = [
+const INTERNAL: [&str; 18] = [
     "priority",
     "assignee",
     "internal",
@@ -25,6 +25,13 @@ const INTERNAL: [&str; 11] = [
     "prepared",
     "agent",
     "meta",
+    "labels",
+    "due_",
+    "member",
+    "team",
+    "checklist",
+    "task",
+    "planning",
 ];
 
 async fn person(name: &'static str, is_developer: bool) -> laravel::Result<User> {
@@ -68,6 +75,7 @@ async fn work_on(report: i64, team: &User) -> laravel::Result<()> {
             }),
             external_refs: json!({ "pr_url": "https://git.test/HIDDEN/pull/7" }),
             ai_state: json!({ "triage": { "summary": "HIDDEN summary" } }),
+            due_on: "2031-12-24",
             updated_at: &now,
         })
         .await?;
@@ -84,6 +92,7 @@ async fn work_on(report: i64, team: &User) -> laravel::Result<()> {
             created_at: &now,
         })
         .await?;
+    plan_for(report, team).await?;
     let key = db::table("feedback_agent_keys")
         .insert_get_id(
             values! {
@@ -121,6 +130,63 @@ async fn work_on(report: i64, team: &User) -> laravel::Result<()> {
             updated_at: &now,
         })
         .await?;
+
+    Ok(())
+}
+
+async fn plan_for(report: i64, team: &User) -> laravel::Result<()> {
+    let now = laravel::now();
+    let team_id = team.id.to_string();
+    let label = db::table("feedback_labels")
+        .insert_get_id(
+            values! { name: "HIDDEN label", color: "red", created_at: &now, updated_at: &now },
+            "id",
+        )
+        .await?;
+    db::table("feedback_item_label")
+        .insert(values! { feedback_item_id: report, feedback_label_id: label })
+        .await?;
+    db::table("feedback_item_members")
+        .insert(values! { feedback_item_id: report, member_type: "user", member_id: &team_id })
+        .await?;
+    let checklist = db::table("feedback_checklists")
+        .insert_get_id(
+            values! {
+                feedback_item_id: report,
+                title: "HIDDEN checklist",
+                created_at: &now,
+                updated_at: &now,
+            },
+            "id",
+        )
+        .await?;
+    db::table("feedback_tasks")
+        .insert(values! {
+            feedback_checklist_id: checklist,
+            text: "HIDDEN task",
+            position: 1,
+            created_at: &now,
+            updated_at: &now,
+        })
+        .await?;
+    for (action, properties) in [
+        ("due_changed", json!({ "from": null, "to": "2031-12-24" })),
+        (
+            "member_added",
+            json!({ "assignee_type": "user", "assignee_id": team_id }),
+        ),
+    ] {
+        db::table("feedback_activities")
+            .insert(values! {
+                feedback_item_id: report,
+                actor_type: "user",
+                actor_id: &team_id,
+                action: action,
+                properties: properties,
+                created_at: &now,
+            })
+            .await?;
+    }
 
     Ok(())
 }
@@ -167,11 +233,22 @@ async fn a_reporter_reads_nothing_that_is_not_for_them(app: Application) -> lara
     let get = |path: &str| app.get(path).acting_as(&lena);
     let post =
         |path: String, body: Value| app.post(format!("{API}{path}")).acting_as(&lena).json(body);
+    let edit = || {
+        json!({
+            "title": "Save fails",
+            "description": "In **both** tabs.",
+            "body": "Now **fixed**.",
+            "format": "markdown",
+            "edited_at": null,
+        })
+    };
     let mut answers = Vec::new();
 
     for page in ["/page", "/feedback-board/feedback"] {
         let page = get(page).await;
-        page.assert_ok().assert_dont_see(HIDDEN);
+        page.assert_ok()
+            .assert_dont_see(HIDDEN)
+            .assert_dont_see("2031-12-24");
         answers.push((200, document(&page.text()).unwrap()));
     }
     let reply = post(format!("/reports/{id}/replies"), json!({ "body": "Hello" })).await;
@@ -212,6 +289,10 @@ async fn a_reporter_reads_nothing_that_is_not_for_them(app: Application) -> lara
             )
             .await,
         ),
+        (200, post(format!("/reports/{id}/edit"), edit()).await),
+        (409, post(format!("/reports/{id}/edit"), edit()).await),
+        (200, post(format!("/comments/{mine}/edit"), edit()).await),
+        (409, post(format!("/comments/{mine}/edit"), edit()).await),
     ] {
         answer.assert_status(status);
         answers.push((status, answer.json()));
@@ -225,7 +306,9 @@ async fn a_reporter_reads_nothing_that_is_not_for_them(app: Application) -> lara
     for (status, answer) in &answers {
         let text = answer.to_string();
         assert!(!text.contains(HIDDEN), "{status}: {text}");
-        assert!(!text.contains("urgent"), "{status}: {text}");
+        for hidden in ["urgent", "2031-12-24"] {
+            assert!(!text.contains(hidden), "{status}: {text}");
+        }
         let mut found = Vec::new();
         names(answer, &mut found);
         found.retain(|name| INTERNAL.iter().any(|part| name.contains(part)));

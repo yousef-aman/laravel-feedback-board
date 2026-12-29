@@ -4,13 +4,16 @@ use serde_json::json;
 
 use crate::current_user::CurrentUser;
 use crate::events::FeedbackReplied;
-use crate::models::{ActivityAction, AuthorRole, FeedbackActivity, FeedbackComment, FeedbackItem};
+use crate::models::{
+    ActivityAction, AuthorRole, FeedbackActivity, FeedbackComment, FeedbackItem, TextFormat,
+};
 
 pub struct NewComment<'a> {
     pub report_id: i64,
     pub author: &'a CurrentUser,
     pub role: AuthorRole,
     pub body: &'a str,
+    pub format: TextFormat,
     pub is_internal: bool,
 }
 
@@ -29,6 +32,7 @@ async fn save(new: NewComment<'_>, is_quiet: bool) -> laravel::Result<FeedbackCo
         author,
         role,
         body,
+        format,
         is_internal,
     } = new;
 
@@ -52,6 +56,7 @@ async fn save(new: NewComment<'_>, is_quiet: bool) -> laravel::Result<FeedbackCo
             author_id: Some(&author.id),
             author_role: role,
             body,
+            body_format: format.stored(),
             is_internal,
         })
         .await?;
@@ -96,6 +101,7 @@ mod tests {
             author,
             role: AuthorRole::Developer,
             body: "Fixed in build 12",
+            format: TextFormat::Plain,
             is_internal: false,
         }
     }

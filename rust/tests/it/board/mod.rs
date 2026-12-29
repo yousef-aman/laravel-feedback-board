@@ -1,9 +1,11 @@
 mod access;
 mod changes;
+mod checklists;
 mod comments;
 pub mod desk;
 mod moves;
 mod places;
+mod plan;
 mod prepared_images;
 #[cfg(feature = "mcp")]
 mod prepared_replies;

@@ -10,7 +10,7 @@ use crate::settings::McpSettings;
 use crate::theme::theme;
 
 // The name of a group stands for all of its texts.
-const SHARED_TEXTS: [&str; 15] = [
+const SHARED_TEXTS: [&str; 20] = [
     "close",
     "files",
     "type",
@@ -19,8 +19,13 @@ const SHARED_TEXTS: [&str; 15] = [
     "role",
     "answer",
     "composer",
+    "edit",
     "standalone",
     "screens",
+    "outcomes.edit",
+    "outcomes.save",
+    "outcomes.cancel",
+    "form.title",
     "form.uploading",
     "form.max_files_reached",
     "form.file_too_large",
@@ -37,7 +42,7 @@ const REPORTS_TEXTS: [&str; 6] = [
     "board.empty_reports",
 ];
 
-const BOARD_TEXTS: [&str; 12] = [
+const BOARD_TEXTS: [&str; 13] = [
     "priority",
     "activity.someone",
     "activity.sentence",
@@ -47,17 +52,20 @@ const BOARD_TEXTS: [&str; 12] = [
     "agents",
     "outcomes",
     "board",
+    "plan",
     "item.description",
     "item.no_description",
     "destinations.pull_request",
 ];
 
-const NOT_ON_THE_BOARD: [&str; 5] = [
+const NOT_ON_THE_BOARD: [&str; 7] = [
     "detail.send_github",
     "detail.send_github_confirm",
     "detail.github_queued",
     "board.context_errors",
     "outcomes.image_type_unknown",
+    "plan.gone",
+    "outcomes.gone",
 ];
 
 impl Documents<'_> {
@@ -75,6 +83,7 @@ impl Documents<'_> {
     pub fn board_screen(&self) -> laravel::Result<Value> {
         let mut document = self.screen(&BOARD_TEXTS, &NOT_ON_THE_BOARD)?;
         document.insert("agents".to_owned(), self.agents());
+        document.insert("planning".to_owned(), true.into());
 
         Ok(document.into())
     }
@@ -101,6 +110,7 @@ impl Documents<'_> {
             ),
             ("urls", json!({ "stylesheet": stylesheet() })),
             ("images", self.images()),
+            ("editor", self.editor()),
             ("time", json!(self.texts.relative_times(&locale).as_deref())),
             (
                 "strings",

@@ -6,7 +6,7 @@ use super::once::{self, Purpose};
 use crate::actions::comments;
 use crate::current_user::CurrentUser;
 use crate::files::{self, StoredFile, Upload};
-use crate::models::AuthorRole;
+use crate::models::{AuthorRole, TextFormat};
 use crate::settings::Settings;
 use crate::texts::Words;
 
@@ -15,7 +15,9 @@ pub struct NewComment {
     pub role: AuthorRole,
     pub is_internal: bool,
     pub body: Option<String>,
+    pub format: Option<TextFormat>,
     pub file: Option<UploadedFile>,
+    pub key: Option<String>,
 }
 
 impl NewComment {
@@ -31,12 +33,14 @@ impl NewComment {
             role,
             is_internal,
             body,
+            format,
             file,
+            key,
         } = self;
         let image = match file {
             Some(file) => {
                 let allowed = laravel::config().section::<Settings>().image_extensions();
-                Some(Upload::check(file, &allowed, words).await?)
+                Some(Upload::check(file, &allowed, words).await?.with_key(key))
             }
             None if body.is_none() => invalid!(body => words.get("composer.empty")),
             None => None,
@@ -54,6 +58,7 @@ impl NewComment {
                     author: &by,
                     role,
                     body: body.as_deref().unwrap_or_default(),
+                    format: format.unwrap_or_default(),
                     is_internal,
                 })
                 .await?;

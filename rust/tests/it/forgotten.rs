@@ -57,6 +57,8 @@ async fn nothing_is_saved_of_a_reporter_who_is_forgotten_while_they_send(
         "comment",
         "answer",
         "answer with a note",
+        "edit",
+        "comment edit",
     ] {
         let report = send_report(&app, &lena).await["id"].as_i64().unwrap();
         let comment = comment_by(&lena, "reporter", report, false).await?;
@@ -66,6 +68,7 @@ async fn nothing_is_saved_of_a_reporter_who_is_forgotten_while_they_send(
             .await?;
         let address = match path {
             "comment" => format!("/feedback-board/api/v1/comments/{comment}/attachments"),
+            "comment edit" => format!("/feedback-board/api/v1/comments/{comment}/edit"),
             "answer" | "answer with a note" => format!("{REPORTS}/{report}/answer"),
             _ => format!("{REPORTS}/{report}/{path}"),
         };
@@ -82,6 +85,17 @@ async fn nothing_is_saved_of_a_reporter_who_is_forgotten_while_they_send(
                         "fixed": note.is_none(),
                         "asked_at": laravel::now().timestamp(),
                         "note": note,
+                    }))
+                    .await
+            }
+            "edit" | "comment edit" => {
+                request
+                    .json(json!({
+                        "title": "It is me, Lena.",
+                        "description": null,
+                        "body": "It is me, Lena.",
+                        "format": "plain",
+                        "edited_at": null,
                     }))
                     .await
             }
@@ -116,7 +130,17 @@ async fn nothing_is_saved_of_a_reporter_who_is_forgotten_while_they_send(
         assert!(files.is_empty(), "{path}: {files:?}");
         app.assert_database_has(
             "feedback_items",
-            json!({ "id": report, "status": "resolved", "reporter_answer": null }),
+            json!({
+                "id": report,
+                "status": "resolved",
+                "reporter_answer": null,
+                "edited_at": null,
+            }),
+        )
+        .await;
+        app.assert_database_has(
+            "feedback_comments",
+            json!({ "id": comment, "edited_at": null }),
         )
         .await;
     }

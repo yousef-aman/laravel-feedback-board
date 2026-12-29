@@ -1,6 +1,6 @@
 use laravel::axum::Extension;
 use laravel::config::Section;
-use laravel::http::{Created, StatusCode, UploadedFile, header};
+use laravel::http::{Created, UploadedFile, header};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
@@ -24,6 +24,8 @@ pub const PICTURE_POLICY: &str =
 pub struct NewFile {
     #[validate(required)]
     file: UploadedFile,
+    #[validate(regex(r"^[a-z0-9]{8,32}$"))]
+    key: Option<String>,
 }
 
 pub async fn store(
@@ -32,9 +34,9 @@ pub async fn store(
     settings: Section<Settings>,
     texts: Inject<Texts>,
     request: Request,
-) -> laravel::Result<(StatusCode, Json<Value>)> {
+) -> laravel::Result<Created<Value>> {
     user.authorize(ReportPolicy::follow, &report).await?;
-    if laravel::now().timestamp() > open_until(report.created_at) {
+    if laravel::now().timestamp() > open_until(report.edited_at.unwrap_or(report.created_at)) {
         Err(Refusal::new(
             "expired",
             "The window for adding files to this report has closed.",
@@ -43,13 +45,12 @@ pub async fn store(
 
     let words = texts.current();
     let input: NewFile = request.validate().await?;
-    let upload = Upload::check(input.file, &settings.allowed_extensions(), &words).await?;
+    let upload = Upload::check(input.file, &settings.allowed_extensions(), &words)
+        .await?
+        .with_key(input.key);
     let file = files::add(report.id, None, Some(user), upload, words).await?;
 
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({ "data": { "id": file.id, "name": file.original_name, "size": file.size } })),
-    ))
+    Ok(Created(json!({ "data": attachment(&file)? })))
 }
 
 pub async fn store_on_comment(
@@ -62,26 +63,21 @@ pub async fn store_on_comment(
     if !comment.is_written_by(&user) {
         laravel::abort!(403);
     }
-    // What the comment itself was allowed by.
-    let is_reporter = comment.author_role == AuthorRole::Reporter;
-    if is_reporter {
-        let report = FeedbackItem::find_or_fail(comment.feedback_item_id).await?;
-        user.authorize(ReportPolicy::follow, &report).await?;
-    } else {
-        user.authorize(ReportPolicy::manage, ()).await?;
-    }
+    comment.authorize(&user).await?;
 
     let words = texts.current();
-    if laravel::now().timestamp() > open_until(comment.created_at) {
+    if laravel::now().timestamp() > open_until(comment.edited_at.unwrap_or(comment.created_at)) {
         Err(Refusal::new("expired", words.get("composer.images_failed")))?;
     }
 
     let input: NewFile = request.validate().await?;
-    let upload = Upload::check(input.file, &settings.image_extensions(), &words).await?;
+    let upload = Upload::check(input.file, &settings.image_extensions(), &words)
+        .await?
+        .with_key(input.key);
     let file = files::add(
         comment.feedback_item_id,
         Some(comment.id),
-        is_reporter.then_some(user),
+        (comment.author_role == AuthorRole::Reporter).then_some(user),
         upload,
         words,
     )
@@ -90,8 +86,9 @@ pub async fn store_on_comment(
     Ok(Created(json!({ "data": attachment(&file)? })))
 }
 
-pub fn open_until(created_at: Timestamp) -> Timestamp {
-    created_at + 30.minutes()
+// `written_at` is when the text around the files was sent or edited.
+pub fn open_until(written_at: Timestamp) -> Timestamp {
+    written_at + 30.minutes()
 }
 
 pub async fn show(

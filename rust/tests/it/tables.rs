@@ -27,7 +27,7 @@ async fn every_reference_to_a_table_has_an_index() -> laravel::Result<()> {
         }
     }
 
-    assert_eq!(references, 6);
+    assert_eq!(references, 11);
     Ok(())
 }
 
@@ -51,6 +51,6 @@ async fn the_id_of_a_user_can_be_as_long_as_its_type() -> laravel::Result<()> {
         }
     }
 
-    assert_eq!(users, 8);
+    assert_eq!(users, 9);
     Ok(())
 }

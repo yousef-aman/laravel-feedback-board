@@ -75,4 +75,7 @@ pub enum ActivityAction {
     TypeChanged,
     ReporterConfirmed,
     ReporterReopened,
+    DueChanged,
+    MemberAdded,
+    MemberRemoved,
 }

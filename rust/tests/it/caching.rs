@@ -14,6 +14,13 @@ async fn nobody_keeps_an_answer(app: Application) -> laravel::Result<()> {
         .await
         .replace("locale=en", "locale=ar");
 
+    let edit = json!({
+        "title": "Save fails",
+        "description": null,
+        "format": "plain",
+        "edited_at": "2020-01-01T00:00:00+00:00",
+    });
+
     for (status, request) in [
         (200, get("").acting_as(lena)),
         (
@@ -34,6 +41,7 @@ async fn nobody_keeps_an_answer(app: Application) -> laravel::Result<()> {
         (403, app.post(changed).acting_as(lena).json(report())),
         (404, get("/999").acting_as(lena)),
         (409, post("/8/answer").acting_as(lena).json(late)),
+        (409, post("/8/edit").acting_as(lena).json(edit)),
         (
             422,
             post("/8/replies")

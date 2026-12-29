@@ -273,6 +273,7 @@ async fn an_image_for_a_comment(app: Application) -> laravel::Result<()> {
             "/feedback-board/api/v1/comments/{comment}/attachments"
         ))
         .acting_as(lena)
+        .form([("key", "menu20260615")])
         .attach("file", Attachment::from_data(pictures::PNG, name))
     };
 
@@ -284,6 +285,82 @@ async fn an_image_for_a_comment(app: Application) -> laravel::Result<()> {
     late.assert_status(409);
     assert_recorded("comment-refused-attachment", &late.json());
     Ok(())
+}
+
+async fn assert_edit_recorded(
+    app: &Application,
+    recording: &str,
+    status: u16,
+    (person, path): (&str, &str),
+    body: Value,
+) -> laravel::Result<()> {
+    let scenario = Scenario::insert(app).await?;
+
+    let answer = app
+        .post(format!("/feedback-board/api/v1/{path}/edit"))
+        .acting_as(scenario.person(person))
+        .json(body)
+        .await;
+
+    answer.assert_status(status);
+    assert_recorded(recording, &answer.json());
+    Ok(())
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_edited_report(app: Application) -> laravel::Result<()> {
+    let body = json!({
+        "title": "التقويم الهجري في الفواتير",
+        "description": "نحتاج التاريخ **الهجري** بجانب الميلادي.",
+        "format": "markdown",
+        "edited_at": "2026-06-11T06:45:00+00:00",
+    });
+
+    assert_edit_recorded(&app, "report-edited", 200, ("yara", "reports/7"), body).await
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_edit_of_a_closed_report(app: Application) -> laravel::Result<()> {
+    let body = json!({
+        "title": "The footer says 2025",
+        "description": null,
+        "format": "plain",
+        "edited_at": null,
+    });
+
+    assert_edit_recorded(
+        &app,
+        "report-refused-edit",
+        409,
+        ("lena", "reports/1"),
+        body,
+    )
+    .await
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_edited_comment(app: Application) -> laravel::Result<()> {
+    let body = json!({
+        "body": "Still nothing. I looked in *spam* too.",
+        "format": "markdown",
+        "edited_at": "2026-06-14T08:05:00+00:00",
+    });
+
+    assert_edit_recorded(&app, "comment-edited", 200, ("lena", "comments/13"), body).await
+}
+
+#[laravel::test(app = create_recorded)]
+async fn an_edit_of_a_comment_that_was_edited(app: Application) -> laravel::Result<()> {
+    let body = json!({ "body": "It came!", "format": "plain", "edited_at": null });
+
+    assert_edit_recorded(
+        &app,
+        "comment-refused-edit",
+        409,
+        ("lena", "comments/13"),
+        body,
+    )
+    .await
 }
 
 #[test]

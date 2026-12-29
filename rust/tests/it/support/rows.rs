@@ -30,6 +30,16 @@ pub async fn comment_by(
 }
 
 pub async fn file_of(report_id: i64, comment_id: Option<i64>, name: &str) -> laravel::Result<i64> {
+    file_with(report_id, comment_id, name, None).await
+}
+
+// One without a key stands beside the text.
+pub async fn file_with(
+    report_id: i64,
+    comment_id: Option<i64>,
+    name: &str,
+    key: Option<&str>,
+) -> laravel::Result<i64> {
     let now = laravel::now();
 
     db::table("feedback_attachments")
@@ -42,6 +52,7 @@ pub async fn file_of(report_id: i64, comment_id: Option<i64>, name: &str) -> lar
                 original_name: name,
                 mime: "image/png",
                 size: 9,
+                inline_key: key,
                 created_at: &now,
                 updated_at: &now,
             },

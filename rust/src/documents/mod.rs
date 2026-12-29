@@ -1,8 +1,10 @@
 pub mod attachment;
 mod button;
 pub mod developer;
+mod editor;
 pub mod reporter;
 mod screens;
+pub mod text;
 
 use laravel::config::Config;
 use laravel::crypt::Encrypter;

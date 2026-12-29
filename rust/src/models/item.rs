@@ -1,13 +1,19 @@
+use std::borrow::Cow;
+
 use laravel::Enum;
 use laravel::auth::policy;
 use laravel::db::{self, Condition, col, values};
-use laravel::model::{HasMany, model};
+use laravel::model::{BelongsToMany, HasMany, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{FeedbackAttachment, FeedbackComment};
+use super::{
+    FeedbackAttachment, FeedbackChecklist, FeedbackComment, FeedbackLabel, FeedbackMember,
+    FeedbackTask, TextFormat,
+};
 use crate::current_user::CurrentUser;
 use crate::names::Someone;
 use crate::person;
@@ -40,12 +46,22 @@ pub struct FeedbackItem {
     pub reporter_activity_at: Option<Timestamp>,
     pub reporter_answer: Option<ReporterAnswer>,
     pub reporter_answered_at: Option<Timestamp>,
+    pub description_format: Option<TextFormat>,
+    // When its reporter changed the title or the description last.
+    pub edited_at: Option<Timestamp>,
+    pub due_on: Option<Date>,
 
     // The files of a comment are on the comment.
     #[has_many(filter = FeedbackAttachment::feedback_comment_id.is_null())]
     pub attachments: HasMany<FeedbackAttachment>,
     #[has_many(filter = FeedbackComment::is_public())]
     pub conversation: HasMany<FeedbackComment>,
+    #[belongs_to_many(table = "feedback_item_label")]
+    pub labels: BelongsToMany<FeedbackLabel>,
+    #[has_many]
+    pub members: HasMany<FeedbackMember>,
+    #[has_many]
+    pub checklists: HasMany<FeedbackChecklist>,
 }
 
 impl FeedbackItem {
@@ -70,11 +86,53 @@ impl FeedbackItem {
             && self.reporter_id.as_ref() == Some(&user.id)
     }
 
+    pub fn shown_description(&self) -> Option<&str> {
+        self.description
+            .as_deref()
+            .filter(|text| !text.trim().is_empty())
+    }
+
+    pub fn format(&self) -> TextFormat {
+        self.description_format.unwrap_or_default()
+    }
+
+    pub fn plain_description(&self) -> Option<Cow<'_, str>> {
+        self.description
+            .as_deref()
+            .map(|text| self.format().plain(text))
+    }
+
+    // The texts of a report that is over stay as they are.
+    pub const fn takes_edits(&self) -> bool {
+        !matches!(self.status, Status::Closed | Status::Declined)
+    }
+
+    pub fn is_editable_by(&self, user: &CurrentUser) -> bool {
+        self.takes_edits() && self.is_sent_by(user)
+    }
+
     pub fn reporter_label(&self) -> Option<&str> {
         person::label(
             self.reporter_name.as_deref(),
             self.reporter_email.as_deref(),
         )
+    }
+
+    // As the screens list them.
+    pub async fn load_plan(&mut self) -> laravel::Result<()> {
+        let tasks = FeedbackChecklist::tasks.query(|tasks| {
+            tasks
+                .order_by(FeedbackTask::position)
+                .order_by(FeedbackTask::id)
+        });
+
+        self.load((
+            Self::labels.query(|labels| labels.order_by(FeedbackLabel::id)),
+            Self::members.query(|members| members.order_by(FeedbackMember::id)),
+            Self::checklists
+                .query(|checklists| checklists.with(tasks).order_by(FeedbackChecklist::id)),
+        ))
+        .await
     }
 
     pub fn assignee(&self) -> Someone<'_> {

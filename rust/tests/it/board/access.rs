@@ -12,8 +12,9 @@ fn create_with_agents() -> Application {
 
 const MOVE: &str = "/moves";
 
-fn every_address() -> [(&'static str, Option<Value>, u16); 11] {
+fn every_address() -> [(&'static str, Option<Value>, u16); 25] {
     let seen = || json!({ "fingerprint": "seen" });
+    let label = || json!({ "name": "Phones", "color": "red" });
 
     [
         ("", None, 200),
@@ -51,6 +52,56 @@ fn every_address() -> [(&'static str, Option<Value>, u16); 11] {
             409,
         ),
         ("/reports/{id}/prepared/discard", Some(seen()), 409),
+        ("/team", None, 200),
+        ("/labels", Some(label()), 201),
+        ("/labels/999999", Some(label()), 409),
+        ("/labels/999999/delete", Some(json!({})), 200),
+        (
+            "/reports/{id}/due",
+            Some(json!({ "due_on": "2026-11-05" })),
+            200,
+        ),
+        (
+            "/reports/{id}/labels",
+            Some(json!({ "label": 999_999, "on": "1" })),
+            409,
+        ),
+        (
+            "/reports/{id}/members",
+            Some(json!({ "member": "nobody", "on": "1" })),
+            409,
+        ),
+        (
+            "/reports/{id}/checklists",
+            Some(json!({ "title": "Now" })),
+            201,
+        ),
+        (
+            "/reports/{id}/checklists/999999",
+            Some(json!({ "title": "Now" })),
+            409,
+        ),
+        (
+            "/reports/{id}/checklists/999999/delete",
+            Some(json!({})),
+            200,
+        ),
+        (
+            "/reports/{id}/checklists/999999/tasks",
+            Some(json!({ "text": "Ask" })),
+            409,
+        ),
+        (
+            "/reports/{id}/tasks/999999",
+            Some(json!({ "done": "1" })),
+            409,
+        ),
+        (
+            "/reports/{id}/tasks/999999/move",
+            Some(json!({ "checklist": 999_999 })),
+            409,
+        ),
+        ("/reports/{id}/tasks/999999/delete", Some(json!({})), 200),
     ]
 }
 
@@ -73,13 +124,26 @@ async fn assert_untouched(desk: &Desk<'_>) {
     let app = desk.app;
     app.assert_database_has(
         "feedback_items",
-        json!({ "id": desk.report, "status": "new", "priority": null, "assignee_id": null }),
+        json!({
+            "id": desk.report,
+            "status": "new",
+            "priority": null,
+            "assignee_id": null,
+            "due_on": null,
+        }),
     )
     .await;
     // That it was sent.
     app.assert_database_count("feedback_activities", 1).await;
-    app.assert_database_empty("feedback_comments").await;
-    app.assert_database_empty("feedback_reads").await;
+    for table in [
+        "feedback_comments",
+        "feedback_reads",
+        "feedback_labels",
+        "feedback_item_members",
+        "feedback_checklists",
+    ] {
+        app.assert_database_empty(table).await;
+    }
 }
 
 #[laravel::test(app = create_with_agents)]
@@ -116,7 +180,7 @@ async fn a_developer_gets_all_of_it(app: Application) -> laravel::Result<()> {
         answer
             .assert_status(status)
             .assert_header("cache-control", "no-store, private");
-        assert!(answer.json()["data"].is_object(), "{path}");
+        assert!(!answer.json()["data"].is_null(), "{path}");
     }
     Ok(())
 }
@@ -128,7 +192,8 @@ async fn a_report_that_is_not_there_is_not_found(app: Application) -> laravel::R
     for id in ["999999", "latest"] {
         for (path, body, _) in every_address() {
             // A move names its report in the body, where a word is no number.
-            if path.is_empty() || (path == MOVE && id == "latest") {
+            let names_a_report = path.contains("{id}") || (path == MOVE && id != "latest");
+            if !names_a_report {
                 continue;
             }
 

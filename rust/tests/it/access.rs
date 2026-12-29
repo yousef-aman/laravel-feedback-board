@@ -33,12 +33,14 @@ impl<'a> Case<'a> {
         })
     }
 
-    fn about_the_report(&self) -> [String; 4] {
+    fn about_the_report(&self) -> [String; 6] {
         [
             format!("/reports/{REPORT}"),
             format!("/reports/{REPORT}/replies"),
             format!("/reports/{REPORT}/answer"),
             format!("/comments/{}/attachments", self.comment),
+            format!("/reports/{REPORT}/edit"),
+            format!("/comments/{}/edit", self.comment),
         ]
     }
 
@@ -62,6 +64,13 @@ impl<'a> Case<'a> {
                 .app
                 .post(address)
                 .attach("file", Attachment::from_data(PNG, "after.png")),
+            Some("edit") => self.app.post(address).form(json!({
+                "title": "Save fails",
+                "description": "",
+                "body": "Now fixed.",
+                "format": "plain",
+                "edited_at": "",
+            })),
             _ => self.app.get(address),
         };
         let request = request.header("accept", "text/html");
@@ -73,7 +82,8 @@ impl<'a> Case<'a> {
     }
 
     // What a request may add or note.
-    async fn written(&self) -> laravel::Result<([u64; 3], Option<String>, Option<Timestamp>)> {
+    async fn written(&self) -> laravel::Result<([u64; 5], Option<String>, Option<Timestamp>)> {
+        let edited = |table: &'static str| db::table(table).filter(col("edited_at").is_not_null());
         let answer = db::table("feedback_items")
             .filter(col("id").eq(REPORT))
             .value("reporter_answer")
@@ -84,6 +94,8 @@ impl<'a> Case<'a> {
                 db::table("feedback_comments").count().await?,
                 db::table("feedback_attachments").count().await?,
                 db::table("feedback_activities").count().await?,
+                edited("feedback_items").count().await?,
+                edited("feedback_comments").count().await?,
             ],
             answer,
             time_of(REPORT, "reporter_read_at").await?,
@@ -177,6 +189,8 @@ async fn what_is_not_there_is_not_found(app: Application) -> laravel::Result<()>
             format!("/reports/{id}/replies"),
             format!("/reports/{id}/answer"),
             format!("/comments/{id}/attachments"),
+            format!("/reports/{id}/edit"),
+            format!("/comments/{id}/edit"),
         ] {
             queries.lock().unwrap().clear();
 
