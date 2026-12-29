@@ -11,22 +11,24 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{AnswerResolvedReport, ReplyToFeedback};
 use YousefAman\FeedbackBoard\Api\ReporterDocuments;
-use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, ReporterAnswer, TextFormat};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUploads};
+use YousefAman\FeedbackBoard\Livewire\Concerns\{EditsTexts, LeadsToWrongField, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
-use YousefAman\FeedbackBoard\Support\InlineImages;
+use YousefAman\FeedbackBoard\Support\{InlineImages, PlainText};
 
 class FeedbackItemModal extends Component
 {
     use AuthorizesFeedbackUser;
+    use EditsTexts;
     use LeadsToWrongField;
     use WithStagedUploads;
 
     public FeedbackItem $item;
     public string $body = '';
+    public string $bodyFormat = 'plain';
     public string $note = '';
 
     /** Replies after this moment are tagged "new"; MyReportsBoard sets it before marking the report read. */
@@ -61,12 +63,13 @@ class FeedbackItemModal extends Component
     public function reply(ReplyToFeedback $reply, AttachmentStorage $storage): void
     {
         $this->authorizeFeedback('reply', $this->item);
+        $this->dropImagesOutOfText();
         $data = $this->validate($this->composerRules($storage), $this->composerMessages());
         $user = FeedbackBoard::user();
 
-        $comment = $reply->handle($this->item, (string) ($data['body'] ?? ''), $user, AuthorRole::Reporter);
+        $comment = $reply->handle($this->item, (string) ($data['body'] ?? ''), $user, AuthorRole::Reporter, format: TextFormat::from($data['bodyFormat']));
         $this->imagesFailed = ! $this->storeStagedFiles($storage, $this->item, $comment);
-        $this->reset('body');
+        $this->reset('body', 'bodyFormat');
 
         // Replies that arrived while the reporter was reading are read now; readBefore stays, so
         // the "new" tags already shown remain.
@@ -110,9 +113,18 @@ class FeedbackItemModal extends Component
     /** What the reporter typed is kept, unsent, in the ordinary reply box. */
     private function moveNoteToReply(): void
     {
-        if (Str::trim($this->note) !== '') {
-            $this->body = Str::trim($this->body) === '' ? $this->note : $this->body."\n\n".$this->note;
+        if (Str::trim($this->note) === '') {
+            return;
         }
+
+        if (Str::trim($this->body) === '') {
+            $this->body = $this->note;
+            $this->bodyFormat = TextFormat::Plain->value;
+
+            return;
+        }
+
+        $this->body .= "\n\n".($this->bodyFormat === TextFormat::Markdown->value ? PlainText::toMarkdown($this->note) : $this->note);
     }
 
     protected function uploadRules(): array
@@ -139,6 +151,8 @@ class FeedbackItemModal extends Component
             'terminalAt' => ReporterDocuments::closedAt($this->item),
             'asking' => $this->askedAt !== null,
             'thanking' => ReporterDocuments::isConfirmed($this->item, $user),
+            'viewer' => $user,
+            'formats' => FeedbackItem::storesFormats(),
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'isMine' => fn (FeedbackComment $comment): bool => ReporterDocuments::isMine($comment, $user),
             'isNew' => fn (FeedbackComment $comment): bool => $readBefore !== null

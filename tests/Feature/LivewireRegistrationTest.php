@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
-use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, FeedbackKanban, MyReportsBoard};
+use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, FeedbackKanban, MyReportsBoard, TextEdit};
 use YousefAman\FeedbackBoard\Support\Ui;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -14,6 +14,7 @@ it('resolves every feedback-board:: component name on the installed Livewire maj
     ['feedback-form', FeedbackForm::class],
     ['my-reports-board', MyReportsBoard::class],
     ['feedback-item-modal', FeedbackItemModal::class],
+    ['text-edit', TextEdit::class],
     ['feedback-kanban', FeedbackKanban::class],
     ['feedback-detail', FeedbackDetail::class],
     ['agent-keys', AgentKeys::class],

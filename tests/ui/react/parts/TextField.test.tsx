@@ -83,8 +83,24 @@ describe('loading the editor', () => {
         expect(rich()).toBeNull()
 
         act(() => plain().blur())
+        await appeared()
         expect(rich().textContent).toBe('Two *stars*')
         expect(written).toEqual({ ...BLANK, text: 'Two *stars*' })
+    })
+
+    it('waits for the end of the press that left the field, or a button would move away under it', async () => {
+        render(<Field editor={fresh()} />)
+        plain().focus()
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 300)))
+
+        fireEvent.pointerDown(document.body)
+        act(() => plain().blur())
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+        expect(rich()).toBeNull()
+
+        fireEvent.pointerUp(document.body)
+        expect(rich()).toBeNull()
+        await appeared()
     })
 
     it('stays plain without an editor, and when it cannot be loaded', async () => {

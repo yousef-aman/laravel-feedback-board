@@ -57,6 +57,8 @@ export interface Editor {
     /** False when the text holds something the editor could not write back, such as a table. The old text stays then. */
     set: (text: string, format: TextFormat) => boolean
     insert: (images: readonly PlacedImage[]) => void
+    /** Takes out an image that was refused, so that an undo does not bring it back. */
+    remove: (key: string) => void
     focus: () => void
     lock: (locked: boolean) => void
     describe: (attributes: FieldAttributes) => void

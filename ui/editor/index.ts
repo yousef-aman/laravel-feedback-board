@@ -14,6 +14,8 @@ import { isBlank, schema, webAddress } from './schema'
 import { toolbar } from './toolbar'
 import { toMarkdown } from './write'
 
+export { overField } from './field'
+
 const { nodes } = schema
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdfd\ufe70-\ufefc\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
 
@@ -201,6 +203,13 @@ export const mountEditor: MountEditor = (host, options) => {
         },
         insert: (images) => {
             placeImages(images)(view.state, view.dispatch)
+        },
+        remove(key) {
+            const { tr, doc } = view.state
+            doc.descendants((node, pos) => {
+                if (node.type === nodes.image && node.attrs['key'] === key) tr.delete(tr.mapping.map(pos), tr.mapping.map(pos + node.nodeSize))
+            })
+            if (tr.docChanged) view.dispatch(tr.setMeta('addToHistory', false))
         },
         focus: () => view.focus(),
         lock(now) {

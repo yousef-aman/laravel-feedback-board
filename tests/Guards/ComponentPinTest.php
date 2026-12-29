@@ -5,7 +5,7 @@ use Livewire\{Component, Livewire};
 use Livewire\Mechanisms\HandleComponents\Checksum;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Filament\Pages\MyFeedbackPage;
-use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, MyReportsBoard};
+use YousefAman\FeedbackBoard\Livewire\{AgentKeys, FeedbackDetail, FeedbackForm, FeedbackItemModal, MyReportsBoard, TextEdit};
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Tests\Filament\FilamentTestUser;
@@ -38,6 +38,16 @@ function fbComponents(): array
         fn (string $file) => 'YousefAman\\FeedbackBoard\\Livewire\\'.basename($file, '.php'),
         glob(dirname(__DIR__, 2).'/src/Livewire/*.php'),
     );
+}
+
+/** What a component is opened with for the developer. */
+function fbMounted(string $component): array
+{
+    return match (true) {
+        $component === TextEdit::class => ['item' => test()->staffReport, 'text' => 'report'],
+        property_exists($component, 'item') => ['item' => test()->report],
+        default => [],
+    };
 }
 
 // A page stays open in one tab while another tab signs in or out. One browser holds one session for each guard.
@@ -88,7 +98,7 @@ it('keeps My reports the client\'s after staff signs in on another guard', funct
 
 it('refuses every update of a component once the person it was rendered for is gone from their guard', function (string $component, ?string $since) {
     $this->signIn($this->dev, 'web');
-    $open = Livewire::test($component, property_exists($component, 'item') ? ['item' => $this->report] : []);
+    $open = Livewire::test($component, fbMounted($component));
     $open->call('$refresh')->assertOk();
 
     $this->signIn($this->client, 'client');
@@ -106,7 +116,7 @@ it('has a place in every component that says so in the language of the page', fu
     app()->setLocale('ar');
     $this->signIn($this->dev, 'web');
 
-    Livewire::test($component, property_exists($component, 'item') ? ['item' => $this->report] : [])
+    Livewire::test($component, fbMounted($component))
         ->assertSeeHtml('<template data-fb-session')->assertSee('سجِّل الدخول من جديد في تبويب آخر');
 })->with(fbComponents());
 

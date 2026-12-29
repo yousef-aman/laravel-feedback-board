@@ -44,25 +44,32 @@
         </div>
 
         <section class="fb-section">
-            <h3 class="fb-section-title">{{ __('feedback-board::feedback-board.item.description') }}</h3>
-            @if (filled($item->description))
-                <x-feedback-board::text :text="$item->description" :format="$item->descriptionFormat()" :attachments="$own" />
+            <div class="fb-section-head">
+                <h3 class="fb-section-title">{{ __('feedback-board::feedback-board.item.description') }}</h3>
+                <x-feedback-board::edit-tools text="report" :of="$item" :editable="$item->isEditableBy($viewer)" :editing="$editing" :closed="$editClosed" />
+            </div>
+            @if (in_array('report', $editing, true))
+                <livewire:feedback-board::text-edit :item="$item" text="report" wire:key="edit-form-report" />
             @else
-                <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
-            @endif
-            @if ($images->isNotEmpty())
-                <div class="fb-thumbs">
-                    @foreach ($images as $image)
-                        <x-feedback-board::thumb :attachment="$image" wire:key="image-{{ $image->id }}" />
-                    @endforeach
-                </div>
-            @endif
-            @if ($documents->isNotEmpty())
-                <ul class="fb-doc-links">
-                    @foreach ($documents as $document)
-                        <li><a class="fb-doc-link" href="{{ $document->url() }}"><x-feedback-board::icon name="paper-clip" /><span dir="auto">{{ $document->original_name }}</span></a></li>
-                    @endforeach
-                </ul>
+                @if (filled($item->description))
+                    <x-feedback-board::text :text="$item->description" :format="$item->descriptionFormat()" :attachments="$own" />
+                @else
+                    <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
+                @endif
+                @if ($images->isNotEmpty())
+                    <div class="fb-thumbs">
+                        @foreach ($images as $image)
+                            <x-feedback-board::thumb :attachment="$image" wire:key="image-{{ $image->id }}" />
+                        @endforeach
+                    </div>
+                @endif
+                @if ($documents->isNotEmpty())
+                    <ul class="fb-doc-links">
+                        @foreach ($documents as $document)
+                            <li><a class="fb-doc-link" href="{{ $document->url() }}"><x-feedback-board::icon name="paper-clip" /><span dir="auto">{{ $document->original_name }}</span></a></li>
+                        @endforeach
+                    </ul>
+                @endif
             @endif
         </section>
 
@@ -84,7 +91,11 @@
                                 @if ($isNew($comment))
                                     <span class="fb-new">{{ __('feedback-board::feedback-board.item.new') }}</span>
                                 @endif
+                                <x-feedback-board::edit-tools :text="(string) $comment->id" :of="$comment" :editable="$comment->isEditableBy($viewer, $item)" :editing="$editing" :closed="$editClosed" />
                             </p>
+                            @if (in_array((string) $comment->id, $editing, true))
+                                <livewire:feedback-board::text-edit :item="$item" :text="(string) $comment->id" wire:key="edit-form-{{ $comment->id }}" />
+                            @else
                             <div @class(['fb-msg__bubble', 'fb-tint' => ! $mine])>
                                 @if (filled($comment->body))
                                     <x-feedback-board::comment-body :comment="$comment" />
@@ -104,6 +115,7 @@
                                     </ul>
                                 @endif
                             </div>
+                            @endif
                         </article>
                     @endforeach
                 </div>
@@ -111,9 +123,14 @@
         </section>
     </div>
 
+    {{-- The buttons for the text come with the first focus, and stay, so that nothing moves while writing. --}}
     <form class="fb-sheet__foot fb-reply" wire:submit="reply"
-          x-data="{ @include('feedback-board::partials.upload-queue') }"
+          x-data="{ opened: false, @include('feedback-board::partials.upload-queue') }"
+          @if ($formats) x-on:focusin="opened = true" x-bind:class="{ 'fb-reply--open': opened }" @endif
           @if ($canAttach) x-on:paste="pasted($event)" x-on:dragover.prevent x-on:drop.prevent="dropped($event)" @endif>
+        @if ($formats)
+            <div wire:ignore x-ref="bar" x-show="opened" x-cloak></div>
+        @endif
         @include('feedback-board::partials.pending-images')
         <div class="fb-reply__row">
             @if ($canAttach)
@@ -124,9 +141,10 @@
                 </label>
             @endif
             <label class="fb-sr-only" for="{{ $uid }}-body">{{ __('feedback-board::feedback-board.composer.reply_label') }}</label>
-            <textarea id="{{ $uid }}-body" class="fb-textarea fb-reply__input" wire:model="body" rows="2" dir="auto"
-                      placeholder="{{ __('feedback-board::feedback-board.composer.placeholder_reporter') }}"
-                      x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'" @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-body-error" @enderror></textarea>
+            <x-feedback-board::text-field :id="$uid.'-body'" class="fb-reply__input" model="body" format="bodyFormat" rows="2" bar="bar" :takes-files="$canAttach"
+                :placeholder="__('feedback-board::feedback-board.composer.placeholder_reporter')"
+                x-on:input="$el.style.height = 'auto'; $el.style.height = $el.scrollHeight + 'px'"
+                :aria-invalid="$errors->has('body') ? 'true' : null" :aria-describedby="$errors->has('body') ? $uid.'-body-error' : null" />
             <button type="submit" class="fb-btn fb-btn--primary" x-init="@include('feedback-board::partials.focus-back')" x-bind:disabled="uploading > 0" wire:loading.attr="disabled" wire:target="reply">
                 <x-feedback-board::icon name="paper-airplane" />{{ __('feedback-board::feedback-board.composer.send') }}
             </button>

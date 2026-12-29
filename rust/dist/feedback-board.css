@@ -672,6 +672,15 @@
 
 /* ---------- The editor for formatted texts ---------- */
 
+/* Around a text area and the editor that takes its place: what holds the one lays out the other. */
+.fb-rich {
+    display: contents;
+}
+
+.fb-rich > [hidden] {
+    display: none;
+}
+
 /* It stands where a text area would, in the same frame. */
 .fb-editor {
     display: flex;
@@ -896,7 +905,7 @@
 }
 
 /* A message is as wide as its text, but a field in it takes all there is. */
-.fb-msg .fb-edit {
+.fb-msg > .fb-edit {
     inline-size: 100vw;
     max-inline-size: 100%;
 }

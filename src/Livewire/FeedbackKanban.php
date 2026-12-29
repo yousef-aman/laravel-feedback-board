@@ -76,7 +76,7 @@ class FeedbackKanban extends Component
     }
 
     /** The card dialog changed a report: redraw its column, counts and cover. */
-    #[On('feedback-updated')]
+    #[On('feedback-updated'), On('feedback-text-edited')]
     public function refreshBoard(): void
     {
     }

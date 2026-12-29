@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref, RefObject } from 'react'
-import { imageUrls, loadedEditor, loadEditor, newImageKey } from '../../core'
+import { imageUrls, loadedEditor, loadEditor, newImageKey, whenLeft } from '../../core'
 import type { Attachment, Editor, EditorConfig, MountEditor, PlacedImage, Written } from '../../core'
 
 export interface TextFieldHandle {
@@ -47,7 +47,7 @@ function useEditor(config: EditorConfig | null | undefined, field: RefObject<HTM
         if (url === undefined || !loading) return undefined
 
         let gone = false
-        let stop = () => undefined as void
+        let stop = (): void => undefined
         const settle = (loaded: MountEditor | null) => {
             if (gone) return
             setMount(() => loaded)
@@ -56,14 +56,9 @@ function useEditor(config: EditorConfig | null | undefined, field: RefObject<HTM
         void loadEditor(url).then(
             (loaded) => {
                 const area = field.current
-                if (gone || area === null || area.readOnly || (area.getRootNode() as Document | ShadowRoot).activeElement !== area) {
-                    settle(loaded)
-                    return
-                }
                 // Not under the hands of somebody who writes: a phone would close its keyboard.
-                const left = () => settle(loaded)
-                area.addEventListener('blur', left, { once: true })
-                stop = () => area.removeEventListener('blur', left)
+                if (gone || area === null || area.readOnly) settle(loaded)
+                else stop = whenLeft(area, () => settle(loaded))
             },
             () => settle(null),
         )

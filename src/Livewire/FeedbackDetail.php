@@ -12,9 +12,9 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\{ApplyTriageSuggestion, ApproveOutcomeReply, AssignFeedback, DiscardOutcomeReply, DispatchToRunner, EditOutcomeReply, ReplyToFeedback, RequestTriage, SendItemToGithub, SendOutcomeReply, SetPriority, TransitionStatus};
 use YousefAman\FeedbackBoard\Destinations\Support\DeliveryError;
-use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, TextFormat};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUploads};
+use YousefAman\FeedbackBoard\Livewire\Concerns\{EditsTexts, LeadsToWrongField, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
@@ -23,6 +23,7 @@ use YousefAman\FeedbackBoard\Support\{DeveloperReads, OutcomeReplyProblem, Perso
 
 class FeedbackDetail extends Component
 {
+    use EditsTexts;
     use LeadsToWrongField;
     use WithStagedUploads;
 
@@ -30,6 +31,8 @@ class FeedbackDetail extends Component
 
     /** Shared by reply() and internalNote(): the composer's mode decides which one the form calls. */
     public string $body = '';
+
+    public string $bodyFormat = 'plain';
 
     public string $preparedBody = '';
 
@@ -252,6 +255,7 @@ class FeedbackDetail extends Component
             'assigneeName' => $this->item->assignee_id !== null ? Person::name($this->item->assignee, $this->item->assignee_id) : null,
             'context' => $this->context(),
             'contextErrors' => $this->contextErrors(),
+            'viewer' => $user,
             'canAttach' => app(AttachmentStorage::class)->imageMimes() !== [],
             'canGithub' => $this->canSendToGithub(),
             'githubIssue' => $this->githubIssue(),
@@ -270,11 +274,12 @@ class FeedbackDetail extends Component
     private function comment(ReplyToFeedback $reply, AttachmentStorage $storage, bool $internal): void
     {
         $this->guard();
+        $this->dropImagesOutOfText();
         $data = $this->validate($this->composerRules($storage), $this->composerMessages());
 
-        $comment = $reply->handle($this->item, (string) ($data['body'] ?? ''), FeedbackBoard::user(), AuthorRole::Developer, isInternal: $internal);
+        $comment = $reply->handle($this->item, (string) ($data['body'] ?? ''), FeedbackBoard::user(), AuthorRole::Developer, isInternal: $internal, format: TextFormat::from($data['bodyFormat']));
         $this->imagesFailed = ! $this->storeStagedFiles($storage, $this->item, $comment);
-        $this->reset('body');
+        $this->reset('body', 'bodyFormat');
         $this->changed();
     }
 

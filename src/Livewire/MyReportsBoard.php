@@ -47,10 +47,10 @@ class MyReportsBoard extends Component
         }
     }
 
-    #[On('feedback-submitted')]
+    #[On('feedback-submitted'), On('feedback-text-edited')]
     public function refreshList(): void
     {
-        // Re-render: the new report joins the list, and an open form keeps its sent state.
+        // Re-render: a new report joins the list, and an open form keeps its sent state.
     }
 
     public function open(int $id): void

@@ -63,7 +63,8 @@
 
                 <div class="fb-field">
                     <label class="fb-label" for="{{ $uid }}-description">{{ __('feedback-board::feedback-board.form.description') }}</label>
-                    <textarea id="{{ $uid }}-description" class="fb-textarea" wire:model="description" rows="4" dir="auto" placeholder="{{ __('feedback-board::feedback-board.form.description_placeholder') }}" @error('description') aria-invalid="true" aria-describedby="{{ $uid }}-description-error" @enderror></textarea>
+                    <x-feedback-board::text-field :id="$uid.'-description'" model="description" format="descriptionFormat" rows="4" takes-files :pick-images="$canAttach" :placeholder="__('feedback-board::feedback-board.form.description_placeholder')"
+                        :aria-invalid="$errors->has('description') ? 'true' : null" :aria-describedby="$errors->has('description') ? $uid.'-description-error' : null" />
                     @error('description') <span id="{{ $uid }}-description-error" class="fb-error">{{ $message }}</span> @enderror
                 </div>
 
@@ -77,9 +78,9 @@
                         <span class="fb-dropzone__hint">{{ __('feedback-board::feedback-board.form.paste_hint') }} · {{ __('feedback-board::feedback-board.form.attachments_hint', ['types' => $attachmentTypes, 'size' => $attachmentSize]) }} · {{ __('feedback-board::feedback-board.form.max_files', ['count' => $maxFiles]) }}</span>
                     </label>
                     <p class="fb-hint" x-show="uploading > 0" x-cloak>{{ __('feedback-board::feedback-board.form.uploading') }} <span x-text="progress + '%'"></span></p>
-                    @if ($files !== [])
+                    @if (($beside = $this->stagedBeside()) !== [])
                         <ul class="fb-uploads">
-                            @foreach ($files as $index => $file)
+                            @foreach ($beside as $index => $file)
                                 <li class="fb-upload" wire:key="{{ $uid }}-file-{{ $index }}-{{ md5($file->getFilename()) }}">
                                     <span class="fb-upload__thumb">
                                         @if (\YousefAman\FeedbackBoard\Support\Images::matches($file->getMimeType(), $file->getClientOriginalName()) && $file->isPreviewable())

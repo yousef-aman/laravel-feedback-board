@@ -22,6 +22,11 @@ final class InlineImages
         return preg_match('/^image:('.self::KEY.')$/D', $address, $match) === 1 ? $match[1] : null;
     }
 
+    public static function isKey(?string $key): bool
+    {
+        return preg_match('/^'.self::KEY.'$/D', (string) $key) === 1;
+    }
+
     /** The Markdown with the name of each image in its place, for a reader outside the app. */
     public static function named(string $markdown): string
     {

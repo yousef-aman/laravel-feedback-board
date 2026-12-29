@@ -90,8 +90,13 @@
             </div>
 
             <section class="fb-section">
-                <h3 class="fb-section-title"><x-feedback-board::icon name="queue-list" />{{ __('feedback-board::feedback-board.item.description') }}</h3>
-                @if (filled($item->description))
+                <div class="fb-section-head">
+                    <h3 class="fb-section-title"><x-feedback-board::icon name="queue-list" />{{ __('feedback-board::feedback-board.item.description') }}</h3>
+                    <x-feedback-board::edit-tools text="report" :of="$item" :editable="$item->isEditableBy($viewer)" :editing="$editing" :closed="$editClosed" />
+                </div>
+                @if (in_array('report', $editing, true))
+                    <livewire:feedback-board::text-edit :item="$item" text="report" wire:key="edit-form-report" />
+                @elseif (filled($item->description))
                     <x-feedback-board::text :text="$item->description" :format="$item->descriptionFormat()" :attachments="$gallery->whereNull('feedback_comment_id')" />
                 @else
                     <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
@@ -292,8 +297,8 @@
                     </button>
                 </div>
                 <label class="fb-sr-only" for="{{ $uid }}-body">{{ __('feedback-board::feedback-board.detail.comment_label') }}</label>
-                <textarea id="{{ $uid }}-body" class="fb-textarea" wire:model="body" rows="3" dir="auto"
-                          placeholder="{{ __('feedback-board::feedback-board.detail.placeholder') }}" @error('body') aria-invalid="true" aria-describedby="{{ $uid }}-body-error" @enderror></textarea>
+                <x-feedback-board::text-field :id="$uid.'-body'" model="body" format="bodyFormat" rows="3" :takes-files="$canAttach" :placeholder="__('feedback-board::feedback-board.detail.placeholder')"
+                    :aria-invalid="$errors->has('body') ? 'true' : null" :aria-describedby="$errors->has('body') ? $uid.'-body-error' : null" />
                 @include('feedback-board::partials.pending-images')
                 <div class="fb-dev-composer__row">
                     @if ($canAttach)
@@ -340,7 +345,11 @@
                                     @if ($comment->is_internal)
                                         <span class="fb-lock-tag"><x-feedback-board::icon name="lock-closed" />{{ __('feedback-board::feedback-board.detail.internal_tag') }}</span>
                                     @endif
+                                    <x-feedback-board::edit-tools :text="(string) $comment->id" :of="$comment" :editable="$comment->isEditableBy($viewer, $item)" :editing="$editing" :closed="$editClosed" />
                                 </p>
+                                @if (in_array((string) $comment->id, $editing, true))
+                                    <livewire:feedback-board::text-edit :item="$item" :text="(string) $comment->id" wire:key="edit-form-{{ $comment->id }}" />
+                                @else
                                 <div class="fb-entry__text">
                                     @if (filled($comment->body))
                                         <x-feedback-board::comment-body :comment="$comment" />
@@ -360,6 +369,7 @@
                                         </ul>
                                     @endif
                                 </div>
+                                @endif
                             </div>
                         </article>
                     @else

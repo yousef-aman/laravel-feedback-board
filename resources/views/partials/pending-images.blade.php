@@ -1,7 +1,7 @@
-{{-- Pending composer images, each removable; previews only for allow-listed images. Needs $files and $uid. --}}
-@if ($files !== [])
+{{-- Pending images beside the text, each removable; previews only for allow-listed images. Needs $uid. --}}
+@if (($beside = $this->stagedBeside()) !== [])
     <div class="fb-pending">
-        @foreach ($files as $index => $file)
+        @foreach ($beside as $index => $file)
             <span class="fb-pending__item" wire:key="{{ $uid }}-pending-{{ $index }}-{{ md5($file->getFilename()) }}">
                 @if (\YousefAman\FeedbackBoard\Support\Images::matches($file->getMimeType(), $file->getClientOriginalName()) && $file->isPreviewable())
                     <img src="{{ $file->temporaryUrl() }}" alt="">

@@ -302,7 +302,7 @@ it('starts the reply box at two rows so its two-line placeholder is not clipped'
     $item = FeedbackItem::factory()->for($me, 'reporter')->create();
 
     Livewire::actingAs($me)->test(FeedbackItemModal::class, ['item' => $item])
-        ->assertSeeHtml('wire:model="body" rows="2"');
+        ->assertSeeHtmlInOrder(['<textarea', 'rows="2"', 'wire:model="body"', '</textarea>']);
 });
 
 it('never leaves a reporter bubble empty when an accepted image has a name that does not match its type', function () {

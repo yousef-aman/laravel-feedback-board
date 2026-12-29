@@ -25,3 +25,18 @@ it('formats the shared cases', function (string $markdown, string $html, array $
 it('writes the shared cases as plain text', function (string $markdown, string $text) {
     expect(PlainText::of($markdown))->toBe($text);
 })->with(fn () => sharedCases('plain-text.json'));
+
+it('writes a plain text as Markdown that reads the same', function (string $text) {
+    $markdown = PlainText::toMarkdown($text);
+
+    expect(PlainText::of($markdown))->toBe($text)
+        ->and((string) Markdown::html($markdown, []))->not->toMatch('/<(?!\/?(p|br|a)\b)/');
+})->with([
+    'words' => ['It fails.'],
+    'signs' => ['2 * 3 * 4, _name_, `code`, ~~gone~~ [x](y) ![z](image:abcd12345) \\ a|b'],
+    'markup' => ['<b>5</b> &amp; <script>'],
+    'a heading, rules and quotes' => ["# One\n---\n===\n> quote"],
+    'lists' => ["- one\n+ two\n1. three\n2) four"],
+    'addresses' => ['See https://example.com/a_b_c?d=*e* and www.example.com/_x_'],
+    'arabic' => ["لا يعمل\n1. زر *الحفظ*"],
+]);

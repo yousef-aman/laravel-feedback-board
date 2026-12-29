@@ -29,6 +29,21 @@ final class PlainText
         return trim(self::block(self::parser()->parse($markdown)));
     }
 
+    /** The other way: Markdown that reads as this plain text, for one that goes below a formatted one. */
+    public static function toMarkdown(string $text): string
+    {
+        return implode("\n", array_map(function (string $line): string {
+            // Every second part is an address, which readers make a link of.
+            $parts = (array) preg_split('~((?:https?://|www\.)\S+)~i', trim($line), -1, PREG_SPLIT_DELIM_CAPTURE);
+            foreach ($parts as $index => $part) {
+                $parts[$index] = $index % 2 === 1 ? $part : preg_replace('/[\\\\`*_~\[\]<>&!|]/', '\\\\$0', (string) $part);
+            }
+
+            // What would make the line a heading, a list, a rule or the edge of a table.
+            return (string) preg_replace(['/^(?=[#+=:-])/', '/^(\d{1,9})(?=[.)])/'], ['\\\\', '$1\\\\'], implode('', $parts));
+        }, (array) preg_split('/\R/u', $text)));
+    }
+
     private static function parser(): MarkdownParser
     {
         if (self::$parser === null) {

@@ -1,12 +1,22 @@
-{{-- Alpine members shared by the report form and both composers; printed inside x-data="{ … }", so no double quotes. --}}
+{{-- Alpine members shared by the report form, both composers and an edit; printed inside x-data="{ … }", so no double quotes. --}}
 uploading: 0,
 progress: 0,
 dragging: false,
 queue: [],
 draining: false,
-enqueue(files) {
+/* The editor, while it stands in place of the text field: see components/text-field. */
+text: null,
+/* Images go between the lines, where there is an editor that takes them, and any other file stands beside the text. */
+add(files) {
+    const all = Array.from(files || []);
+    const images = all.filter((file) => file.type.startsWith('image/'));
+    const placed = this.text !== null && images.length > 0 && this.text.insert(images);
+    this.enqueue(placed ? all.filter((file) => ! images.includes(file)) : all);
+},
+/* The keys are those of images that stand in the text already. */
+enqueue(files, keys = []) {
     Array.from(files || []).forEach((file, index) => {
-        this.queue.push({ file, samePick: index > 0 });
+        this.queue.push({ file, key: keys[index] || null, samePick: index > 0 });
         this.uploading++;
     });
     this.drain();
@@ -15,9 +25,10 @@ async drain() {
     if (this.draining) return;
     this.draining = true;
     while (this.queue.length > 0) {
-        const { file, samePick } = this.queue.shift();
+        const { file, key, samePick } = this.queue.shift();
         this.progress = 0;
         this.$wire.$set('samePick', samePick, false);
+        this.$wire.$set('fileKey', key, false);
         /* Livewire calls nobody back when the session has ended. */
         const ended = (event) => event.detail.length > 0 && this.$wire.cancelUpload('upload');
         window.addEventListener('feedback-session-ended', ended);
@@ -25,6 +36,8 @@ async drain() {
            from this continuation, never inside Livewire's callback (that runs before its own queue check). */
         await new Promise((done) => this.$wire.upload('upload', file, done, done, (event) => { this.progress = event.detail.progress }, done));
         window.removeEventListener('feedback-session-ended', ended);
+        /* Refused, or not an image that a text can draw. */
+        if (key !== null && this.text !== null && ! this.$wire.fileKeys.includes(key)) this.text.remove(key);
         this.uploading--;
     }
     this.progress = 0;
@@ -55,7 +68,7 @@ pasted(event) {
     const named = files.map((file) => this.named(file));
     /* Several images pasted together share one stamp, so the 2nd, 3rd... renamed file gets -2, -3. */
     const used = {};
-    this.enqueue(named.map((file, index) => {
+    this.add(named.map((file, index) => {
         if (file === files[index] || ! file.name.startsWith('screenshot-')) return file;
         used[file.name] = (used[file.name] || 0) + 1;
         if (used[file.name] === 1) return file;
@@ -64,10 +77,10 @@ pasted(event) {
     }));
 },
 picked(event) {
-    this.enqueue(event.target.files);
+    this.add(event.target.files);
     event.target.value = '';
 },
 dropped(event) {
     this.dragging = false;
-    this.enqueue(event.dataTransfer ? event.dataTransfer.files : []);
+    this.add(event.dataTransfer ? event.dataTransfer.files : []);
 },
