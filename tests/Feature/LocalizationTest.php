@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\{Arr, Str};
+use YousefAman\FeedbackBoard\Support\Time;
 
 it('serves Arabic strings and RTL direction', function () {
     app()->setLocale('ar');
@@ -60,4 +61,16 @@ it('ships every language Filament ships', function () {
     foreach ($codes as $code) {
         expect(__DIR__."/../../resources/lang/{$code}/feedback-board.php")->toBeFile();
     }
+});
+
+it('writes a day with the digits 0 to 9 in every language', function () {
+    foreach (glob(__DIR__.'/../../resources/lang/*', GLOB_ONLYDIR) as $directory) {
+        app()->setLocale(basename($directory));
+        preg_match_all('/\p{Nd}+/u', Time::day('2026-03-05'), $numbers);
+
+        expect($numbers[0])->toContain('5', '2026')->and(implode('', $numbers[0]))->toMatch('/^[0-9]+$/D', basename($directory));
+    }
+
+    app()->setLocale('fa');
+    expect(Time::day('2026-03-05'))->toBe('5 مارس 2026')->and(Time::day('2026-13-05'))->toBeNull();
 });

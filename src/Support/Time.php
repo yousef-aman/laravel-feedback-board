@@ -65,9 +65,15 @@ final class Time
     /** "Jun 20, 2026" in the app's language, from a stored "2026-06-20"; null when it is not a day. */
     public static function day(mixed $value): ?string
     {
-        return is_string($value) && Carbon::hasFormat($value, 'Y-m-d')
-            ? Carbon::createFromFormat('!Y-m-d', $value, 'UTC')->setLocalTranslator(self::translator(app()->getLocale()))->isoFormat('ll')
-            : null;
+        if (! is_string($value) || ! Carbon::hasFormat($value, 'Y-m-d')) {
+            return null;
+        }
+
+        $day = Carbon::createFromFormat('!Y-m-d', $value, 'UTC')->setLocalTranslator(self::translator(app()->getLocale()));
+        $text = $day->isoFormat('ll');
+
+        // Carbon has digits of their own for a few languages, and the rest of the screens has 0 to 9 in all of them.
+        return preg_match('/\d/', $text) === 1 ? $text : $day->isoFormat('D MMM YYYY');
     }
 
     /** "2 days 4 hours": at most two units in the app's language, rounded down to the minute, never under one. */
