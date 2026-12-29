@@ -47,6 +47,14 @@ class FeedbackComment extends Model
         return InlineImages::beside($this->attachments, (string) $this->body, $this->bodyFormat());
     }
 
+    /** With such a file the comment can do without a text. */
+    public function hasFilesBesideText(): bool
+    {
+        $files = $this->attachments();
+
+        return (FeedbackItem::storesFormats() ? $files->whereNull('inline_key') : $files)->exists();
+    }
+
     public function isWrittenBy(mixed $user): bool
     {
         return $user instanceof Model

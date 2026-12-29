@@ -60,8 +60,7 @@ class TextEdit extends Component
 
         $this->validate([
             ...$this->composerRules($storage),
-            // Images beside the text can stand alone, as in a new comment.
-            'body' => [$this->comment === null || $this->attachments()->whereNull('inline_key')->exists() ? 'nullable' : 'required', 'string'],
+            'body' => [$this->comment === null || $this->comment->hasFilesBesideText() ? 'nullable' : 'required', 'string'],
             ...($this->comment === null ? ['title' => ['required', 'string', 'max:255']] : []),
         ], ['body.required' => __('feedback-board::feedback-board.composer.empty')]);
 

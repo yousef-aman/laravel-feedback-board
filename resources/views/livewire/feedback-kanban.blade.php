@@ -162,7 +162,9 @@
                                 @if ($plan['labels'] !== [])
                                     <div class="fb-tags">
                                         @foreach ($plan['labels'] as $id)
-                                            <x-feedback-board::tag :label="$labels[$id]" />
+                                            @isset($labels[$id])
+                                                <x-feedback-board::tag :label="$labels[$id]" />
+                                            @endisset
                                         @endforeach
                                     </div>
                                 @endif

@@ -1,7 +1,8 @@
 <?php
 
+use Illuminate\Database\Events\{QueryExecuted, TransactionBeginning};
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{Notification, Schema, Storage};
+use Illuminate\Support\Facades\{Event, Notification, Schema, Storage};
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -127,6 +128,49 @@ it('does not write over an edit from another window', function () {
     expect($comment->fresh()->body)->toBe('Now **fixed**.')->and($this->item->fresh()->title)->toBe('Save fails');
 });
 
+it('tells two edits in the same second apart', function () {
+    $comment = writtenBy($this->lena);
+    $this->actingAs($this->lena);
+    $seen = editComment($comment)->json('data.edited_at');
+    editComment($comment, ['body' => 'Second', 'edited_at' => $seen])->assertOk();
+
+    editComment($comment, ['body' => 'Old window', 'edited_at' => $seen])->assertConflict()->assertJsonPath('data.body', 'Second');
+});
+
+it('takes the lock before it reads anything', function () {
+    $comment = writtenBy($this->dev, 'developer', ['is_internal' => true]);
+    $first = null;
+    Event::listen(TransactionBeginning::class, function () use (&$first) { $first = ''; });
+    Event::listen(QueryExecuted::class, function (QueryExecuted $query) use (&$first) { $first = $first === '' ? $query->sql : $first; });
+
+    $this->actingAs($this->dev);
+    editComment($comment)->assertOk();
+    expect($first)->toMatch('/^update .feedback_items./');
+
+    $this->actingAs($this->lena);
+    editReport($this->item)->assertOk();
+    expect($first)->toMatch('/^update .feedback_items./');
+});
+
+it('does not take a text that was left out for an empty one', function () {
+    $comment = writtenBy($this->lena);
+    fileOf($this->item, $comment, null);
+    $this->actingAs($this->lena);
+
+    $this->postJson(route('feedback-board.api.v1.reports.edit', $this->item), ['title' => 'New', 'format' => 'plain', 'edited_at' => null])->assertUnprocessable()->assertJsonValidationErrorFor('description');
+    $this->postJson(route('feedback-board.api.v1.comments.edit', $comment), ['format' => 'plain', 'edited_at' => null])->assertUnprocessable()->assertJsonValidationErrorFor('body');
+
+    expect($this->item->fresh()->description)->toBe('It fails.')->and($comment->fresh()->body)->toBe('Before');
+});
+
+it('lets a long text from before stay as long as it is', function () {
+    $this->item->update(['description' => $long = str_repeat('a', 20000)]);
+    $this->actingAs($this->lena);
+
+    $seen = editReport($this->item, ['title' => 'New', 'description' => $long, 'format' => 'plain'])->assertOk()->json('data.edited_at');
+    editReport($this->item, ['description' => $long.'a', 'edited_at' => $seen])->assertUnprocessable()->assertJsonValidationErrorFor('description');
+});
+
 it('deletes the images that were taken out of the text, and only those', function () {
     $comment = writtenBy($this->lena);
     $kept = fileOf($this->item, $comment, 'kept12345');
@@ -186,6 +230,8 @@ it('offers no edits in an app that has not run the migration', function () {
 
     $this->getJson(route('feedback-board.api.v1.reports.show', $this->item))->assertOk()
         ->assertJsonPath('data.editable', false)->assertJsonPath('data.comments.0.editable', false)->assertJsonPath('data.format', 'plain');
+    editReport($this->item)->assertConflict()->assertJsonPath('code', 'closed');
+    editComment($comment)->assertConflict()->assertJsonPath('code', 'closed');
     $id = $this->postJson(route('feedback-board.api.v1.reports.store'), ['type' => 'bug', 'title' => 'A', 'description' => "1. Press **Save**\n\n![a.png](image:abcd12345)", 'format' => 'markdown'])->assertCreated()->json('data.id');
     $this->post(route('feedback-board.api.v1.reports.attachments.store', $id), ['file' => UploadedFile::fake()->image('a.png'), 'key' => 'abcd12345'])->assertCreated()->assertJsonPath('data.key', null);
     $this->postJson(route('feedback-board.api.v1.reports.replies.store', $id), ['body' => '**Again**', 'format' => 'markdown'])->assertCreated();

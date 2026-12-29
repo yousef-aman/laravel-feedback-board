@@ -39,8 +39,11 @@ class EditText
      */
     public function comment(FeedbackComment $comment, string $body, TextFormat $format, ?string $seen): FeedbackComment
     {
-        return DB::transaction(function () use ($comment, $body, $format, $seen): FeedbackComment {
-            $item = $comment->item->lockStored();
+        // Read before the transaction: on MySQL a read in it would fix what it sees before the lock is held.
+        $item = $comment->item;
+
+        return DB::transaction(function () use ($item, $comment, $body, $format, $seen): FeedbackComment {
+            $item = $item->lockStored();
             $stored = $item->comments()->findOrFail($comment->getKey());
             self::check($item, $stored, $seen);
 
@@ -73,9 +76,15 @@ class EditText
     {
         $text->forceFill($columns);
 
-        if ($text->isDirty()) {
-            $text->forceFill(['edited_at' => $text->freshTimestamp()])->save();
+        if (! $text->isDirty()) {
+            return;
         }
+
+        $now = $text->freshTimestamp()->startOfSecond();
+        $last = $text->edited_at;
+
+        // Stored in whole seconds, and it has to tell this text from the one before.
+        $text->forceFill(['edited_at' => $last !== null && $now->lte($last) ? $last->copy()->addSecond() : $now])->save();
     }
 
     /**

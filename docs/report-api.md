@@ -555,8 +555,8 @@ People can correct what they wrote: a reporter their report and replies, a devel
 | Field | Rule |
 |---|---|
 | `title` | Required for a report. A string of at most 255 characters. |
-| `description` | A string of at most 16000 characters, or `null`. |
-| `body` | A string of at most 16000 characters. It can be empty only when the comment has a file that is not in its text. |
+| `description` | Required for a report. A string of at most 16000 characters. `null` or an empty string removes the text. |
+| `body` | Required for a comment. A string of at most 16000 characters. It can be empty only when the comment has a file that is not in its text. |
 | `format` | Required. `plain` or `markdown`. |
 | `edited_at` | Required. The `edited_at` of the text you show, unchanged; `null` when it has not been edited. |
 
@@ -575,7 +575,8 @@ The answer is `200`, with the text as it is now (`ReportText` or `CommentText`):
 }
 ```
 
-- Nobody is notified, and the old text is not kept. The time of the change is in `edited_at`.
+- Nobody is notified, and the old text is not kept. The time of the change is in `edited_at`, which is later after every edit.
+- A stored text can be longer than 16000 characters when it was not sent to this API. It can keep its length, but it cannot grow.
 - The files of images that are no longer in the text are deleted. Files beside the text stay.
 - New images go to the same routes as before, for another 30 minutes. Send the text first, then each image with its `key`.
 - A text of a closed or declined report cannot be changed: `409` with the code `closed`.

@@ -32,7 +32,7 @@ final class EditController
 
         $data = $request->validate([
             'title' => ['required', 'string', Utf8::RULE, 'max:255'],
-            'description' => ['nullable', 'string', Utf8::RULE, 'max:16000'],
+            'description' => ['present', 'nullable', 'string', Utf8::RULE, self::limit($feedbackReport->description)],
             ...self::rules(),
         ]);
 
@@ -51,8 +51,7 @@ final class EditController
         $this->authorizeComment($feedbackComment);
 
         $data = $request->validate([
-            // Images beside the text can stand alone, as in a new comment.
-            'body' => [$feedbackComment->attachments()->whereNull('inline_key')->exists() ? 'nullable' : 'required', 'string', Utf8::RULE, 'max:16000'],
+            'body' => [...($feedbackComment->hasFilesBesideText() ? ['present', 'nullable'] : ['required']), 'string', Utf8::RULE, self::limit($feedbackComment->body)],
             ...self::rules(),
         ], ['body.required' => __('feedback-board::feedback-board.composer.empty')]);
 
@@ -63,6 +62,12 @@ final class EditController
         }
 
         return Answer::of(TextDocument::comment($stored));
+    }
+
+    /** A longer text can come from the Livewire screens or from an app's own code, and has to stay editable. */
+    private static function limit(?string $stored): string
+    {
+        return 'max:'.max(16000, mb_strlen((string) $stored));
     }
 
     /** @return array<string, list<mixed>> */
