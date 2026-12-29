@@ -138,7 +138,7 @@ class FeedbackItem extends Model
     /** False in an app that has not run the migration: a text is plain there, and stays as it was sent. */
     public static function storesFormats(): bool
     {
-        return (new static)->getConnection()->getSchemaBuilder()->hasColumn('feedback_items', 'edited_at');
+        return once(fn () => (new static)->getConnection()->getSchemaBuilder()->hasColumn('feedback_items', 'edited_at'));
     }
 
     public function descriptionFormat(): TextFormat

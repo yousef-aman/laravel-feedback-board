@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportApiError } from '../../../../ui/core/client'
+import { BLANK } from '../../../../ui/core/written'
+import type { Written } from '../../../../ui/core/written'
 import { Composer } from '../../../../ui/react/parts/Composer'
 import type { ComposerProps } from '../../../../ui/react/parts/Composer'
 import { errorTexts, file, InScreen, reportsScreenConfig } from '../helpers'
@@ -31,7 +33,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 function Harness({ config = reportsScreenConfig(), start = '', shown = true, ...props }: Partial<ComposerProps> & { config?: ReturnType<typeof reportsScreenConfig>; start?: string; shown?: boolean }) {
-    const [text, setText] = useState(start)
+    const [written, setWritten] = useState<Written>({ ...BLANK, text: start })
 
     return (
         <InScreen config={config}>
@@ -40,10 +42,10 @@ function Harness({ config = reportsScreenConfig(), start = '', shown = true, ...
                     variant="reporter"
                     label="Your reply"
                     placeholder="Write here"
-                    text={text}
-                    onText={(next) => {
-                        texts.push(next)
-                        setText(next)
+                    written={written}
+                    onWritten={(next) => {
+                        texts.push(next.text)
+                        setWritten(next)
                     }}
                     onSend={onSend}
                     {...props}
@@ -74,7 +76,7 @@ describe('sending', () => {
         expect(pictures()).toEqual(['blob:a.png', 'blob:b.png'])
 
         fireEvent.click(sendButton())
-        expect(onSend.mock.calls[0]?.slice(0, 2)).toEqual(['Look at this', chosen])
+        expect(onSend.mock.calls[0]?.slice(0, 2)).toEqual([{ ...BLANK, text: 'Look at this' }, chosen.map((image) => ({ file: image }))])
         await settled(() => answer(null))
         expect(area().value).toBe('')
         expect(pictures()).toEqual([])
@@ -83,12 +85,12 @@ describe('sending', () => {
     })
 
     it('leaves a text that the screen put in while it was sending', async () => {
-        const { rerender } = render(<Harness text="Look at this" />)
+        const { rerender } = render(<Harness written={{ ...BLANK, text: 'Look at this' }} />)
         fireEvent.click(sendButton())
-        rerender(<Harness text="Another text" />)
+        rerender(<Harness written={{ ...BLANK, text: 'Another text' }} />)
         await settled(() => answer(null))
 
-        expect(onSend.mock.calls[0]?.[0]).toBe('Look at this')
+        expect(onSend.mock.calls[0]?.[0].text).toBe('Look at this')
         expect(texts).toEqual([])
     })
 
@@ -268,7 +270,6 @@ describe('the two kinds', () => {
         expect(outline(form())).toEqual(['fb-pending', 'fb-reply__row'])
         expect(outline(form().querySelector('.fb-reply__row') as Element)).toEqual([
             'fb-icon-btn fb-reply__attach',
-            'fb-sr-only',
             'fb-textarea fb-reply__input',
             'fb-btn fb-btn--primary',
         ])
@@ -282,7 +283,7 @@ describe('the two kinds', () => {
         render(<Harness variant="developer" className="fb-dev-composer--internal" controls={<div className="controls" />} hint={<span className="hint" />} />)
         choose(file('a.png'))
         expect(form().className).toBe('fb-dev-composer fb-dev-composer--internal')
-        expect(outline(form())).toEqual(['controls', 'fb-sr-only', 'fb-textarea', 'fb-pending', 'fb-dev-composer__row'])
+        expect(outline(form())).toEqual(['controls', 'fb-textarea', 'fb-pending', 'fb-dev-composer__row'])
         expect(outline(form().querySelector('.fb-dev-composer__row') as Element)).toEqual(['fb-icon-btn fb-reply__attach', 'hint', 'fb-btn fb-btn--primary fb-btn--sm'])
         expect(area().rows).toBe(3)
         expect(sendButton().querySelector('svg')).toBeNull()

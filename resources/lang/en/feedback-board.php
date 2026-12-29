@@ -204,8 +204,20 @@ return [
         'empty' => 'Write a reply or attach an image.',
         'images_failed' => 'Some images could not be saved.',
     ],
+    'editor' => [
+        'label' => 'Formatting',
+        'bold' => 'Bold',
+        'italic' => 'Italic',
+        'heading' => 'Heading',
+        'numbered' => 'Numbered list',
+        'bullets' => 'Bulleted list',
+        'link' => 'Link',
+        'link_address' => 'Address of the link',
+        'link_remove' => 'Remove the link',
+    ],
     'edit' => [
-        'changed' => 'This text was changed in another window. Here is what it says now.',
+        'edited' => 'edited',
+        'changed' => 'This text was changed in another window. Save again to put yours in its place.',
         'closed' => 'This report is closed, so its texts can no longer be changed.',
     ],
     'kanban' => [

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadBoard, moveCard, openBoardReport, postComment, ReportApiError, reportInAddress, sendComment, setInAddress, setStatus } from '../../core'
-import type { BoardCard, BoardDocument, CardPlace, DeveloperReport, Status } from '../../core'
+import type { BoardCard, BoardDocument, CardPlace, DeveloperReport, OutgoingFile, Status, Written } from '../../core'
 import { useScreen } from '../ScreenRoot'
 import { useLoad } from '../useLoad'
 import type { Loaded } from '../useLoad'
@@ -8,7 +8,7 @@ import { reason } from './labels'
 import { takeTurns } from './turns'
 
 export interface Note {
-    body: string
+    written: Written
     internal: boolean
 }
 
@@ -28,7 +28,11 @@ export interface Reports {
     save: (write: () => Promise<DeveloperReport>, guess?: (report: DeveloperReport) => DeveloperReport) => Promise<void>
     changeStatus: (status: Status, shown: Status) => Promise<void>
     /** Gives whether every image was saved. */
-    comment: (note: Note, files: readonly File[], onProgress: (percent: number) => void) => Promise<boolean>
+    comment: (note: Note, files: readonly OutgoingFile[], onProgress: (percent: number) => void) => Promise<boolean>
+    /** Reads a report again after one of its texts was edited. */
+    reread: (id: number) => Promise<void>
+    /** What went wrong with a report whose dialog was closed meanwhile. */
+    tell: (id: number, text: string) => void
 }
 
 /** What a card shows of a report, from the report's own document. */
@@ -207,10 +211,10 @@ export function useReports(): Reports {
         )
     }
 
-    async function comment(note: Note, files: readonly File[], onProgress: (percent: number) => void): Promise<boolean> {
+    async function comment({ written: { text: body, format }, internal }: Note, files: readonly OutgoingFile[], onProgress: (percent: number) => void): Promise<boolean> {
         const id = openId as number
         const mine = opening.current
-        const send = () => sendComment(api, files, (file, progress) => postComment(api, id, { ...note, file }, progress), onProgress)
+        const send = () => sendComment(api, files, (first, progress) => postComment(api, id, { body, format, internal, file: first?.file ?? null, key: first?.key }, progress), onProgress)
         if (files.length === 0) {
             await save(async () => (await send()).posted.report)
 
@@ -234,8 +238,14 @@ export function useReports(): Reports {
         return failed.length === 0
     }
 
+    async function reread(id: number): Promise<void> {
+        if (opening.current.id === id) await changeReport(() => ask(() => openBoardReport(api, id))).catch(reloadReport)
+        else reloadBoard()
+    }
+
     return {
-        ...{ board, openId, report, open, close, problem, dismiss, save, changeStatus, comment },
+        ...{ board, openId, report, open, close, problem, dismiss, save, changeStatus, comment, reread },
+        tell: (id, text) => opening.current.id !== id && setProblem({ id, text }),
         move: (id, status, shown, place) => void move(id, status, shown, place),
     }
 }

@@ -139,7 +139,7 @@ async function ticks(): Promise<void> {
 export const settle = (): Promise<void> => act(ticks)
 
 export function boardConfig(overrides: Partial<BoardScreenConfig> = {}): BoardScreenConfig {
-    return { ...(boardScreen as unknown as BoardScreenConfig), ...overrides }
+    return { ...(boardScreen as unknown as BoardScreenConfig), editor: null, ...overrides }
 }
 
 function withText(tree: StringTree, [name = '', ...rest]: string[], text: string): StringTree {

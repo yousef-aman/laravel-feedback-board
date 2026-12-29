@@ -112,6 +112,17 @@ it('asks only for texts that the configuration has, in every state', async () =>
     await again()
     await open(10)
 
+    // A text that its author changes, also when somebody else did or the report was closed.
+    const text = { id: 10, title: 'Dark mode', description: '', format: 'plain', edited_at: '2026-06-15T11:00:00+00:00', attachments: [] }
+    server
+        .on('GET board/reports/10', reportWith(recorded.waiting, { editable: true, edited_at: '2026-06-15T10:00:00+00:00' }))
+        .on('POST reports/10/edit', refusal('changed', text), refusal('closed', text))
+    await again()
+    await open(10)
+    await press('Edit')
+    await press('Save')
+    await press('Save')
+
     // Images, of which not every one is saved.
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:1', revokeObjectURL: () => undefined }))
     const images = ['1', '2', '3', '4', '5', '6'].map((name) => file(`${name}.png`))

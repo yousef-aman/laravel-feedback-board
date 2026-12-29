@@ -1,6 +1,8 @@
 import { Fragment } from 'react'
 import type { Attachment, ContextRow, DeveloperReport } from '../../core'
 import { Icon } from '../Icon'
+import { EditableText, EditTools } from '../parts/EditText'
+import type { SentText } from '../parts/EditText'
 import { Thumb } from '../parts/Lightbox'
 import { RelativeTime } from '../parts/RelativeTime'
 import { Text } from '../parts/Text'
@@ -32,17 +34,26 @@ export function Headline({ report: { id, type, title, reporter, created_at }, ti
     )
 }
 
-export function Description({ report: { description, format, attachments } }: { report: DeveloperReport }) {
+export function Description({ report }: { report: DeveloperReport }) {
     const { t } = useScreen()
+    const { id, title, description, format, edited_at, editable, attachments, feed } = report
     const none = description === null || description.trim() === ''
+    const ofComments = new Set(feed.flatMap((entry) => (entry.kind === 'comment' ? entry.attachments.map((file) => file.id) : [])))
+    const files = attachments.filter((file) => !ofComments.has(file.id))
+    const text: SentText = { kind: 'report', id, report: id, title, text: description ?? '', format, edited_at, editable, files }
 
     return (
         <section className="fb-section">
-            <h3 className="fb-section-title">
-                <Icon name="queue-list" />
-                {t('item.description')}
-            </h3>
-            <Text text={none ? t('item.no_description') : description} format={none ? 'plain' : format} files={attachments} />
+            <div className="fb-section-head">
+                <h3 className="fb-section-title">
+                    <Icon name="queue-list" />
+                    {t('item.description')}
+                </h3>
+                <EditTools sent={text} />
+            </div>
+            <EditableText sent={text}>
+                <Text text={none ? t('item.no_description') : description} format={none ? 'plain' : format} files={files} />
+            </EditableText>
         </section>
     )
 }

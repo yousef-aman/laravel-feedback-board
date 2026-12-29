@@ -3,6 +3,8 @@ import { filesBeside } from '../../core'
 import type { AgentAuthor, FeedActivity, FeedComment, FeedEntry, ReportType } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
+import { EditableText, EditTools } from '../parts/EditText'
+import type { SentText } from '../parts/EditText'
 import { Files } from '../parts/Files'
 import { RelativeTime } from '../parts/RelativeTime'
 import { Text } from '../parts/Text'
@@ -61,10 +63,11 @@ function sentence(screen: Screen, { action, actor: name, from, to, assignee }: F
     }
 }
 
-function Comment({ comment }: { comment: FeedComment }) {
+function Comment({ comment, report }: { comment: FeedComment; report: number }) {
     const screen = useScreen()
     const { t } = screen
-    const { role, internal, body, format, created_at, attachments, written_by } = comment
+    const { id, role, internal, body, format, edited_at, editable, created_at, attachments, written_by } = comment
+    const text: SentText = { kind: 'comment', id, report, text: body, format, edited_at, editable, files: attachments }
     const name = comment.name ?? t(`role.${role}`)
 
     return (
@@ -82,11 +85,14 @@ function Comment({ comment }: { comment: FeedComment }) {
                             {t('detail.internal_tag')}
                         </span>
                     )}
+                    <EditTools sent={text} />
                 </p>
-                <div className="fb-entry__text">
-                    {body.trim() !== '' && <Text text={body} format={format} files={attachments} />}
-                    <Files files={filesBeside(attachments, body, format)} />
-                </div>
+                <EditableText sent={text}>
+                    <div className="fb-entry__text">
+                        {body.trim() !== '' && <Text text={body} format={format} files={attachments} />}
+                        <Files files={filesBeside(attachments, body, format)} />
+                    </div>
+                </EditableText>
             </div>
         </article>
     )
@@ -112,14 +118,14 @@ function Activity({ activity }: { activity: FeedActivity }) {
 }
 
 /** Comments, internal notes and what was done, the newest first. */
-export function Feed({ entries, activities }: { entries: readonly FeedEntry[]; activities: boolean }) {
+export function Feed({ report, entries, activities }: { report: number; entries: readonly FeedEntry[]; activities: boolean }) {
     const { t } = useScreen()
 
     return (
         <div className="fb-feed">
             {entries.length === 0 && <p className="fb-muted">{t('detail.empty_feed')}</p>}
             {entries.map((entry) => {
-                if (entry.kind === 'comment') return <Comment key={`comment-${entry.id}`} comment={entry} />
+                if (entry.kind === 'comment') return <Comment key={`comment-${entry.id}`} comment={entry} report={report} />
 
                 return activities && <Activity key={`activity-${entry.id}`} activity={entry} />
             })}

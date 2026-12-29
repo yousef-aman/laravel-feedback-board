@@ -130,6 +130,10 @@ For `access: "form"` (the user may report), with one of the four types and three
   "types": [
     { "value": "bug", "label": "Bug", "hint": "Something doesn't work as it should", "icon": "exclamation-triangle" }
   ],
+  "editor": {
+    "url": "https://app.test/feedback-board/assets/editor?id=VERSION",
+    "strings": { "label": "Formatting", "bold": "Bold" }
+  },
   "strings": {
     "launcher": "Report an issue",
     "heading": "Report an issue",
@@ -157,6 +161,9 @@ For `access: "reports"` (the user may not report but has earlier reports), only 
 | `types[].label` | string | The name to show, in the request's locale. |
 | `types[].hint` | string | A short help text, in the request's locale. |
 | `types[].icon` | string | An icon name. |
+| `editor` | object or null | The editor for [formatted texts](#formatted-text). `null` in an app that has not run the migration for them: every field is then a plain one. Only for `form`. |
+| `editor.url` | string | The script of the editor, an ES module that is loaded when a field needs it. Absolute. |
+| `editor.strings` | object | The names of its buttons, already translated. |
 | `strings` | object | The texts the button and form show, already translated. |
 | `strings.load_failed` | string | The text for a form that could not be loaded. Only for `form`. |
 
@@ -196,6 +203,10 @@ No route gives these two. Put them in the page that shows the screen. This is th
   },
   "urls": { "stylesheet": "https://app.test/feedback-board/assets/stylesheet?id=VERSION" },
   "images": { "max_files": 5, "max_kb": 1024, "extensions": ["jpg", "jpeg", "png", "gif", "webp"] },
+  "editor": {
+    "url": "https://app.test/feedback-board/assets/editor?id=VERSION",
+    "strings": { "label": "Formatting", "bold": "Bold" }
+  },
   "time": {
     "ago": { "minute": { "p": [":n minute ago", ":n minutes ago"], "i": "01" } },
     "span": { "hour": { "p": [":n hour", ":n hours"], "i": "01" } }
@@ -677,7 +688,7 @@ When two developers move the same report, the last move counts. `shown` is there
         "body": "We found it and are testing the fix.",
         "format": "plain",
         "edited_at": null,
-        "editable": true,
+        "editable": false,
         "created_at": "2026-06-14T17:00:00+00:00",
         "attachments": [],
         "written_by": null

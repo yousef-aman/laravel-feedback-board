@@ -57,7 +57,7 @@ final class Ui
         return self::version(self::scriptPath($name));
     }
 
-    /** The address of a built script of the shared screens: `button`, `form` or `screens`. */
+    /** The address of a built script of the shared screens: `button`, `form`, `screens` or `editor`. */
     public static function scriptUrl(string $name): string
     {
         return route('feedback-board.assets.script', ['script' => $name, 'id' => self::scriptVersion($name)]);

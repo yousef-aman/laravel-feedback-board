@@ -56,6 +56,7 @@ final class ReportConfig
                 'hint' => $type->hint(),
                 'icon' => $type->icon(),
             ], FeedbackType::cases()),
+            'editor' => EditorConfig::build(),
             'strings' => self::formStrings($storage, $extensions, $maxKb),
         ];
     }

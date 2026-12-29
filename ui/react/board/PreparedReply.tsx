@@ -3,6 +3,7 @@ import { prepared } from '../../core'
 import type { BoardScreenConfig, PreparedReply as Reply } from '../../core'
 import { StatusBadge } from '../parts/StatusBadge'
 import { useScreen } from '../ScreenRoot'
+import { isFocusFree } from '../useFocusBack'
 import { writtenBy } from './Feed'
 import { isolate, reason, refusalOf } from './labels'
 import type { Reports } from './useReports'
@@ -29,8 +30,7 @@ export function PreparedReply({ id, reply, save, notice, onNotice }: PreparedRep
     const takeFocus = useCallback((element: HTMLElement | null) => {
         if (element === null || !pressed.current) return
         pressed.current = false
-        const { activeElement } = element.getRootNode() as Document | ShadowRoot
-        if (activeElement !== null && activeElement !== document.body) return
+        if (!isFocusFree(element)) return
         element.focus()
         // A browser would put the cursor before the text.
         if (element instanceof HTMLTextAreaElement) element.setSelectionRange(element.value.length, element.value.length)

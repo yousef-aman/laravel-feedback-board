@@ -66,6 +66,7 @@ final class ScreenConfig
             ],
             'urls' => ['stylesheet' => Ui::stylesheetUrl()],
             'images' => self::images(app(AttachmentStorage::class)),
+            'editor' => EditorConfig::build(),
             'time' => Time::table($locale),
             'strings' => $strings,
         ];

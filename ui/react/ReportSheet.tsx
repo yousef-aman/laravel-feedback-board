@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { checkFile, fill, sendReport } from '../core'
-import type { CreatedReport, FormConfig, ReportInput, SendState } from '../core'
+import { BLANK, checkFile, fill, imagesIn, isImage, sendReport } from '../core'
+import type { CreatedReport, FormConfig, ReportInput, SendState, Written } from '../core'
 import { Drawer } from './parts/Drawer'
 import { ReportPanel } from './ReportPanel'
 import type { Draft, Field, PickedFile } from './ReportPanel'
@@ -28,7 +28,7 @@ export interface ReportSheetProps {
 }
 
 function emptyDraft(config: FormConfig): Draft {
-    return { type: config.types[0]?.value ?? '', title: '', description: '', files: [] }
+    return { type: config.types[0]?.value ?? '', title: '', description: BLANK, files: [] }
 }
 
 function pageContext(page: ReportPage | undefined): ReportInput['page'] {
@@ -64,30 +64,46 @@ export function ReportSheet({ open, config, page, onClose, opener, onSent, onFol
         if (!sending.current) onClose()
     }, [onClose])
 
-    function setField(field: Field, value: string): void {
+    function setField(field: Exclude<Field, 'description'>, value: string): void {
         setDraft((current) => ({ ...current, [field]: value }))
     }
 
-    function addFiles(files: readonly File[]): void {
-        if (sendLock.current) return
+    /** Those that may go with the report. The form says why for the others. */
+    function accept(files: readonly File[]): readonly File[] {
+        if (sendLock.current) return []
 
-        const accepted: PickedFile[] = []
+        const accepted: File[] = []
+        const has = draft.files.length + imagesIn(draft.description).length
         const messages: string[] = []
         let full = false
         for (const file of files) {
             const problem = checkFile(file, config.attachments)
             if (problem !== null) {
                 messages.push(fill(problem === 'type' ? config.strings.file_type_not_allowed : config.strings.file_too_large, { name: file.name }))
-            } else if (draft.files.length + accepted.length >= config.attachments.max_files) {
+            } else if (has + accepted.length >= config.attachments.max_files) {
                 full = true
             } else {
-                accepted.push({ id: nextFileId.current++, file })
+                accepted.push(file)
             }
         }
         if (full) messages.push(config.strings.max_files_reached)
 
         setNotices(messages)
-        if (accepted.length > 0) setDraft((current) => ({ ...current, files: [...current.files, ...accepted] }))
+
+        return accepted
+    }
+
+    function addFiles(files: readonly File[]): void {
+        const added: PickedFile[] = files.map((file) => ({ id: nextFileId.current++, file }))
+        if (added.length > 0) setDraft((current) => ({ ...current, files: [...current.files, ...added] }))
+    }
+
+    /** Images go between the lines of the description, other files beside it. */
+    function acceptInText(files: readonly File[]): readonly File[] {
+        const accepted = accept(files)
+        addFiles(accepted.filter((file) => !isImage(file)))
+
+        return accepted.filter(isImage)
     }
 
     function removeFile(id: number): void {
@@ -100,8 +116,9 @@ export function ReportSheet({ open, config, page, onClose, opener, onSent, onFol
         sendLock.current = true
         sending.current = true
 
-        const input: ReportInput = { type: draft.type, title: draft.title, description: draft.description, page: context }
-        void sendReport(config, input, draft.files.map((entry) => entry.file), (next) => {
+        const { type, title, description, files } = draft
+        const input: ReportInput = { type, title, description: description.text, ...(description.format === 'markdown' ? { format: 'markdown' } : {}), page: context }
+        void sendReport(config, input, [...imagesIn(description), ...files], (next) => {
             if (next.step === 'sent' || next.step === 'failed') sending.current = false
             if (next.step === 'failed') sendLock.current = false
             if (next.step === 'sent') {
@@ -123,7 +140,9 @@ export function ReportSheet({ open, config, page, onClose, opener, onSent, onFol
                 notices={notices}
                 state={sendState}
                 onField={setField}
-                onFiles={addFiles}
+                onDescription={(description: Written) => setDraft((current) => ({ ...current, description }))}
+                onFiles={(files) => addFiles(accept(files))}
+                onFilesInText={acceptInText}
                 onRemove={removeFile}
                 onSubmit={submit}
                 onClose={close}

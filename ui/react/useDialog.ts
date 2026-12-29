@@ -27,9 +27,9 @@ interface Dialogs {
 const dialogs = ((globalThis as { feedbackBoardDialogs?: Dialogs }).feedbackBoardDialogs ??= { layers: [], handled: new WeakSet(), unlockScroll: null })
 const { layers, handled } = dialogs
 
-/** Without those in a closed `<details>`, where the browser can say so. A group of radios is one step, at the chosen one. */
+/** Without the buttons an arrow key reaches, and those in a closed `<details>`, where the browser can say so. A group of radios is one step, at the chosen one. */
 function tabbables(panel: HTMLElement): HTMLElement[] {
-    return Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE)).filter((element) => (element.checkVisibility?.() ?? true) && !element.matches('[type="radio"]:not(:checked)'))
+    return Array.from(panel.querySelectorAll<HTMLElement>(TABBABLE)).filter((element) => element.tabIndex >= 0 && (element.checkVisibility?.() ?? true) && !element.matches('[type="radio"]:not(:checked)'))
 }
 
 /** Whether the element is in the topmost dialog. */

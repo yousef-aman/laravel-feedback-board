@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { openReport, ReportApiError } from '../../core'
-import type { ReporterReport, ReportRow, ReportsScreenConfig } from '../../core'
+import { BLANK, openReport, ReportApiError } from '../../core'
+import type { ReporterReport, ReportRow, ReportsScreenConfig, Written } from '../../core'
 import { Icon } from '../Icon'
 import { Drawer } from '../parts/Drawer'
+import { EditsProvider } from '../parts/EditText'
 import { LoadFailed } from '../parts/LoadFailed'
 import { StatusBadge } from '../parts/StatusBadge'
 import { TypeIcon } from '../parts/TypeIcon'
@@ -32,7 +33,7 @@ export function ReportDrawer({ id, list, opener, onClose, onProblem }: ReportDra
     const uid = useId()
     const { data, error, reload, change } = useLoad(id, () => openReport(api, id as number))
     // By report, so it waits there when the drawer is closed or a reply could not be saved after that.
-    const [replies, setReplies] = useState<Readonly<Record<number, string>>>({})
+    const [replies, setReplies] = useState<Readonly<Record<number, Written>>>({})
     const closeButton = useRef<HTMLButtonElement>(null)
     const opening = useRef({ id })
     useEffect(() => {
@@ -62,6 +63,11 @@ export function ReportDrawer({ id, list, opener, onClose, onProblem }: ReportDra
         return { failure, closed }
     }
 
+    async function reread(edited: number): Promise<void> {
+        list.reload()
+        if (opening.current.id === edited) await change(() => openReport(api, edited)).catch(reload)
+    }
+
     const setRows = list.set
     useEffect(() => {
         if (data === null || row === undefined) return
@@ -73,40 +79,42 @@ export function ReportDrawer({ id, list, opener, onClose, onProblem }: ReportDra
     const failed = error !== null && <LoadFailed error={error} onRetry={reload} focus={closeButton} />
 
     return (
-        <Drawer open={head !== undefined} onClose={onClose} labelledBy={`${uid}-title`} opener={opener} id={`${uid}-report`} wide>
-            {head !== undefined && (
-                <div className="fb-scope fb-item fb-sheet" data-fb-theme={config.theme} dir={config.dir}>
-                    <div className="fb-slide-over__head">
-                        <TypeIcon type={head.type} />
-                        <div className="fb-slide-over__titles">
-                            <h2 id={`${uid}-title`} className="fb-slide-over__title" dir="auto">
-                                {head.title}
-                            </h2>
-                            <p className="fb-slide-over__sub">
-                                <span>{`#${head.id} · ${t(`type.${head.type}`)}`}</span>
-                                <StatusBadge status={head.status} />
-                            </p>
+        <EditsProvider reread={reread} tell={(edited, text) => opening.current.id !== edited && onProblem(text)}>
+            <Drawer open={head !== undefined} onClose={onClose} labelledBy={`${uid}-title`} opener={opener} id={`${uid}-report`} wide>
+                {head !== undefined && (
+                    <div className="fb-scope fb-item fb-sheet" data-fb-theme={config.theme} dir={config.dir}>
+                        <div className="fb-slide-over__head">
+                            <TypeIcon type={head.type} />
+                            <div className="fb-slide-over__titles">
+                                <h2 id={`${uid}-title`} className="fb-slide-over__title" dir="auto">
+                                    {head.title}
+                                </h2>
+                                <p className="fb-slide-over__sub">
+                                    <span>{`#${head.id} · ${t(`type.${head.type}`)}`}</span>
+                                    <StatusBadge status={head.status} />
+                                </p>
+                            </div>
+                            <button ref={closeButton} type="button" className="fb-icon-btn" onClick={onClose} aria-label={t('close')}>
+                                <Icon name="x-mark" />
+                            </button>
                         </div>
-                        <button ref={closeButton} type="button" className="fb-icon-btn" onClick={onClose} aria-label={t('close')}>
-                            <Icon name="x-mark" />
-                        </button>
+                        {data === null ? (
+                            <div className="fb-sheet__body">{failed}</div>
+                        ) : (
+                            <ReportDetails
+                                key={data.id}
+                                report={data}
+                                reply={replies[data.id] ?? BLANK}
+                                onReply={(edit) => setReplies((all) => ({ ...all, [data.id]: edit(all[data.id] ?? BLANK) }))}
+                                save={save}
+                                onProblem={onProblem}
+                            >
+                                {failed}
+                            </ReportDetails>
+                        )}
                     </div>
-                    {data === null ? (
-                        <div className="fb-sheet__body">{failed}</div>
-                    ) : (
-                        <ReportDetails
-                            key={data.id}
-                            report={data}
-                            reply={replies[data.id] ?? ''}
-                            onReply={(edit) => setReplies((all) => ({ ...all, [data.id]: edit(all[data.id] ?? '') }))}
-                            save={save}
-                            onProblem={onProblem}
-                        >
-                            {failed}
-                        </ReportDetails>
-                    )}
-                </div>
-            )}
-        </Drawer>
+                )}
+            </Drawer>
+        </EditsProvider>
     )
 }

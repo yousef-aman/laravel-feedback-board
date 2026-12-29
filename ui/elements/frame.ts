@@ -12,7 +12,7 @@ export interface Look {
 
 /** Outside the shadow root the event would come from the element, and a one-key shortcut of the page would take it. */
 function keepInside(event: Event): void {
-    if (event.target instanceof Element && event.target.matches('input, select, textarea')) event.stopPropagation()
+    if (event.target instanceof Element && event.target.matches('input, select, textarea, [contenteditable]')) event.stopPropagation()
 }
 
 /** The shadow root an element draws in: the stylesheet, then `.fb-root > .fb-scope`, hidden until the stylesheet has loaded or failed. */

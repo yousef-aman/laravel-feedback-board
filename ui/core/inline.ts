@@ -35,7 +35,7 @@ export const BREAK: MarkdownElement = { tag: 'br', props: {}, children: [] }
 
 const MAX_DEPTH = 100
 const SPACES = ' \t\n\r\0\v'
-const SPACE = /[\p{Z}\t\n\v\f\r]/u
+export const SPACE = /[\p{Z}\t\n\v\f\r]/u
 const PUNCTUATION = /[\p{P}\p{S}]/u
 const ESCAPABLE = /[!-/:-@[-`{-~]/
 const ESCAPED = /\\([!-/:-@[-`{-~])/g
@@ -306,7 +306,7 @@ function mailAddresses(text: string): { start: number; address: string }[] {
     return found
 }
 
-function bareAddress(text: string, at: number): string | null {
+export function bareAddress(text: string, at: number): string | null {
     if (at > 0 && !' \t\n\v\f\r*_~('.includes(text.charAt(at - 1))) return null
     const match = matchAt(BARE_ADDRESS, text, at)?.[0]
     if (match === undefined) return null

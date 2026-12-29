@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
-import { setAssignee, setPriority } from '../../core'
-import type { BoardScreenConfig, DeveloperReport, Priority, Status } from '../../core'
+import { BLANK, isEmpty, setAssignee, setPriority } from '../../core'
+import type { BoardScreenConfig, DeveloperReport, OutgoingFile, Priority, Status, Written } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
 import { Composer } from '../parts/Composer'
 import { Dialog } from '../parts/Drawer'
+import { EditsProvider } from '../parts/EditText'
 import { LightboxProvider, Thumb } from '../parts/Lightbox'
 import { LoadFailed } from '../parts/LoadFailed'
 import { useScreen } from '../ScreenRoot'
@@ -87,13 +88,13 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
         assigning.current = false
     }
 
-    async function send(body: string, files: readonly File[], onProgress: (percent: number) => void): Promise<string | null> {
+    async function send(written: Written, files: readonly OutgoingFile[], onProgress: (percent: number) => void): Promise<string | null> {
         begin()
         // Kept outside this opening: the dialog can be closed and opened again before the answer.
         onDraft({ sending: true })
         try {
-            setImagesLost(!(await reports.comment({ body, internal }, files, onProgress)))
-            onDraft({ body: '', sending: false })
+            setImagesLost(!(await reports.comment({ written, internal }, files, onProgress)))
+            onDraft({ written: BLANK, sending: false })
 
             return null
         } catch (error) {
@@ -222,8 +223,8 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
                         className={internal ? 'fb-dev-composer--internal' : ''}
                         label={t('detail.comment_label')}
                         placeholder={t('detail.placeholder')}
-                        text={draft.body}
-                        onText={(body) => onDraft({ body })}
+                        written={draft.written}
+                        onWritten={(written) => onDraft({ written })}
                         onSend={send}
                         locked={sending}
                         notice={imagesLost ? t('composer.images_failed') : null}
@@ -243,7 +244,7 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
                     />
                     <PreparedReply id={id} reply={report.prepared} save={reports.save} notice={notice} onNotice={setNotice} />
                     {children}
-                    <Feed entries={report.feed} activities={activities} />
+                    <Feed report={id} entries={report.feed} activities={activities} />
                 </aside>
             </div>
         </>
@@ -293,7 +294,7 @@ function Opening({ id, ...opening }: OpeningProps & { id: number }) {
     )
 }
 
-const EMPTY: Draft = { body: '', internal: false, sending: false }
+const EMPTY: Draft = { written: BLANK, internal: false, sending: false }
 
 /** The dialog of the open report, if one is open. */
 export function ReportDialog({ reports, onClose }: Pick<OpeningProps, 'reports' | 'onClose'>) {
@@ -303,22 +304,25 @@ export function ReportDialog({ reports, onClose }: Pick<OpeningProps, 'reports' 
     useEffect(() => {
         if (openId === null) return
         setDrafts((all) => {
-            const { body, sending } = all[openId] ?? EMPTY
+            const { written, sending } = all[openId] ?? EMPTY
 
             // Without a text, the switch starts at the reply again.
-            return body === '' && !sending ? { ...all, [openId]: EMPTY } : all
+            return isEmpty(written) && !sending ? { ...all, [openId]: EMPTY } : all
         })
     }, [openId])
-    if (openId === null) return null
 
     return (
-        <Opening
-            key={openId}
-            id={openId}
-            reports={reports}
-            draft={drafts[openId] ?? EMPTY}
-            onDraft={(change) => setDrafts((all) => ({ ...all, [openId]: { ...(all[openId] ?? EMPTY), ...change } }))}
-            onClose={onClose}
-        />
+        <EditsProvider reread={reports.reread} tell={reports.tell}>
+            {openId !== null && (
+                <Opening
+                    key={openId}
+                    id={openId}
+                    reports={reports}
+                    draft={drafts[openId] ?? EMPTY}
+                    onDraft={(change) => setDrafts((all) => ({ ...all, [openId]: { ...(all[openId] ?? EMPTY), ...change } }))}
+                    onClose={onClose}
+                />
+            )}
+        </EditsProvider>
     )
 }

@@ -10,7 +10,8 @@ use Illuminate\Support\Arr;
 final class ScreenStrings
 {
     private const SHARED = [
-        'close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'standalone', 'screens',
+        'close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'edit', 'standalone', 'screens',
+        'outcomes.edit', 'outcomes.save', 'outcomes.cancel', 'form.title',
         'form.uploading', 'form.max_files_reached', 'form.file_too_large', 'form.file_type_not_allowed', 'form.error_session',
     ];
 

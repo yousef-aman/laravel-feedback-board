@@ -96,7 +96,7 @@ describe('the built scripts', function () {
         $this->dist = sys_get_temp_dir().'/feedback-board-dist-'.getmypid();
         File::ensureDirectoryExists($this->dist);
 
-        foreach (['button', 'form', 'screens'] as $name) {
+        foreach (['button', 'form', 'screens', 'editor'] as $name) {
             File::put($this->dist."/{$name}.js", "export const name = '{$name}'\n");
         }
 
@@ -119,7 +119,7 @@ describe('the built scripts', function () {
             ->and($response->headers->get('Cache-Control'))->toContain('public')
             ->and($response->headers->get('Cache-Control'))->toContain('max-age=31536000')
             ->and($response->headers->get('Cache-Control'))->toContain('immutable');
-    })->with(['button', 'form', 'screens']);
+    })->with(['button', 'form', 'screens', 'editor']);
 
     it('versions a script by its content and links it absolutely', function () {
         expect(Ui::scriptUrl('form'))->toBe('http://localhost/feedback-board/assets/form?id='.substr(md5("export const name = 'form'\n"), 0, 12));

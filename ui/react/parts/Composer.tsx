@@ -1,11 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
-import { checkFile, megabytes, pastedFiles } from '../../core'
+import { BLANK, imagesIn, isEmpty, pastedFiles } from '../../core'
+import type { OutgoingFile, Written } from '../../core'
 import { FilePreview } from '../FilePreview'
 import { Icon } from '../Icon'
 import { useScreen } from '../ScreenRoot'
 import { useFocusBack } from '../useFocusBack'
 import { usePaste } from '../usePaste'
+import { TextField } from './TextField'
+import type { TextFieldHandle } from './TextField'
+import { useImageCheck } from './useImageCheck'
 
 export interface ComposerProps {
     /** `reporter`: the row at the foot of a sheet, whose text area grows. `developer`: the box with controls above and a hint below. */
@@ -13,14 +17,14 @@ export interface ComposerProps {
     /** Read to a screen reader; `placeholder` is what is seen. */
     label: string
     placeholder: string
-    /** The text is the screen's, so it can put one in; the images are the composer's own. */
-    text: string
-    onText: (text: string) => void
+    /** The screen's, so it can put a text in; images beside the text are the composer's own. */
+    written: Written
+    onWritten: (written: Written) => void
     /**
      * Sends, and gives the text of what went wrong or null. A rejected promise is an error too, worded by
      * `errorText`. On success the text and the images are cleared, else both stay.
      */
-    onSend: (body: string, files: readonly File[], onProgress: (percent: number) => void) => Promise<string | null>
+    onSend: (written: Written, files: readonly OutgoingFile[], onProgress: (percent: number) => void) => Promise<string | null>
     /** The text is still on its way from an earlier opening, with its images. */
     locked?: boolean | undefined
     /** A line under the composer that outlives a sent comment, such as `composer.images_failed`. */
@@ -37,13 +41,17 @@ interface Pending {
     file: File
 }
 
-export function Composer({ variant, label, placeholder, text, onText, onSend, locked = false, notice, className = '', controls, hint }: ComposerProps) {
+export function Composer({ variant, label, placeholder, written, onWritten, onSend, locked = false, notice, className = '', controls, hint }: ComposerProps) {
     const { config, errorText, t } = useScreen()
-    const { images } = config
+    const { images, editor, dir } = config
+    const { text } = written
+    const check = useImageCheck()
     const reporter = variant === 'reporter'
-    const id = useId()
     const form = useRef<HTMLFormElement>(null)
-    const input = useRef<HTMLTextAreaElement>(null)
+    const field = useRef<TextFieldHandle>(null)
+    const bar = useRef<HTMLDivElement>(null)
+    // At the foot of a sheet the buttons come with the first focus, and stay, so that nothing moves while writing.
+    const [opened, setOpened] = useState(false)
     const [files, setFiles] = useState<readonly Pending[]>([])
     const [errors, setErrors] = useState<readonly string[]>([])
     const [sends, setSends] = useState(false)
@@ -59,29 +67,25 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
     }, [text])
 
     useEffect(() => {
-        const area = input.current
-        if (!reporter || area === null) return
+        const area = form.current?.querySelector('textarea')
+        if (!reporter || !area) return
         area.style.height = 'auto'
         area.style.height = text === '' ? '' : `${area.scrollHeight}px`
     }, [reporter, text])
 
-    function add(chosen: readonly File[]): void {
-        if (images === null || locked || sending.current) return
+    function accept(chosen: readonly File[]): readonly File[] {
+        if (locked || sending.current) return []
 
-        const accepted: Pending[] = []
-        const problems: string[] = []
-        let full = false
-        for (const file of chosen) {
-            const problem = checkFile(file, images)
-            if (problem === 'type') problems.push(t('form.file_type_not_allowed', { name: file.name }))
-            else if (problem === 'too_large') problems.push(t('form.file_too_large', { name: file.name, size: megabytes(images.max_kb) }))
-            else if (files.length + accepted.length >= images.max_files) full = true
-            else accepted.push({ id: nextId.current++, file })
-        }
-        if (full) problems.push(t('form.max_files_reached', { count: images.max_files }))
-
+        const { accepted, problems } = check(chosen, files.length + imagesIn(written).length)
         setErrors(problems)
-        if (accepted.length > 0) setFiles((current) => [...current, ...accepted])
+
+        return accepted
+    }
+
+    function add(chosen: readonly File[]): void {
+        const accepted = accept(chosen)
+        if (accepted.length === 0 || field.current?.insert(accepted)) return
+        setFiles((current) => [...current, ...accepted.map((file) => ({ id: nextId.current++, file }))])
     }
 
     usePaste(form, (event, target) => {
@@ -92,6 +96,8 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
     })
 
     function dropped(event: DragEvent<HTMLFormElement>): void {
+        // The text has taken it.
+        if (event.defaultPrevented) return
         event.preventDefault()
         add(Array.from(event.dataTransfer.files))
     }
@@ -104,7 +110,7 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
     async function submitted(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault()
         if (locked || sending.current) return
-        if (text.trim() === '' && files.length === 0) {
+        if (isEmpty(written) && files.length === 0) {
             setErrors([t('composer.empty')])
             return
         }
@@ -112,13 +118,14 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
         sending.current = true
         setSends(true)
         setErrors([])
-        setPercent(files.length > 0 ? 0 : null)
-        const error = await onSend(text, files.map(({ file }) => file), setPercent).catch((reason: unknown) => errorText(reason, 'write'))
+        const outgoing = [...imagesIn(written), ...files.map(({ file }) => ({ file }))]
+        setPercent(outgoing.length > 0 ? 0 : null)
+        const error = await onSend(written, outgoing, setPercent).catch((reason: unknown) => errorText(reason, 'write'))
         // Gone meanwhile: the screen's text may belong to another report by now.
-        if (input.current === null) return
+        if (form.current === null) return
         if (error === null) {
             // The screen can have put another text in meanwhile.
-            if (shown.current === text) onText('')
+            if (shown.current === text) onWritten(BLANK)
             setFiles([])
         } else {
             setErrors([error])
@@ -136,22 +143,20 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
         </label>
     )
     const area = (
-        <>
-            <label className="fb-sr-only" htmlFor={id}>
-                {label}
-            </label>
-            <textarea
-                ref={input}
-                id={id}
-                className={reporter ? 'fb-textarea fb-reply__input' : 'fb-textarea'}
-                value={text}
-                onChange={(event) => onText(event.currentTarget.value)}
-                readOnly={busy}
-                rows={reporter ? 2 : 3}
-                dir="auto"
-                placeholder={placeholder}
-            />
-        </>
+        <TextField
+            control={field}
+            editor={editor}
+            dir={dir}
+            value={written}
+            onChange={onWritten}
+            onFiles={accept}
+            label={label}
+            placeholder={placeholder}
+            readOnly={busy}
+            rows={reporter ? 2 : 3}
+            className={reporter ? 'fb-reply__input' : ''}
+            {...(reporter ? { bar } : {})}
+        />
     )
     const pending = files.length > 0 && (
         <div className="fb-pending">
@@ -176,11 +181,13 @@ export function Composer({ variant, label, placeholder, text, onText, onSend, lo
     return (
         <form
             ref={form}
-            className={`${reporter ? 'fb-sheet__foot fb-reply' : 'fb-dev-composer'} ${className}`.trim()}
+            className={`${reporter ? `fb-sheet__foot fb-reply${editor && opened ? ' fb-reply--open' : ''}` : 'fb-dev-composer'} ${className}`.trim()}
             onSubmit={(event) => void submitted(event)}
+            onFocus={() => setOpened(true)}
             {...(images === null ? {} : { onDragEnter: (event: DragEvent) => event.preventDefault(), onDragOver: (event: DragEvent) => event.preventDefault(), onDrop: dropped })}
         >
             {controls}
+            {reporter && editor && <div ref={bar} hidden={!opened} />}
             {reporter ? pending : area}
             {!reporter && pending}
             <div className={reporter ? 'fb-reply__row' : 'fb-dev-composer__row'}>

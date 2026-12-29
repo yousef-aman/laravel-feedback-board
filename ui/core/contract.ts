@@ -1,3 +1,4 @@
+import type { EditorConfig } from './editor'
 import type { FormConfig, Theme } from './types'
 
 export type Status = 'new' | 'in_review' | 'in_progress' | 'resolved' | 'closed' | 'declined'
@@ -60,6 +61,8 @@ interface ScreenConfig {
     urls: { stylesheet: string }
     /** What the comment composers accept; null when they take no image. */
     images: ImageLimits | null
+    /** Absent or null: texts are written in plain text fields. */
+    editor?: EditorConfig | null | undefined
     time: TimeTable | null
     strings: StringTree
 }

@@ -4,22 +4,33 @@ import type {
     Attachment,
     BoardDocument,
     CardPlace,
+    CommentText,
     DeveloperReport,
     IssuedAgentKey,
     PostedComment,
     Priority,
     ReporterReport,
     ReportRow,
+    ReportText,
     Status,
+    TextFormat,
 } from './contract'
 import { once } from './once'
 import { request } from './request'
 import type { ReportConfig } from './types'
-import { type Progress, upload } from './upload'
+import { fileForm, type Progress, upload } from './upload'
 
 export interface Api {
     url: string
     query: string
+}
+
+/** A comment with its first file; `key` when that stands in the text. */
+export interface OutgoingText {
+    body: string
+    format?: TextFormat | undefined
+    file: File | null
+    key?: string | undefined
 }
 
 function address(api: Api, path: string): string {
@@ -34,15 +45,16 @@ function write<T>(api: Api, path: string, body: object): Promise<T> {
     return request(address(api, path), { body })
 }
 
-function comment<T>(api: Api, path: string, fields: Readonly<Record<string, string | boolean>>, file: File | null, onProgress?: Progress): Promise<T> {
+function comment<T>(api: Api, path: string, fields: Readonly<Record<string, string | boolean>>, { file, key }: OutgoingText, onProgress?: Progress): Promise<T> {
     const url = address(api, path)
     if (file === null) return once([url, fields], null, (headers) => request(url, { body: fields, headers }))
 
-    const form = new FormData()
-    for (const [name, value] of Object.entries(fields)) form.append(name, typeof value === 'boolean' ? String(Number(value)) : value)
-    form.append('file', file, file.name)
+    return once([url, fields], file, (headers) => upload(url, fileForm(file, key, fields), onProgress, headers))
+}
 
-    return once([url, fields], file, (headers) => upload(url, form, onProgress, headers))
+/** A plain text goes without its format, which is what a text without one is. */
+function textFields({ body, format }: OutgoingText): Readonly<Record<string, string>> {
+    return format === 'markdown' ? { body, format } : { body }
 }
 
 /** `GET config`: null for someone who may not use the button. */
@@ -58,19 +70,29 @@ export function openReport(api: Api, id: number): Promise<ReporterReport> {
     return read(api, `reports/${id}`)
 }
 
-export function replyToReport(api: Api, id: number, { body, file }: { body: string; file: File | null }, onProgress?: Progress): Promise<PostedComment<ReporterReport>> {
-    return comment(api, `reports/${id}/replies`, { body }, file, onProgress)
+export function replyToReport(api: Api, id: number, reply: OutgoingText, onProgress?: Progress): Promise<PostedComment<ReporterReport>> {
+    return comment(api, `reports/${id}/replies`, textFields(reply), reply, onProgress)
 }
 
 export function answerReport(api: Api, id: number, answer: { fixed: boolean; asked_at: string; note?: string }): Promise<ReporterReport> {
     return write(api, `reports/${id}/answer`, answer)
 }
 
-export function attachToComment(api: Api, commentId: number, file: File, onProgress: Progress): Promise<Attachment> {
-    const form = new FormData()
-    form.append('file', file, file.name)
+export function attachToComment(api: Api, commentId: number, file: File, onProgress: Progress, key?: string): Promise<Attachment> {
+    return upload(address(api, `comments/${commentId}/attachments`), fileForm(file, key), onProgress)
+}
 
-    return upload(address(api, `comments/${commentId}/attachments`), form, onProgress)
+export function attachToReport(api: Api, id: number, file: File, onProgress: Progress, key?: string): Promise<Attachment> {
+    return upload(address(api, `reports/${id}/attachments`), fileForm(file, key), onProgress)
+}
+
+/** `edited_at` is that of the text the author started from. */
+export function editReport(api: Api, id: number, text: { title: string; description: string; format: TextFormat; edited_at: string | null }): Promise<ReportText> {
+    return write(api, `reports/${id}/edit`, text)
+}
+
+export function editComment(api: Api, id: number, text: { body: string; format: TextFormat; edited_at: string | null }): Promise<CommentText> {
+    return write(api, `comments/${id}/edit`, text)
 }
 
 export function loadBoard(api: Api): Promise<BoardDocument> {
@@ -100,10 +122,10 @@ export function setAssignee(api: Api, id: number, assignee: 'me' | null): Promis
 export function postComment(
     api: Api,
     id: number,
-    { body, internal, file }: { body: string; internal: boolean; file: File | null },
+    { internal, ...text }: OutgoingText & { internal: boolean },
     onProgress?: Progress,
 ): Promise<PostedComment<DeveloperReport>> {
-    return comment(api, `board/reports/${id}/comments`, { body, internal }, file, onProgress)
+    return comment(api, `board/reports/${id}/comments`, { ...textFields(text), internal }, text, onProgress)
 }
 
 export function prepared(

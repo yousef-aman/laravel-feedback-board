@@ -5,6 +5,16 @@ const STALL = 60_000
 
 export type Progress = (percent: number) => void
 
+/** `key` is for an image that stands in the text of what it belongs to. */
+export function fileForm(file: File, key?: string, fields: Readonly<Record<string, string | boolean>> = {}): FormData {
+    const form = new FormData()
+    for (const [name, value] of Object.entries(fields)) form.append(name, typeof value === 'boolean' ? String(Number(value)) : value)
+    form.append('file', file, file.name)
+    if (key !== undefined) form.append('key', key)
+
+    return form
+}
+
 function send(url: string, headers: Headers, form: FormData, onProgress: Progress): Promise<Answer> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest()

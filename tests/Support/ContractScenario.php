@@ -323,7 +323,7 @@ final class ContractScenario
         $words = [
             '/\buser=[0-9a-f]+/' => 'user=USER',
             '/\bsignature=[0-9a-f]{64}/' => 'signature=SIGNATURE',
-            '/(\/assets\/stylesheet\?id=)\w+/' => '$1VERSION',
+            '/(\/assets\/(?:stylesheet|editor)\?id=)\w+/' => '$1VERSION',
             '/\b[0-9a-f]{64}\b/' => 'HASH',
             '/\bfbk_\w{48}\b/' => 'fbk_KEY',
         ];

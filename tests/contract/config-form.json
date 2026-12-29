@@ -49,6 +49,23 @@
                 "icon": "ellipsis-horizontal-circle"
             }
         ],
+        "editor": {
+            "url": "https://app.test/feedback-board/assets/editor?id=VERSION",
+            "strings": {
+                "label": "Formatting",
+                "bold": "Bold",
+                "italic": "Italic",
+                "heading": "Heading",
+                "numbered": "Numbered list",
+                "bullets": "Bulleted list",
+                "link": "Link",
+                "link_address": "Address of the link",
+                "link_save": "Save",
+                "link_remove": "Remove the link",
+                "image": "Attach an image",
+                "remove_image": "Remove the image"
+            }
+        },
         "strings": {
             "launcher": "Report an issue",
             "close": "Close",

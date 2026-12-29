@@ -32,14 +32,16 @@ it('points every export at an index file in its own folder', function () {
 });
 
 it('copies its icons from the PHP icon set', function () {
-    preg_match_all("/^\s*'([a-z-]+)': '([^']+)',$/m", file_get_contents(uiRoot().'/core/icons.ts'), $found, PREG_SET_ORDER);
+    $source = file_get_contents(uiRoot().'/core/icons.ts');
+    preg_match_all("/^export const ([A-Z_]+) = ('[^']+')$/m", $source, $shared);
+    $source = strtr($source, array_combine(array_map(fn (string $name) => ": {$name},", $shared[1]), array_map(fn (string $path) => ": {$path},", $shared[2])));
+    preg_match_all("/^\s*'([a-z-]+)': '([^']+)',$/m", $source, $found, PREG_SET_ORDER);
     $icons = array_column($found, 2, 1);
 
     expect(array_keys($icons))->toBe([
-        'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'arrow-down-tray', 'arrow-up-tray', 'bell', 'check-circle',
+        'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'link', 'photo', 'x-mark', 'arrow-down-tray', 'arrow-up-tray', 'bell', 'check-circle',
         'clock', 'code-bracket', 'document', 'ellipsis-horizontal-circle', 'exclamation-triangle', 'home', 'information-circle',
-        'light-bulb', 'link', 'lock-closed', 'paper-airplane', 'paper-clip', 'photo', 'plus', 'question-mark-circle',
-        'queue-list', 'x-mark',
+        'light-bulb', 'lock-closed', 'paper-airplane', 'paper-clip', 'plus', 'question-mark-circle', 'queue-list',
     ]);
 
     foreach ($icons as $name => $path) {

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent, MouseEvent, ReactElement } from 'react'
 import { fill, humanSize, ICONS, pastedFiles } from '../core'
-import type { CreatedReport, FormConfig, FormStrings, IconName, ReportTypeOption, SendState } from '../core'
+import type { CreatedReport, FormConfig, FormStrings, IconName, ReportTypeOption, SendState, Written } from '../core'
 import { FilePreview } from './FilePreview'
 import { Icon } from './Icon'
+import { TextField } from './parts/TextField'
+import type { TextFieldHandle } from './parts/TextField'
 import { focusInto } from './useDialog'
 import { useFocusBack } from './useFocusBack'
 import { usePaste } from './usePaste'
@@ -16,7 +18,7 @@ export interface PickedFile {
 export interface Draft {
     type: string
     title: string
-    description: string
+    description: Written
     files: readonly PickedFile[]
 }
 
@@ -31,8 +33,11 @@ interface ReportPanelProps {
     draft: Draft
     notices: readonly string[]
     state: SendState | null
-    onField: (field: Field, value: string) => void
+    onField: (field: Exclude<Field, 'description'>, value: string) => void
+    onDescription: (description: Written) => void
     onFiles: (files: readonly File[]) => void
+    /** Gives those that go into the description. */
+    onFilesInText: (files: readonly File[]) => readonly File[]
     onRemove: (id: number) => void
     onSubmit: () => void
     onClose: () => void
@@ -105,7 +110,7 @@ function Sent({ strings, report, failed, onNew, onFollow }: { strings: FormStrin
     )
 }
 
-export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onField, onFiles, onRemove, onSubmit, onClose, onNew, onFollow }: ReportPanelProps): ReactElement {
+export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onField, onDescription, onFiles, onFilesInText, onRemove, onSubmit, onClose, onNew, onFollow }: ReportPanelProps): ReactElement {
     const strings = config.strings
     const [dragging, setDragging] = useState(false)
     const busy = state?.step === 'sending' || state?.step === 'uploading'
@@ -121,6 +126,7 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
     const sent = state?.step === 'sent'
     const panel = useRef<HTMLDivElement>(null)
     const form = useRef<HTMLFormElement>(null)
+    const details = useRef<TextFieldHandle>(null)
     const hintLine = useRef<HTMLParagraphElement>(null)
     const errorLine = useRef<HTMLParagraphElement>(null)
     const lastNotice = useRef<HTMLSpanElement>(null)
@@ -165,8 +171,10 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
     })
 
     function dropped(event: DragEvent<HTMLDivElement>): void {
-        event.preventDefault()
         setDragging(false)
+        // The description has taken it.
+        if (event.defaultPrevented) return
+        event.preventDefault()
         onFiles(Array.from(event.dataTransfer.files))
     }
 
@@ -246,19 +254,24 @@ export function ReportPanel({ config, uid, pageUrl, draft, notices, state, onFie
                         </div>
 
                         <div className="fb-field">
-                            <label className="fb-label" htmlFor={`${uid}-description`}>
+                            <label id={`${uid}-description-label`} className="fb-label" htmlFor={`${uid}-description`} onClick={() => details.current?.focus()}>
                                 {strings.description}
                             </label>
-                            <textarea
+                            <TextField
+                                control={details}
+                                editor={config.editor}
+                                dir={config.dir}
                                 id={`${uid}-description`}
-                                className="fb-textarea"
+                                labelledBy={`${uid}-description-label`}
                                 value={draft.description}
-                                onChange={(event) => onField('description', event.currentTarget.value)}
+                                onChange={onDescription}
+                                onFiles={onFilesInText}
+                                pickImages={config.attachments.max_files > 0}
                                 readOnly={busy}
                                 rows={4}
-                                dir="auto"
                                 placeholder={strings.description_placeholder}
-                                {...invalid('description')}
+                                describedBy={invalid('description')['aria-describedby']}
+                                invalid={refused['description']?.[0] !== undefined}
                             />
                             <FieldError id={`${uid}-description-error`} message={refused['description']?.[0]} />
                         </div>

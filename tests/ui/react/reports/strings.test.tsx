@@ -86,6 +86,15 @@ it('asks only for texts that the configuration has, in every state', { timeout: 
         await settle()
     }
 
+    const text = { id: 10, title: 'Dark mode', description: '', format: 'plain', edited_at: '2026-06-15T11:00:00+00:00', attachments: [] }
+    server.on('GET reports/10', data({ ...REPORTS.waiting, edited_at: '2026-06-15T10:00:00+00:00' }))
+    for (const code of ['changed', 'closed']) {
+        server.on('POST reports/10/edit', refusal(409, { message: 'Refused.', code, data: text }))
+        await openReport(10)
+        await press('Edit')
+        await press('Save')
+    }
+
     for (const status of [401, 429, 500]) {
         server.on('GET reports', refusal(status))
         server.on('POST reports/10/replies', refusal(status))

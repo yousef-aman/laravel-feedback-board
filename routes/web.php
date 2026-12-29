@@ -76,5 +76,5 @@ Route::prefix(config('feedback-board.route_prefix', 'feedback-board'))
     ->group(function () {
         Route::get('assets/stylesheet', [AssetController::class, 'css'])->name('assets.css');
         Route::get('assets/{script}', [AssetController::class, 'script'])
-            ->whereIn('script', ['button', 'form', 'screens'])->name('assets.script');
+            ->whereIn('script', ['button', 'form', 'screens', 'editor'])->name('assets.script');
     });

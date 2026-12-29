@@ -3,6 +3,7 @@ import type { PostedComment } from './contract'
 import { attachToComment } from './screens'
 import type { Api } from './screens'
 import type { CreatedReport, FormConfig, ReportInput } from './types'
+import type { OutgoingFile } from './written'
 
 export type SendState =
     | { step: 'sending' }
@@ -10,7 +11,15 @@ export type SendState =
     | { step: 'sent'; report: CreatedReport; failed: readonly string[] }
     | { step: 'failed'; status: number; errors: Readonly<Record<string, readonly string[]>> }
 
-export async function sendReport(config: FormConfig, input: ReportInput, files: readonly File[], onState: (state: SendState) => void): Promise<void> {
+/** One by one. A file that fails does not stop the others; gives those that did. */
+async function sendEach(files: readonly OutgoingFile[], send: (file: OutgoingFile, index: number) => Promise<unknown>): Promise<readonly OutgoingFile[]> {
+    const failed: OutgoingFile[] = []
+    for (const [index, file] of files.entries()) await send(file, index).catch(() => failed.push(file))
+
+    return failed
+}
+
+export async function sendReport(config: FormConfig, input: ReportInput, files: readonly OutgoingFile[], onState: (state: SendState) => void): Promise<void> {
     onState({ step: 'sending' })
 
     let report: CreatedReport
@@ -21,42 +30,45 @@ export async function sendReport(config: FormConfig, input: ReportInput, files: 
         return
     }
 
-    const failed: string[] = []
-    for (const [index, file] of files.entries()) {
+    const failed = await sendEach(files, ({ file, key }, index) => {
         const progress = (percent: number) => onState({ step: 'uploading', current: index + 1, total: files.length, percent })
         progress(0)
-        try {
-            await uploadFile(report.attachments.url, file, progress)
-        } catch {
-            failed.push(file.name)
-        }
-    }
 
-    onState({ step: 'sent', report, failed })
+        return uploadFile(report.attachments.url, file, progress, key)
+    })
+
+    onState({ step: 'sent', report, failed: failed.map(({ file }) => file.name) })
+}
+
+/** Attaches files to what is saved already; the percent counts them all. */
+export function attachAll(
+    files: readonly OutgoingFile[],
+    attach: (file: OutgoingFile, onProgress: (percent: number) => void) => Promise<unknown>,
+    onProgress: (percent: number) => void,
+): Promise<readonly OutgoingFile[]> {
+    return sendEach(files, (file, index) => {
+        const progress = (percent: number) => onProgress(Math.round((index * 100 + percent) / files.length))
+        progress(0)
+
+        return attach(file, progress)
+    })
 }
 
 /** Posts a comment with its first image, then attaches the others one by one; the percent counts them all. */
 export async function sendComment<Report>(
     api: Api,
-    files: readonly File[],
-    post: (file: File | null, onProgress: (percent: number) => void) => Promise<PostedComment<Report>>,
+    files: readonly OutgoingFile[],
+    post: (file: OutgoingFile | null, onProgress: (percent: number) => void) => Promise<PostedComment<Report>>,
     onProgress: (percent: number) => void,
-): Promise<{ posted: PostedComment<Report>; failed: readonly string[] }> {
-    const progressOf = (index: number) => (percent: number) => onProgress(Math.round((index * 100 + percent) / files.length))
+): Promise<{ posted: PostedComment<Report>; failed: readonly OutgoingFile[] }> {
     const [first = null, ...others] = files
     if (first !== null) onProgress(0)
-    const posted = await post(first, progressOf(0))
-
-    const failed: string[] = []
-    for (const [index, file] of others.entries()) {
-        const progress = progressOf(index + 1)
-        progress(0)
-        try {
-            await attachToComment(api, posted.comment_id, file, progress)
-        } catch {
-            failed.push(file.name)
-        }
-    }
+    const posted = await post(first, (percent) => onProgress(Math.round(percent / files.length)))
+    const failed = await attachAll(
+        others,
+        ({ file, key }, progress) => attachToComment(api, posted.comment_id, file, progress, key),
+        (percent) => onProgress(Math.round((100 + percent * others.length) / files.length)),
+    )
 
     return { posted, failed }
 }

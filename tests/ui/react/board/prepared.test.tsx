@@ -323,7 +323,7 @@ describe('editing it', () => {
         await userEvent.type(comment, 'Hello')
         await server.give(`${REPORT}/prepared/edit`)
 
-        expect(button('Edit')).toBeTruthy()
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
         expect(document.activeElement).toBe(comment)
     })
 

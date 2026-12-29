@@ -1,3 +1,6 @@
+import type { TextFormat } from './contract'
+import type { EditorConfig } from './editor'
+
 export type Theme = 'class' | 'system' | 'light' | 'dark'
 
 export interface ReportTypeOption {
@@ -53,6 +56,8 @@ export interface FormConfig {
     urls: { reports: string; my_reports: string; stylesheet: string }
     attachments: { max_files: number; max_kb: number; extensions: readonly string[] }
     types: readonly ReportTypeOption[]
+    /** Absent or null: the details are a plain text field. */
+    editor?: EditorConfig | null | undefined
     strings: FormStrings
 }
 
@@ -71,6 +76,7 @@ export interface ReportInput {
     type: string
     title: string
     description: string
+    format?: TextFormat | undefined
     page: { url: string; inertia?: { component: string } }
 }
 

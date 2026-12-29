@@ -120,8 +120,11 @@ export function errorTexts(): string[] {
     return Array.from(document.querySelectorAll('.fb-error')).map((element) => element.textContent ?? '')
 }
 
+/** Without the editor, unless a test asks for it. */
 export function reportsScreenConfig(overrides: Partial<ReportsScreenConfig> = {}): ReportsScreenConfig {
-    return { ...(reportsScreen as unknown as ReportsScreenConfig), ...overrides }
+    const { form, ...config } = reportsScreen as unknown as ReportsScreenConfig
+
+    return { ...config, editor: null, form: form && { ...form, editor: null }, ...overrides }
 }
 
 /** Draws parts of a screen as an element does: the stylesheet is there, dialogs go to `overlay`. */

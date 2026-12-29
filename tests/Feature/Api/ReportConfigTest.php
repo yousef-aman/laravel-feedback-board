@@ -41,7 +41,7 @@ it('is null for a user who may not report and has no reports', function () {
 it('describes the form for a user who may report', function () {
     $config = $this->actingAs($this->user)->app->make(\YousefAman\FeedbackBoard\FeedbackBoard::class)->reportConfig();
 
-    expect(array_keys($config))->toBe(['v', 'access', 'theme', 'dir', 'urls', 'attachments', 'types', 'strings'])
+    expect(array_keys($config))->toBe(['v', 'access', 'theme', 'dir', 'urls', 'attachments', 'types', 'editor', 'strings'])
         ->and($config['v'])->toBe(1)
         ->and($config['access'])->toBe('form')
         ->and($config['theme'])->toBe(Ui::theme())

@@ -1,4 +1,4 @@
-// Builds resources/dist/{button,form,screens}.js from ui/elements. With --check it writes nothing and
+// Builds resources/dist/{button,form,screens,editor}.js from ui. With --check it writes nothing and
 // fails when the committed files are not what the sources give.
 
 import { readFile, readdir, writeFile } from 'node:fs/promises'
@@ -11,6 +11,7 @@ const files = [
     { name: 'button', entry: 'ui/elements/button.ts', limit: 5 },
     { name: 'form', entry: 'ui/elements/form.tsx', limit: 95 },
     { name: 'screens', entry: 'ui/elements/screens.tsx', limit: 150 },
+    { name: 'editor', entry: 'ui/editor/index.ts', limit: 95 },
 ]
 
 // Vite takes the value of the shell otherwise, and the files would hold React's development build.

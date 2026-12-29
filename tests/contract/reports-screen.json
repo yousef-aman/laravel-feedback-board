@@ -25,6 +25,23 @@
             "webp"
         ]
     },
+    "editor": {
+        "url": "https://app.test/feedback-board/assets/editor?id=VERSION",
+        "strings": {
+            "label": "Formatting",
+            "bold": "Bold",
+            "italic": "Italic",
+            "heading": "Heading",
+            "numbered": "Numbered list",
+            "bullets": "Bulleted list",
+            "link": "Link",
+            "link_address": "Address of the link",
+            "link_save": "Save",
+            "link_remove": "Remove the link",
+            "image": "Attach an image",
+            "remove_image": "Remove the image"
+        }
+    },
     "time": {
         "ago": {
             "year": {
@@ -181,6 +198,11 @@
             "empty": "Write a reply or attach an image.",
             "images_failed": "Some images could not be saved."
         },
+        "edit": {
+            "edited": "edited",
+            "changed": "This text was changed in another window. Save again to put yours in its place.",
+            "closed": "This report is closed, so its texts can no longer be changed."
+        },
         "standalone": {
             "back": "Back to the app"
         },
@@ -190,7 +212,13 @@
             "not_saved": "This was not saved. Try again.",
             "too_many": "Too many requests in a short time. Wait a minute and try again."
         },
+        "outcomes": {
+            "edit": "Edit",
+            "save": "Save",
+            "cancel": "Cancel"
+        },
         "form": {
+            "title": "Title",
             "uploading": "Uploading…",
             "max_files_reached": "You can attach up to :count files.",
             "file_too_large": ":name is larger than :size MB.",
@@ -284,6 +312,23 @@
                 "icon": "ellipsis-horizontal-circle"
             }
         ],
+        "editor": {
+            "url": "https://app.test/feedback-board/assets/editor?id=VERSION",
+            "strings": {
+                "label": "Formatting",
+                "bold": "Bold",
+                "italic": "Italic",
+                "heading": "Heading",
+                "numbered": "Numbered list",
+                "bullets": "Bulleted list",
+                "link": "Link",
+                "link_address": "Address of the link",
+                "link_save": "Save",
+                "link_remove": "Remove the link",
+                "image": "Attach an image",
+                "remove_image": "Remove the image"
+            }
+        },
         "strings": {
             "launcher": "Report an issue",
             "close": "Close",

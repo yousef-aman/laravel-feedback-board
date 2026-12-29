@@ -75,7 +75,7 @@ describe('the progress', () => {
 describe('what was reported', () => {
     it('shows when and where, the description and the files', async () => {
         const { drawer } = await openReport(REPORTS.conversation)
-        const description = within(drawer).getByRole('heading', { name: 'Description' }).parentElement as HTMLElement
+        const description = within(drawer).getByRole('heading', { name: 'Description' }).closest('section') as HTMLElement
 
         expect(texts(drawer.querySelectorAll('.fb-meta > span'))).toEqual(['Sent 1 week ago', 'https://app.test/checkout?step=3&coupon=JUNE'])
         expect(drawer.querySelector('.fb-meta__url')?.getAttribute('dir')).toBe('ltr')

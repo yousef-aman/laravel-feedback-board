@@ -273,7 +273,7 @@ describe('what the dialog shows', () => {
     it('has the description as it was written, or says that there is none', async () => {
         await draw()
         const dialog = await open(5)
-        const section = () => screen.getByRole('heading', { name: 'Description' }).parentElement as HTMLElement
+        const section = () => screen.getByRole('heading', { name: 'Description' }).closest('section') as HTMLElement
         expect(section().querySelector('.fb-prose')?.textContent).toBe('Two lines say delivery.\n\nI paid 40 instead of 20.')
         expect(icon(section())).toBe('queue-list')
         expect(dialog.querySelector('.fb-dialog__main')?.contains(section())).toBe(true)

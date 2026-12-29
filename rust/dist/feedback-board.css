@@ -425,15 +425,6 @@
     color: var(--_fb-danger-fg);
 }
 
-/* Safari on iPhone zooms into a field with smaller text, also when the phone is held sideways. */
-@media (max-width: 40rem), (pointer: coarse) {
-    .fb-input,
-    .fb-select,
-    .fb-textarea {
-        font-size: 1rem;
-    }
-}
-
 /* ---------- Badges, chips, dots, notices ---------- */
 
 .fb-badge {
@@ -666,6 +657,10 @@
     cursor: zoom-in;
 }
 
+.fb-md li .fb-md__zoom {
+    margin-block: 0.25rem;
+}
+
 .fb-md .fb-md__image {
     display: block;
     max-inline-size: 100%;
@@ -673,6 +668,252 @@
     block-size: auto;
     border: 1px solid var(--_fb-border);
     border-radius: var(--_fb-radius-sm);
+}
+
+/* ---------- The editor for formatted texts ---------- */
+
+/* It stands where a text area would, in the same frame. */
+.fb-editor {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    border: 1px solid var(--_fb-border-strong);
+    border-radius: var(--_fb-radius-sm);
+    background: var(--_fb-surface);
+}
+
+.fb-editor:focus-within {
+    border-color: var(--_fb-ring);
+    outline: 2px solid var(--_fb-ring);
+    outline-offset: 0;
+}
+
+.fb-editor__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+}
+
+.fb-editor .fb-editor__bar {
+    flex: none;
+    padding: 0.25rem;
+    border-block-end: 1px solid var(--_fb-border);
+}
+
+.fb-editor__btn {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--_fb-text-muted);
+    cursor: pointer;
+}
+
+.fb-editor__btn:hover {
+    background: var(--_fb-surface-muted);
+    color: var(--_fb-text);
+}
+
+.fb-editor__btn[aria-pressed="true"],
+.fb-editor__btn[aria-expanded="true"] {
+    background: var(--_fb-surface-muted);
+    color: var(--_fb-link);
+}
+
+.fb-editor__btn:disabled,
+.fb-editor__btn[aria-disabled="true"] {
+    background: transparent;
+    opacity: 0.4;
+    cursor: default;
+}
+
+.fb-editor__btn .fb-icon {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+}
+
+.fb-editor__link {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem;
+}
+
+.fb-editor__link .fb-input {
+    flex: 1;
+    min-inline-size: 0;
+    min-height: 2rem;
+    padding-block: 0.25rem;
+}
+
+.fb-editor__link .fb-input[aria-invalid="true"] {
+    border-color: var(--_fb-danger-fg);
+}
+
+.fb-editor__link[hidden],
+.fb-editor__btn[hidden] {
+    display: none;
+}
+
+.fb-editor > .fb-editor__area {
+    order: 1;
+}
+
+.fb-editor__area {
+    position: relative;
+    flex: 1 1 auto;
+    min-block-size: 6rem;
+    max-block-size: 24rem;
+    padding: 0.5rem 0.75rem;
+    overflow-y: auto;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    white-space: break-spaces;
+}
+
+.fb-scope .fb-editor__area:focus {
+    outline: none;
+}
+
+.fb-editor__area[aria-readonly="true"] {
+    color: var(--_fb-text-muted);
+}
+
+.fb-editor__area[data-placeholder]::after {
+    content: attr(data-placeholder);
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline: 0.75rem;
+    color: var(--_fb-text-muted);
+    pointer-events: none;
+}
+
+.fb-editor__area :is(h1, h2, h3, h4, h5, h6) {
+    font-size: 1.0625em;
+}
+
+.fb-editor__area li > :last-child {
+    margin-block-end: 0;
+}
+
+.fb-editor__area pre code {
+    white-space: pre-wrap;
+}
+
+.fb-editor__image {
+    position: relative;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-block: 0 0.5rem;
+    color: var(--_fb-text-muted);
+    cursor: grab;
+}
+
+.fb-editor__image .fb-md__image {
+    max-block-size: 10rem;
+}
+
+/* Beside the number of its step. */
+.fb-editor__area li > .fb-editor__image:first-child {
+    display: inline-block;
+    margin-block-start: 0.25rem;
+    vertical-align: top;
+}
+
+/* An image that is not there any more is its name. */
+.fb-editor__image--gone {
+    padding: 0.5rem 0.5rem 0.5rem 2rem;
+    border: 1px dashed var(--_fb-border-strong);
+    border-radius: var(--_fb-radius-sm);
+}
+
+.fb-editor__image .fb-pending__remove {
+    inset-block-start: 0.25rem;
+    inset-inline-start: 0.25rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+}
+
+/* What the editor marks itself: an image that is chosen, and helpers that must not show. */
+.fb-editor__area .ProseMirror-selectednode {
+    border-radius: var(--_fb-radius-sm);
+    outline: 2px solid var(--_fb-ring);
+}
+
+.fb-editor__area.ProseMirror-hideselection {
+    caret-color: transparent;
+}
+
+.fb-editor__area.ProseMirror-hideselection *::selection {
+    background: transparent;
+}
+
+.fb-editor__area img.ProseMirror-separator {
+    display: inline;
+    margin: 0;
+    border: 0;
+}
+
+/* ---------- Editing a text that was sent ---------- */
+
+.fb-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.625rem;
+}
+
+.fb-text-btn {
+    padding: 0.125rem 0.25rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--_fb-link);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-text-btn:hover {
+    text-decoration: underline;
+}
+
+.fb-edited {
+    color: var(--_fb-text-muted);
+    font-size: 0.75rem;
+}
+
+.fb-edit {
+    display: grid;
+    gap: 0.5rem;
+    min-inline-size: 0;
+}
+
+/* A message is as wide as its text, but a field in it takes all there is. */
+.fb-msg .fb-edit {
+    inline-size: 100vw;
+    max-inline-size: 100%;
+}
+
+/* Safari on iPhone zooms into a field with smaller text, also when the phone is held sideways. */
+@media (max-width: 40rem), (pointer: coarse) {
+    .fb-input,
+    .fb-select,
+    .fb-textarea,
+    .fb-editor__area {
+        font-size: 1rem;
+    }
+
+    .fb-editor__btn {
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+    }
 }
 
 .fb-pre {
@@ -1775,6 +2016,7 @@
 
 .fb-msg {
     display: grid;
+    grid-template-columns: minmax(0, auto);
     gap: 0.25rem;
     max-inline-size: 88%;
 }
@@ -1871,6 +2113,27 @@
     min-height: 4.25rem;
     max-block-size: 10rem;
     resize: none;
+}
+
+.fb-reply__input.fb-editor {
+    max-block-size: 16rem;
+}
+
+.fb-reply__input .fb-editor__area {
+    min-block-size: 0;
+}
+
+/* While somebody writes on a phone, the text has the whole width. */
+@media (max-width: 35rem) {
+    .fb-reply--open .fb-reply__row {
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .fb-reply--open .fb-reply__input {
+        flex: 1 0 100%;
+        order: -1;
+    }
 }
 
 .fb-pending {
@@ -2571,6 +2834,10 @@
 .fb-dev-composer .fb-textarea {
     min-block-size: 4.75rem;
     resize: vertical;
+}
+
+.fb-dev-composer .fb-editor__area {
+    min-block-size: 4.75rem;
 }
 
 .fb-dev-composer__row {

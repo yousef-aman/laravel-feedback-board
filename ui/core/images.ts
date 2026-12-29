@@ -8,6 +8,11 @@ export function imageKey(address: string): string | null {
     return ADDRESS.exec(address)?.[1] ?? null
 }
 
+/** A key for a new image. Not crypto.randomUUID(): a page on plain http does not have it. */
+export function newImageKey(): string {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => (byte % 36).toString(36)).join('')
+}
+
 /** Every key a text mentions, wherever it stands. */
 export function mentionedKeys(text: string): ReadonlySet<string> {
     return new Set([...text.matchAll(MENTION)].map(([, key = '']) => key))

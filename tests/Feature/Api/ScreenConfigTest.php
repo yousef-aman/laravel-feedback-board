@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\{Gate, Lang, URL};
+use Illuminate\Support\Facades\{Gate, Lang, Schema, URL};
 use Laravel\Mcp\Server;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -11,7 +11,7 @@ use YousefAman\FeedbackBoard\Support\{Time, Ui};
 use YousefAman\FeedbackBoard\Tests\Support\ContractScenario;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
-const SCREEN_CONFIG_KEYS = ['v', 'theme', 'dir', 'locale', 'app', 'api', 'urls', 'images', 'time', 'strings'];
+const SCREEN_CONFIG_KEYS = ['v', 'theme', 'dir', 'locale', 'app', 'api', 'urls', 'images', 'editor', 'time', 'strings'];
 
 /** Every text with its dotted name. */
 function screenTexts(array $config): array
@@ -90,6 +90,26 @@ describe('the document', function () {
                 ->urls->toBe(['stylesheet' => Ui::stylesheetUrl()])
                 ->time->toBe(Time::table('en'));
         }
+    });
+
+    it('names the editor and its texts, the same ones for the button\'s form', function () {
+        app()->setLocale('ar');
+        signInForScreens('Dana');
+
+        $editor = FeedbackBoard::boardConfig()['editor'];
+
+        expect($editor['url'])->toBe(Ui::scriptUrl('editor'))
+            ->and($editor['strings'])->toHaveKey('bold', 'عريض')->each->not->toContain('feedback-board::')
+            ->and(FeedbackBoard::reportsConfig()['editor'])->toBe($editor)
+            ->and(FeedbackBoard::reportConfig()['editor'])->toBe($editor);
+    });
+
+    it('has no editor in an app that has not run the migration', function () {
+        Schema::table('feedback_items', fn ($t) => $t->dropColumn(['description_format', 'edited_at']));
+        signInForScreens('Dana');
+
+        expect(FeedbackBoard::boardConfig()['editor'])->toBeNull()
+            ->and(FeedbackBoard::reportConfig()['editor'])->toBeNull();
     });
 
     it('names the API and the signed page it belongs to', function () {
@@ -184,13 +204,14 @@ describe('the texts', function () {
     it('hold what the screens print, nested as in the language file', function () {
         signInForScreens('Dana');
         $english = require __DIR__.'/../../../resources/lang/en/feedback-board.php';
-        $form = ['uploading', 'max_files_reached', 'file_too_large', 'file_type_not_allowed', 'error_session'];
-        $whole = ['close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'standalone', 'screens'];
+        $form = ['title', 'uploading', 'max_files_reached', 'file_too_large', 'file_type_not_allowed', 'error_session'];
+        $whole = ['close', 'files', 'type', 'images', 'status', 'role', 'answer', 'composer', 'edit', 'standalone', 'screens'];
 
         expect(FeedbackBoard::reportsConfig()['strings'])->toEqual([
             ...Arr::only($english, [...$whole, 'reports', 'item']),
             'form' => Arr::only($english['form'], [...$form, 'cancel']),
             'board' => Arr::only($english['board'], ['my_reports', 'new_report', 'empty_reports']),
+            'outcomes' => Arr::only($english['outcomes'], ['edit', 'save', 'cancel']),
         ])->and(FeedbackBoard::boardConfig()['strings'])->toEqual([
             ...Arr::only($english, [...$whole, 'priority', 'kanban', 'numbers', 'agents']),
             'activity' => Arr::only($english['activity'], ['someone', 'sentence']),
