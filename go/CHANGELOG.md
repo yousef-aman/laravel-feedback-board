@@ -5,7 +5,7 @@ All notable changes to the Go module `github.com/yousef-aman/laravel-feedback-bo
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-29
 
 **After this upgrade, run the two new migrations** with `laravel migrate`. Without them the screens of the package answer with an error.
 

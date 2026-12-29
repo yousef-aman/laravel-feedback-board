@@ -5,7 +5,7 @@ All notable changes to the crate `laravel-feedback-board` are documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-29
 
 **After this upgrade, run the new migrations** with `laravel migrate`. The package needs their columns and tables, and does not work without them.
 

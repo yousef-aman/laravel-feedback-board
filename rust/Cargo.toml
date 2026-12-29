@@ -1,6 +1,6 @@
 [package]
 name = "laravel-feedback-board"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 description = "All Ears: a feedback board for Laravel for Rust. Your users send reports with screenshots, your developers answer them on a board."

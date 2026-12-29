@@ -1754,7 +1754,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-feedback-board"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.23.1",
  "hex",
