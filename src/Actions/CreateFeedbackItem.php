@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, FeedbackType, TextFormat};
 use YousefAman\FeedbackBoard\Events\FeedbackItemCreated;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\Utf8;
@@ -24,7 +24,7 @@ class CreateFeedbackItem
             $item = new FeedbackItem([
                 'project' => config('feedback-board.project', 'default'),
                 'title' => $data['title'],
-                'description' => $data['description'] ?? null,
+                ...($data['format'] ?? TextFormat::Plain)->columns('description', $data['description'] ?? null),
                 'type' => $type,
                 'status' => FeedbackStatus::default(),
                 'priority' => $data['priority'] ?? null,

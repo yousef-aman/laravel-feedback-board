@@ -45,7 +45,11 @@
 
         <section class="fb-section">
             <h3 class="fb-section-title">{{ __('feedback-board::feedback-board.item.description') }}</h3>
-            <p class="fb-prose" dir="auto">{{ filled($item->description) ? $item->description : __('feedback-board::feedback-board.item.no_description') }}</p>
+            @if (filled($item->description))
+                <x-feedback-board::text :text="$item->description" :format="$item->descriptionFormat()" :attachments="$own" />
+            @else
+                <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
+            @endif
             @if ($images->isNotEmpty())
                 <div class="fb-thumbs">
                     @foreach ($images as $image)
@@ -70,8 +74,7 @@
                 <div class="fb-chat">
                     @foreach ($comments as $comment)
                         @php($mine = $isMine($comment))
-                        @php($commentImages = $comment->attachments->filter(fn ($attachment) => $attachment->isImage()))
-                        @php($commentFiles = $comment->attachments->reject(fn ($attachment) => $attachment->isImage()))
+                        @php([$commentImages, $commentFiles] = $comment->filesBeside()->partition(fn ($attachment) => $attachment->isImage()))
                         <article wire:key="c-{{ $comment->id }}" @class(['fb-msg', 'fb-msg--mine' => $mine, 'fb-msg--theirs' => ! $mine])>
                             <p class="fb-msg__who">
                                 <span class="fb-msg__author">{{ $mine ? __('feedback-board::feedback-board.item.you') : $comment->author_role->label() }}</span>

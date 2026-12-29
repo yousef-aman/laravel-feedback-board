@@ -5,6 +5,7 @@ export type ReportType = 'bug' | 'feature' | 'question' | 'other'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 export type AuthorRole = 'reporter' | 'developer' | 'ai'
 export type ReporterAnswer = 'fixed' | 'not_fixed'
+export type TextFormat = 'plain' | 'markdown'
 export type AgentLevel = 'notes' | 'drafts' | 'send'
 
 export interface Attachment {
@@ -14,7 +15,16 @@ export interface Attachment {
     /** An allow-listed image, served inline; anything else downloads. */
     image: boolean
     size: number | null
+    /** Names an image from a text beside it: `![name](image:KEY)`. */
+    key: string | null
     created_at: string | null
+}
+
+/** How a text was written, when its author last changed it, and whether the reader may change it. */
+export interface TextState {
+    format: TextFormat
+    edited_at: string | null
+    editable: boolean
 }
 
 export type StringTree = { readonly [key: string]: string | StringTree }
@@ -74,7 +84,7 @@ export interface ReportRow {
     unread: number
 }
 
-export interface ReporterComment {
+export interface ReporterComment extends TextState {
     id: number
     role: AuthorRole
     mine: boolean
@@ -83,7 +93,7 @@ export interface ReporterComment {
     attachments: readonly Attachment[]
 }
 
-export interface ReporterReport {
+export interface ReporterReport extends TextState {
     id: number
     type: ReportType
     title: string
@@ -157,7 +167,7 @@ export interface AgentAuthor {
     key: string
 }
 
-export interface FeedComment {
+export interface FeedComment extends TextState {
     kind: 'comment'
     id: number
     role: AuthorRole
@@ -205,7 +215,7 @@ export interface PreparedReply {
     fingerprint: string
 }
 
-export interface DeveloperReport {
+export interface DeveloperReport extends TextState {
     id: number
     type: ReportType
     title: string
@@ -224,6 +234,25 @@ export interface DeveloperReport {
     /** Newest first. */
     feed: readonly FeedEntry[]
     prepared: PreparedReply | null
+}
+
+/** A report's own text after an edit. */
+export interface ReportText {
+    id: number
+    title: string
+    description: string | null
+    format: TextFormat
+    edited_at: string | null
+    attachments: readonly Attachment[]
+}
+
+/** A comment's text after an edit. */
+export interface CommentText {
+    id: number
+    body: string
+    format: TextFormat
+    edited_at: string | null
+    attachments: readonly Attachment[]
 }
 
 export interface PostedComment<Report> {
@@ -247,4 +276,4 @@ export interface IssuedAgentKey {
     json: string
 }
 
-export type RefusalCode = 'late' | 'reopened' | 'gone' | 'changed' | 'approver_gone' | 'busy' | 'limit' | 'expired'
+export type RefusalCode = 'late' | 'reopened' | 'gone' | 'changed' | 'approver_gone' | 'busy' | 'limit' | 'expired' | 'closed'

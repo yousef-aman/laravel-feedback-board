@@ -108,7 +108,7 @@ describe('a reply', () => {
         const answered: ReporterReport = {
             ...report,
             read_before: '2026-06-15T12:00:00+00:00',
-            comments: [...report.comments, { id: 16, role: 'reporter', mine: true, body: 'Thank you', created_at: '2026-06-15T12:00:00+00:00', attachments: [] }],
+            comments: [...report.comments, { id: 16, role: 'reporter', mine: true, body: 'Thank you', format: 'plain', edited_at: null, editable: true, created_at: '2026-06-15T12:00:00+00:00', attachments: [] }],
         }
         server.on('POST reports/5/replies', data({ comment_id: 16, report: answered }, 201))
         const user = await drawReports()

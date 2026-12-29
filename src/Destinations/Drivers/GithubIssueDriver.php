@@ -18,6 +18,7 @@ use YousefAman\FeedbackBoard\Events\FeedbackReplied;
 use YousefAman\FeedbackBoard\Events\FeedbackStatusChanged;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Support\GithubText;
+use YousefAman\FeedbackBoard\Support\InlineImages;
 
 class GithubIssueDriver implements Destination
 {
@@ -161,7 +162,7 @@ class GithubIssueDriver implements Destination
     private function issueBody(FeedbackItem $item): string
     {
         $footer = "—\nfeedback-board #{$item->id} ({$item->project})";
-        $description = trim((string) $item->description);
+        $description = trim($item->plainDescription());
 
         // The reporter wrote it: quoted as code, after a line of our own, so it never starts the body.
         return $description === ''
@@ -180,12 +181,10 @@ class GithubIssueDriver implements Destination
             };
 
             $head = "**{$author}** replied:\n\n";
-            $body = (string) $event->comment->body;
-
-            // A reporter's text is quoted as code; the team's and the AI's are posted as written.
+            // A reporter's text is quoted as code; the team's and the AI's are posted as written, with an image's name for it.
             return $event->comment->author_role === AuthorRole::Reporter
-                ? GithubText::body($head, $body)
-                : $head.$body;
+                ? GithubText::body($head, $event->comment->plainBody())
+                : $head.InlineImages::named((string) $event->comment->body);
         }
         if ($event instanceof FeedbackStatusChanged) {
             return "Status: {$event->from->value} → {$event->to->value}";

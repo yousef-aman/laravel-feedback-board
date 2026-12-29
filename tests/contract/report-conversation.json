@@ -4,6 +4,9 @@
         "type": "bug",
         "title": "Checkout adds the delivery fee twice",
         "description": "Two lines say delivery.\n\nI paid 40 instead of 20.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": true,
         "status": "in_progress",
         "created_at": "2026-06-08T09:12:00+00:00",
         "page_url": "https://app.test/checkout?step=3&coupon=JUNE",
@@ -15,6 +18,7 @@
                 "url": "https://app.test/feedback-board/attachments/1",
                 "image": true,
                 "size": 48211,
+                "key": null,
                 "created_at": "2026-06-08T09:12:00+00:00"
             },
             {
@@ -23,6 +27,7 @@
                 "url": "https://app.test/feedback-board/attachments/2",
                 "image": false,
                 "size": 20480,
+                "key": null,
                 "created_at": "2026-06-08T09:12:00+00:00"
             }
         ],
@@ -32,6 +37,9 @@
                 "role": "ai",
                 "mine": false,
                 "body": "The total counts **delivery** twice:\n\n1. in the basket\n2. on the last page\n\nUntil it is fixed, `Pay on delivery` shows the right total.",
+                "format": "markdown",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-08T10:00:00+00:00",
                 "attachments": []
             },
@@ -40,6 +48,9 @@
                 "role": "reporter",
                 "mine": true,
                 "body": "It also happens with pick-up.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": true,
                 "created_at": "2026-06-08T10:30:00+00:00",
                 "attachments": [
                     {
@@ -48,6 +59,7 @@
                         "url": "https://app.test/feedback-board/attachments/3",
                         "image": true,
                         "size": 91336,
+                        "key": null,
                         "created_at": "2026-06-08T10:30:00+00:00"
                     }
                 ]
@@ -57,6 +69,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "We found it and are testing the fix.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-14T17:00:00+00:00",
                 "attachments": []
             },
@@ -65,6 +80,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "الإصلاح يصل اليوم، والخطوات في الملف.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-15T11:00:00+00:00",
                 "attachments": [
                     {
@@ -73,6 +91,7 @@
                         "url": "https://app.test/feedback-board/attachments/8",
                         "image": false,
                         "size": 812,
+                        "key": null,
                         "created_at": "2026-06-15T11:00:00+00:00"
                     }
                 ]

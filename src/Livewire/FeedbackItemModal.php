@@ -17,6 +17,7 @@ use YousefAman\FeedbackBoard\Livewire\Concerns\{LeadsToWrongField, WithStagedUpl
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
 use YousefAman\FeedbackBoard\Support\Concerns\AuthorizesFeedbackUser;
+use YousefAman\FeedbackBoard\Support\InlineImages;
 
 class FeedbackItemModal extends Component
 {
@@ -124,13 +125,15 @@ class FeedbackItemModal extends Component
         $user = FeedbackBoard::user();
         $readBefore = $this->readBefore !== null ? CarbonImmutable::parse($this->readBefore) : null;
         $own = ReporterDocuments::files($this->item);
+        $beside = InlineImages::beside($own, (string) $this->item->description, $this->item->descriptionFormat());
         $this->askedAt = ReporterDocuments::askedAt($this->item, $user);
 
         return view('feedback-board::livewire.feedback-item-modal', [
             'uid' => 'fb-'.$this->getId(),
             'comments' => ReporterDocuments::comments($this->item),
-            'images' => $own->filter(fn (FeedbackAttachment $a) => $a->isImage())->values(),
-            'documents' => $own->reject(fn (FeedbackAttachment $a) => $a->isImage())->values(),
+            'own' => $own,
+            'images' => $beside->filter(fn (FeedbackAttachment $a) => $a->isImage())->values(),
+            'documents' => $beside->reject(fn (FeedbackAttachment $a) => $a->isImage())->values(),
             'steps' => $this->steps(),
             'terminal' => ReporterDocuments::isClosed($this->item),
             'terminalAt' => ReporterDocuments::closedAt($this->item),

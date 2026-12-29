@@ -3,6 +3,7 @@ import type { Attachment, ContextRow, DeveloperReport } from '../../core'
 import { Icon } from '../Icon'
 import { Thumb } from '../parts/Lightbox'
 import { RelativeTime } from '../parts/RelativeTime'
+import { Text } from '../parts/Text'
 import { TypeIcon } from '../parts/TypeIcon'
 import { useScreen } from '../ScreenRoot'
 
@@ -31,8 +32,9 @@ export function Headline({ report: { id, type, title, reporter, created_at }, ti
     )
 }
 
-export function Description({ text }: { text: string | null }) {
+export function Description({ report: { description, format, attachments } }: { report: DeveloperReport }) {
     const { t } = useScreen()
+    const none = description === null || description.trim() === ''
 
     return (
         <section className="fb-section">
@@ -40,9 +42,7 @@ export function Description({ text }: { text: string | null }) {
                 <Icon name="queue-list" />
                 {t('item.description')}
             </h3>
-            <p className="fb-prose" dir="auto">
-                {text === null || text.trim() === '' ? t('item.no_description') : text}
-            </p>
+            <Text text={none ? t('item.no_description') : description} format={none ? 'plain' : format} files={attachments} />
         </section>
     )
 }

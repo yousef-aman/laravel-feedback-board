@@ -15,6 +15,7 @@ use YousefAman\FeedbackBoard\Api\Once;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Context\ReportContext;
 use YousefAman\FeedbackBoard\Enums\FeedbackType;
+use YousefAman\FeedbackBoard\Enums\TextFormat;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Services\AttachmentStorage;
@@ -34,6 +35,7 @@ final class ReportController
             'type' => ['required', Rule::enum(FeedbackType::class)],
             'title' => ['required', 'string', Utf8::RULE, 'max:255'],
             'description' => ['nullable', 'string', Utf8::RULE, 'max:16000'],
+            'format' => ['nullable', Rule::enum(TextFormat::class)],
         ]);
 
         // The page is context, never input to validate: a malformed value falls back to the Referer.
@@ -68,6 +70,7 @@ final class ReportController
         $item = Once::create($request, 'report', FeedbackItem::class, fn (Closure $remember) => DB::transaction(fn () => $remember($create->handle([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
+            'format' => TextFormat::from($data['format'] ?? 'plain'),
             'type' => FeedbackType::from($data['type']),
             'meta' => $meta,
         ], FeedbackBoard::user()))));

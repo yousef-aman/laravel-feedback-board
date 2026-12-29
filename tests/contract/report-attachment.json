@@ -2,6 +2,10 @@
     "data": {
         "id": 9,
         "name": "search.png",
-        "size": 70
+        "url": "https://app.test/feedback-board/attachments/9",
+        "image": true,
+        "size": 70,
+        "key": null,
+        "created_at": "2026-06-15T12:00:00+00:00"
     }
 }

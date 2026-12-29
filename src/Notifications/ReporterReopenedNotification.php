@@ -28,7 +28,7 @@ class ReporterReopenedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::report('reopened', $this->item, 'developer', $notifiable, $this->note === null ? null : (string) $this->note->body);
+        return MailLayout::report('reopened', $this->item, 'developer', $notifiable, $this->note === null ? null : $this->note->plainBody());
     }
 
     public function toArray(object $notifiable): array
@@ -38,7 +38,7 @@ class ReporterReopenedNotification extends Notification
             (new MailWords($this->item, $notifiable))->html('reopened_subject'),
             $this->item,
             'developer',
-            ['feedback_item_id' => $this->item->id, 'kind' => 'reporter_reopened'] + ($this->note === null ? [] : ['feedback_comment_id' => $this->note->id, 'reply' => (string) $this->note->body]),
+            ['feedback_item_id' => $this->item->id, 'kind' => 'reporter_reopened'] + ($this->note === null ? [] : ['feedback_comment_id' => $this->note->id, 'reply' => $this->note->plainBody()]),
             $notifiable,
         );
     }

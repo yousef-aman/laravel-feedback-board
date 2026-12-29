@@ -4,6 +4,9 @@
         "type": "bug",
         "title": "\"Save\" does nothing <script>alert('x')</script>",
         "description": "I press \"Save\" & the page stays as it was.\nIt's the same on my phone.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": true,
         "status": "resolved",
         "created_at": "2026-06-12T16:00:00+00:00",
         "page_url": "https://app.test/settings/profile",
@@ -15,6 +18,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "The button works again. The picture shows the new message.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-13T15:00:00+00:00",
                 "attachments": [
                     {
@@ -23,6 +29,7 @@
                         "url": "https://app.test/feedback-board/attachments/7",
                         "image": true,
                         "size": 51200,
+                        "key": null,
                         "created_at": "2026-06-13T15:00:00+00:00"
                     }
                 ]

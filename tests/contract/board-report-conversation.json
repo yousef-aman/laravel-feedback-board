@@ -4,6 +4,9 @@
         "type": "bug",
         "title": "Checkout adds the delivery fee twice",
         "description": "Two lines say delivery.\n\nI paid 40 instead of 20.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": false,
         "status": "in_progress",
         "priority": "urgent",
         "created_at": "2026-06-08T09:12:00+00:00",
@@ -16,6 +19,7 @@
             "url": "https://app.test/feedback-board/attachments/1",
             "image": true,
             "size": 48211,
+            "key": null,
             "created_at": "2026-06-08T09:12:00+00:00"
         },
         "attachments": [
@@ -25,6 +29,7 @@
                 "url": "https://app.test/feedback-board/attachments/1",
                 "image": true,
                 "size": 48211,
+                "key": null,
                 "created_at": "2026-06-08T09:12:00+00:00"
             },
             {
@@ -33,6 +38,7 @@
                 "url": "https://app.test/feedback-board/attachments/2",
                 "image": false,
                 "size": 20480,
+                "key": null,
                 "created_at": "2026-06-08T09:12:00+00:00"
             },
             {
@@ -41,6 +47,7 @@
                 "url": "https://app.test/feedback-board/attachments/3",
                 "image": true,
                 "size": 91336,
+                "key": null,
                 "created_at": "2026-06-08T10:30:00+00:00"
             },
             {
@@ -49,6 +56,7 @@
                 "url": "https://app.test/feedback-board/attachments/4",
                 "image": true,
                 "size": 12044,
+                "key": null,
                 "created_at": "2026-06-08T11:00:00+00:00"
             },
             {
@@ -57,6 +65,7 @@
                 "url": "https://app.test/feedback-board/attachments/5",
                 "image": false,
                 "size": 3071,
+                "key": null,
                 "created_at": "2026-06-08T11:00:00+00:00"
             },
             {
@@ -65,6 +74,7 @@
                 "url": "https://app.test/feedback-board/attachments/8",
                 "image": false,
                 "size": 812,
+                "key": null,
                 "created_at": "2026-06-15T11:00:00+00:00"
             }
         ],
@@ -114,6 +124,9 @@
                 "name": "عمر الزهراني",
                 "internal": false,
                 "body": "الإصلاح يصل اليوم، والخطوات في الملف.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": true,
                 "created_at": "2026-06-15T11:00:00+00:00",
                 "attachments": [
                     {
@@ -122,6 +135,7 @@
                         "url": "https://app.test/feedback-board/attachments/8",
                         "image": false,
                         "size": 812,
+                        "key": null,
                         "created_at": "2026-06-15T11:00:00+00:00"
                     }
                 ],
@@ -134,6 +148,9 @@
                 "name": "Dana Reed",
                 "internal": false,
                 "body": "We found it and are testing the fix.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-14T17:00:00+00:00",
                 "attachments": [],
                 "written_by": null
@@ -145,6 +162,9 @@
                 "name": "عمر الزهراني",
                 "internal": true,
                 "body": "### Cause\n\n`CheckoutTotals::add()` runs in two listeners:\n\n| Listener | Adds |\n| --- | --- |\n| `AddDelivery` | 20 |\n| `SyncBasket` | 20 |\n\nSee [the ledger](https://docs.acme.test/ledger).",
+                "format": "markdown",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-08T11:30:00+00:00",
                 "attachments": [],
                 "written_by": null
@@ -166,6 +186,9 @@
                 "name": "Dana Reed",
                 "internal": true,
                 "body": "Same cause as the refund bug. Leave the amount out of the reply.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-08T11:00:00+00:00",
                 "attachments": [
                     {
@@ -174,6 +197,7 @@
                         "url": "https://app.test/feedback-board/attachments/4",
                         "image": true,
                         "size": 12044,
+                        "key": null,
                         "created_at": "2026-06-08T11:00:00+00:00"
                     },
                     {
@@ -182,6 +206,7 @@
                         "url": "https://app.test/feedback-board/attachments/5",
                         "image": false,
                         "size": 3071,
+                        "key": null,
                         "created_at": "2026-06-08T11:00:00+00:00"
                     }
                 ],
@@ -194,6 +219,9 @@
                 "name": "Lena Hart",
                 "internal": false,
                 "body": "It also happens with pick-up.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-08T10:30:00+00:00",
                 "attachments": [
                     {
@@ -202,6 +230,7 @@
                         "url": "https://app.test/feedback-board/attachments/3",
                         "image": true,
                         "size": 91336,
+                        "key": null,
                         "created_at": "2026-06-08T10:30:00+00:00"
                     }
                 ],
@@ -214,6 +243,9 @@
                 "name": null,
                 "internal": false,
                 "body": "The total counts **delivery** twice:\n\n1. in the basket\n2. on the last page\n\nUntil it is fixed, `Pay on delivery` shows the right total.",
+                "format": "markdown",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-08T10:00:00+00:00",
                 "attachments": [],
                 "written_by": null

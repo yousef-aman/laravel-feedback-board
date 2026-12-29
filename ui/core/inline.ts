@@ -170,6 +170,18 @@ function withoutLinks(nodes: readonly MarkdownNode[]): MarkdownNode[] {
     })
 }
 
+/** What an image shows where it cannot be drawn. */
+function altOf(nodes: readonly MarkdownNode[]): string {
+    return nodes.map((node) => (typeof node === 'string' ? node : node.tag === 'br' ? '\n' : node.tag === 'img' ? String(node.props['alt']) : altOf(node.children))).join('')
+}
+
+/** An image with a link to itself: inside another link, only the image is left. */
+function image(url: string, alt: string): readonly MarkdownNode[] {
+    const picture = wrapped('img', { className: 'fb-md__image', loading: 'lazy', src: url, alt }, [])
+
+    return wrapped('a', { className: 'fb-md__zoom', rel: 'nofollow noopener noreferrer', target: '_blank', href: url }, picture)
+}
+
 function link({ url, title }: Target, content: readonly MarkdownNode[]): readonly MarkdownNode[] {
     if (!allowed(url)) return content
 
@@ -351,8 +363,11 @@ function targetAt(text: string, at: number): (Target & { end: number }) | null {
     }
 }
 
+/** The address to load an image from, or null for one that is shown as its alternative text. */
+export type ImageSource = (address: string) => string | null
+
 /** The inline part of a text. `inItem` lets it start with the checkbox of a task. */
-export function parseInline(source: string, references: ReadonlyMap<string, Target>, inItem = false): MarkdownNode[] {
+export function parseInline(source: string, references: ReadonlyMap<string, Target>, imageSource: ImageSource, inItem = false): MarkdownNode[] {
     const text = trimmed(source)
     const items: Item[] = []
     const brackets: Bracket[] = []
@@ -467,10 +482,11 @@ export function parseInline(source: string, references: ReadonlyMap<string, Targ
             const target = targetAt(text, at + 1) ?? reference(at + 1, bracket)
             if (target === null) return null
 
-            // No link inside a link; an image is shown as its alternative text, without them too.
+            // No link inside a link, nor inside the alternative text of an image.
             const label = withoutLinks(formatted(items.splice(bracket.item + 1)))
+            const source = bracket.image ? imageSource(target.url) : null
             items.pop()
-            items.push(...(bracket.image ? label : link(target, label)))
+            items.push(...(source !== null ? image(source, altOf(label)) : bracket.image ? label : link(target, label)))
             if (!bracket.image) {
                 // Below one that is off, the others are off already.
                 for (let index = brackets.length - 1; index >= 0; index--) {

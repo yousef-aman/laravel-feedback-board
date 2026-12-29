@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { answerReport, openReport, ReportApiError, replyToReport, sendComment } from '../../core'
+import { answerReport, filesBeside, openReport, ReportApiError, replyToReport, sendComment } from '../../core'
 import type { ReporterAnswer, ReporterComment, ReporterReport, Status } from '../../core'
 import { Icon } from '../Icon'
-import { CommentBody } from '../parts/CommentBody'
 import { Composer } from '../parts/Composer'
 import { Files } from '../parts/Files'
 import { LightboxProvider } from '../parts/Lightbox'
 import { RelativeTime } from '../parts/RelativeTime'
+import { Text } from '../parts/Text'
 import { useScreen } from '../ScreenRoot'
 import { Outcome, Question } from './Answer'
 import { isOpen } from './ReportList'
@@ -45,7 +45,7 @@ function Progress({ report: { status, closed_at } }: { report: ReporterReport })
 
 function Message({ comment, readBefore, sent }: { comment: ReporterComment; readBefore: string | null; sent: boolean }) {
     const { t } = useScreen()
-    const { role, mine, body, created_at, attachments } = comment
+    const { role, mine, body, format, created_at, attachments } = comment
     const isNew = readBefore !== null && role !== 'reporter' && created_at !== null && Date.parse(created_at) > Date.parse(readBefore)
     const message = useRef<HTMLElement>(null)
     useEffect(() => {
@@ -64,8 +64,8 @@ function Message({ comment, readBefore, sent }: { comment: ReporterComment; read
                 )}
             </p>
             <div className={mine ? 'fb-msg__bubble' : 'fb-msg__bubble fb-tint'}>
-                {body.trim() !== '' && <CommentBody comment={comment} />}
-                <Files files={attachments} />
+                {body.trim() !== '' && <Text text={body} format={format} files={attachments} />}
+                <Files files={filesBeside(attachments, body, format)} />
             </div>
         </article>
     )
@@ -164,10 +164,8 @@ export function ReportDetails({ report, reply, onReply, save, onProblem, childre
 
                 <section className="fb-section">
                     <h3 className="fb-section-title">{t('item.description')}</h3>
-                    <p className="fb-prose" dir="auto">
-                        {report.description ?? t('item.no_description')}
-                    </p>
-                    <Files files={report.attachments} />
+                    <Text text={report.description ?? t('item.no_description')} format={report.format} files={report.attachments} />
+                    <Files files={filesBeside(report.attachments, report.description, report.format)} />
                 </section>
 
                 <section className="fb-section">

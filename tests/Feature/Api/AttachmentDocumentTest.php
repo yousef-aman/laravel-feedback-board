@@ -15,6 +15,7 @@ it('describes an attachment without saying where it is stored', function (string
         'url' => route('feedback-board.attachments.show', $attachment),
         'image' => $image,
         'size' => 2048,
+        'key' => null,
         'created_at' => '2026-06-15T12:00:00+00:00',
     ]);
 })->with([

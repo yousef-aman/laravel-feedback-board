@@ -201,7 +201,7 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
                             </div>
                         </div>
                     </div>
-                    <Description text={report.description} />
+                    <Description report={report} />
                     <Gallery files={report.attachments} />
                     <Context rows={report.context} />
                     <PullRequest url={report.pull_request} />

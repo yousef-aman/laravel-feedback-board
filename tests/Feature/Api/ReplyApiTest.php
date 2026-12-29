@@ -48,6 +48,9 @@ it('posts the reporter\'s words, tells the developers, and answers with the repo
             'role' => 'reporter',
             'mine' => true,
             'body' => 'It happens in Safari too.',
+            'format' => 'plain',
+            'edited_at' => null,
+            'editable' => true,
             'created_at' => '2026-10-31T12:00:00+00:00',
             'attachments' => [],
         ]])

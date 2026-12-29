@@ -28,6 +28,7 @@ final class RunnerTaskPayload
                 'priority' => $item->priority?->value,
                 'title' => $item->title,
                 'description' => $item->description,
+                'description_format' => $item->descriptionFormat()->value,
                 'project' => $item->project,
                 'created_at' => $item->created_at?->toIso8601String(),
             ],

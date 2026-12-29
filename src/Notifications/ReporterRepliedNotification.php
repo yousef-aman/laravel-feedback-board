@@ -28,7 +28,7 @@ class ReporterRepliedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::report('reporter_reply', $this->comment->item, 'developer', $notifiable, (string) $this->comment->body);
+        return MailLayout::report('reporter_reply', $this->comment->item, 'developer', $notifiable, $this->comment->plainBody());
     }
 
     public function toArray(object $notifiable): array

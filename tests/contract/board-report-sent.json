@@ -3,7 +3,10 @@
         "id": 7,
         "type": "feature",
         "title": "إضافة التقويم الهجري إلى الفواتير",
-        "description": "نحتاج التاريخ الهجري بجانب الميلادي.\nمثال: 1 محرم 1448 هـ",
+        "description": "نحتاج التاريخ **الهجري** بجانب الميلادي:\n\n1. افتح الفاتورة\n2. التاريخ في أعلاها:\n\n   ![فاتورة.png](image:k7fatora1448)\n\nمثال: 1 محرم 1448 هـ",
+        "format": "markdown",
+        "edited_at": "2026-06-11T06:45:00+00:00",
+        "editable": false,
         "status": "declined",
         "priority": "medium",
         "created_at": "2026-06-11T06:20:00+00:00",
@@ -16,6 +19,7 @@
             "url": "https://app.test/feedback-board/attachments/6",
             "image": true,
             "size": 30518,
+            "key": "k7fatora1448",
             "created_at": "2026-06-11T06:20:00+00:00"
         },
         "attachments": [
@@ -25,6 +29,7 @@
                 "url": "https://app.test/feedback-board/attachments/6",
                 "image": true,
                 "size": 30518,
+                "key": "k7fatora1448",
                 "created_at": "2026-06-11T06:20:00+00:00"
             }
         ],
@@ -64,6 +69,9 @@
                 "name": "عمر الزهراني",
                 "internal": false,
                 "body": "شكرًا على الاقتراح. الفواتير تبقى بالتاريخ الميلادي في الوقت الحالي.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-15T12:00:00+00:00",
                 "attachments": [],
                 "written_by": {
@@ -88,6 +96,9 @@
                 "name": "عمر الزهراني",
                 "internal": true,
                 "body": "Ask the accountant first.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-13T06:00:00+00:00",
                 "attachments": [],
                 "written_by": null
@@ -99,6 +110,9 @@
                 "name": "يارا الحربي",
                 "internal": false,
                 "body": "نعم، يكفي.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-12T09:05:00+00:00",
                 "attachments": [],
                 "written_by": null
@@ -110,6 +124,9 @@
                 "name": "عمر الزهراني",
                 "internal": false,
                 "body": "شكرًا لك. هل يكفي التاريخ في أعلى الفاتورة؟",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-12T07:00:00+00:00",
                 "attachments": [],
                 "written_by": null

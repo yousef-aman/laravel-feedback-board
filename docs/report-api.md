@@ -5,7 +5,7 @@ Contract version: v1
 The package has a JSON API. With it, a page can:
 
 - send a report with its files,
-- show reporters the reports they sent, and take their replies,
+- show reporters the reports they sent, and take their replies and corrections,
 - show developers the board, and take their changes to a report.
 
 The React report button and the [shared screens](screens.md) use it, and so can any other client that runs in the user's browser session. It does the same work as the package's own screens: the same checks, the same storage, the same notifications.
@@ -38,6 +38,8 @@ For reporters:
 | `GET /reports/{feedbackReport}` | `reports.show` | Gives one of them, with its conversation. |
 | `POST /reports/{feedbackReport}/replies` | `reports.replies.store` | Adds a reply. |
 | `POST /reports/{feedbackReport}/answer` | `reports.answer.store` | Answers "Did this fix the problem?". |
+| `POST /reports/{feedbackReport}/edit` | `reports.edit` | Changes the title and the description of the user's own report. |
+| `POST /comments/{feedbackComment}/edit` | `comments.edit` | Changes the text of the user's own comment. Developers use it too. |
 | `POST /comments/{feedbackComment}/attachments` | `comments.attachments.store` | Adds one more image to the user's own comment. Developers use it too. |
 
 For developers:
@@ -69,9 +71,36 @@ An answer has its document under `data`. The TypeScript types of the documents a
 - **Times** are ISO 8601 with offset. Ids are numbers. Sizes are in bytes.
 - **Values, not words.** `status`, `type`, `priority` and the like are fixed values. The words to show for them are in `strings`, in the [documents of the screens](#the-documents-of-the-screens).
 - **Send UTF-8.** A text in another encoding gets `422`.
-- **Text is as people wrote it.** Titles, descriptions, comments, names and file names can contain HTML characters, so escape them. They are plain text, with one exception: the `body` of a comment whose `role` is `ai` is Markdown.
+- **Text is as people wrote it.** Titles, descriptions, comments, names and file names can contain HTML characters, so escape them. Descriptions and comments are plain text or Markdown: see [Formatted text](#formatted-text). The rest is plain text.
 
 The answers shown on this page are real ones, for made-up reports. Some are shortened. `USER`, `SIGNATURE`, `VERSION`, `HASH` and `KEY` stand for values that are different in every app.
+
+## Formatted text
+
+A description and the body of a comment have a `format` beside them:
+
+- `plain`: show the text as it is, with its line breaks.
+- `markdown`: headings, **bold**, *italic*, lists, links, quotes, code, tables, and images between the lines. HTML in it is text, not HTML. A comment whose `role` is `ai` is always `markdown`.
+
+When you send a text, send its `format` too. Without it the text is `plain`, so a client from before this feature keeps working.
+
+An image in the text is one of the files of that report or comment:
+
+```markdown
+1. Open **Orders**.
+2. Press Save:
+
+   ![save.png](image:k7fatora1448)
+```
+
+- What follows `image:` is a key that the client makes up: 8 to 32 lower case letters and digits, different for each image of the text. Send the text first, then the file with the same value in the field `key`.
+- A file in a report or a comment has its `key`, or `null` when it was sent without one. To draw the text, look the key up in the `attachments` beside it and show that `url`. A key without a file is an image that has not arrived: show its name.
+- An image from any other address is not loaded. The text shows its name.
+- A key is kept for images only.
+
+E-mails, Slack, and what the package writes to a GitHub issue in a reporter's name get the text without the signs of Markdown.
+
+Formatted texts and [edits](#change-a-text) need the `update_feedback_tables_add_text_columns` migration. In an app that has not run it, a Markdown text is stored as plain text, without its signs, and nothing can be edited.
 
 ## The config document
 
@@ -249,6 +278,7 @@ What the server does:
 | `type` | Required. One of the `types[].value` of the config document. |
 | `title` | Required. A string of at most 255 characters. |
 | `description` | Optional. A string of at most 16000 characters. |
+| `format` | Optional. How the description is written: `plain` (the default) or `markdown`. See [Formatted text](#formatted-text). |
 | `page.url` | Optional. The URL of the page. It is used when it is a string of 1 to 2048 characters; otherwise the `Referer` header is used. |
 | `page.inertia.component` | Optional. The Inertia component name. See [`page.inertia` in the report context](report-context.md#inertia-pages). |
 
@@ -285,10 +315,10 @@ The response never carries the report context or the reporter's name or e-mail.
 
 ## Add a file
 
-`POST {prefix}/api/v1/reports/{report}/attachments`, as `multipart/form-data` with one field, `file`. Send one file per request.
+`POST {prefix}/api/v1/reports/{report}/attachments`, as `multipart/form-data` with the field `file`. Send one file per request. An image that stands in the description goes with its [`key`](#formatted-text).
 
 - Only the reporter of the report may add a file. Anyone else gets `403`.
-- Files can be added for 30 minutes after the report was created (`data.attachments.open_until`). Later, the answer is `409` with the code `expired`.
+- Files can be added for 30 minutes after the report was created (`data.attachments.open_until`), or after its reporter last [changed it](#change-a-text). Later, the answer is `409` with the code `expired`.
 - A report may have at most `max_files` files. One more gets `422`, with the message on `file`.
 - The file is checked and stored by the same code as the report form, so its type and size rules are the ones in `attachments` of the config document. A file that fails them gets `422`.
 - The report's first image becomes its cover, so send the file you want as the cover first. The order of the requests decides it.
@@ -297,7 +327,17 @@ Response `201`:
 
 <!-- tests/contract/report-attachment.json -->
 ```json
-{ "data": { "id": 9, "name": "search.png", "size": 70 } }
+{
+  "data": {
+    "id": 9,
+    "name": "search.png",
+    "url": "https://app.test/feedback-board/attachments/9",
+    "image": true,
+    "size": 70,
+    "key": null,
+    "created_at": "2026-06-15T12:00:00+00:00"
+  }
+}
 ```
 
 `size` is what was stored, in bytes. A JPEG, PNG or WebP image is stored without its metadata (`attachments.strip_metadata` in the config), so it can be smaller than the file you sent. A damaged image that the package cannot read is stored as it was sent.
@@ -343,6 +383,9 @@ A user who has not sent a report yet gets `[]`. A user who may not report and ha
     "type": "bug",
     "title": "Export stops at 1,000 rows",
     "description": "Last year had more orders than that.",
+    "format": "plain",
+    "edited_at": null,
+    "editable": true,
     "status": "resolved",
     "created_at": "2026-05-30T09:30:00+00:00",
     "page_url": "https://app.test/orders",
@@ -354,6 +397,9 @@ A user who has not sent a report yet gets `[]`. A user who may not report and ha
         "role": "developer",
         "mine": false,
         "body": "The file has every row now.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": false,
         "created_at": "2026-06-01T09:25:00+00:00",
         "attachments": []
       }
@@ -367,6 +413,9 @@ A user who has not sent a report yet gets `[]`. A user who may not report and ha
 
 | Key | Meaning |
 |---|---|
+| `format` | How the description, or the `body` of a comment, is written. See [Formatted text](#formatted-text). |
+| `edited_at` | When its author last changed it, or `null`. Show that it was edited. |
+| `editable` | True when the reader may [change it](#change-a-text). |
 | `closed_at` | When a closed or declined report got that status. `null` for every other status. |
 | `attachments` | The report's own files. The files of a comment are on the comment. |
 | `comments` | The conversation, oldest first. `mine` is true for the reader's own replies. |
@@ -389,6 +438,7 @@ A file (`Attachment`) looks the same everywhere on this page:
     "url": "https://app.test/feedback-board/attachments/9",
     "image": true,
     "size": 70,
+    "key": "menu20260615",
     "created_at": "2026-06-15T12:00:00+00:00"
   }
 }
@@ -403,7 +453,9 @@ A file (`Attachment`) looks the same everywhere on this page:
 | Field | Rule |
 |---|---|
 | `body` | A string of at most 16000 characters. Required when there is no `file`. |
+| `format` | Optional. `plain` (the default) or `markdown`. See [Formatted text](#formatted-text). |
 | `file` | Optional. One image, within the limits in `images` of the [screen's document](#the-documents-of-the-screens). |
+| `key` | Optional. The key of that image in the text. |
 
 The reply and its image are stored together, or not at all. Your developers are notified as for a reply in "My reports". The route takes an [`Idempotency-Key`](#sending-a-request-again).
 
@@ -449,13 +501,59 @@ When the question is no longer open, nothing is stored and the answer is `409` w
 
 ### Add an image to a comment
 
-A reply takes one image. To add more, send each one to `POST {prefix}/api/v1/comments/{feedbackComment}/attachments`, as `multipart/form-data` with one field, `file`. `{feedbackComment}` is the `comment_id` from the answer to the reply.
+A reply takes one image. To add more, send each one to `POST {prefix}/api/v1/comments/{feedbackComment}/attachments`, as `multipart/form-data` with the field `file`, and `key` for an image that stands in the text. `{feedbackComment}` is the `comment_id` from the answer to the reply.
 
 - Only the author of the comment may add an image. A developer can add one to their own reply or internal note.
-- Images can be added for 30 minutes after the comment was written. Later, the answer is `409` with the code `expired`.
+- Images can be added for 30 minutes after the comment was written or last [changed](#change-a-text). Later, the answer is `409` with the code `expired`.
 - A comment may have at most `images.max_files` images, the first one included. One more gets `422`, with the message on `file`.
 
 The answer is `201`, with the file as shown above.
+
+### Change a text
+
+People can correct what they wrote: a reporter their report and replies, a developer their replies and internal notes. Nobody can change the words of someone else, and what an AI wrote cannot be changed. `editable` in a document says whether the reader can change that text.
+
+`POST {prefix}/api/v1/reports/{feedbackReport}/edit`:
+
+```json
+{
+  "title": "Hijri dates on invoices",
+  "description": "We need the **Hijri** date too.",
+  "format": "markdown",
+  "edited_at": null
+}
+```
+
+`POST {prefix}/api/v1/comments/{feedbackComment}/edit` has `body` in place of the title and the description.
+
+| Field | Rule |
+|---|---|
+| `title` | Required for a report. A string of at most 255 characters. |
+| `description` | A string of at most 16000 characters, or `null`. |
+| `body` | A string of at most 16000 characters. It can be empty only when the comment has a file that is not in its text. |
+| `format` | Required. `plain` or `markdown`. |
+| `edited_at` | Required. The `edited_at` of the text you show, unchanged; `null` when it has not been edited. |
+
+The answer is `200`, with the text as it is now (`ReportText` or `CommentText`):
+
+<!-- tests/contract/comment-edited.json -->
+```json
+{
+  "data": {
+    "id": 13,
+    "body": "Still nothing. I looked in *spam* too.",
+    "format": "markdown",
+    "edited_at": "2026-06-15T12:00:00+00:00",
+    "attachments": []
+  }
+}
+```
+
+- Nobody is notified, and the old text is not kept. The time of the change is in `edited_at`.
+- The files of images that are no longer in the text are deleted. Files beside the text stay.
+- New images go to the same routes as before, for another 30 minutes. Send the text first, then each image with its `key`.
+- A text of a closed or declined report cannot be changed: `409` with the code `closed`.
+- When the text was changed in another window since, nothing is stored and the answer is `409` with the code `changed`. `data` is the text as it is now.
 
 ## The board
 
@@ -546,6 +644,9 @@ When two developers move the same report, the last move counts. `shown` is there
     "type": "bug",
     "title": "Checkout adds the delivery fee twice",
     "description": "Two lines say delivery.\n\nI paid 40 instead of 20.",
+    "format": "plain",
+    "edited_at": null,
+    "editable": false,
     "status": "in_progress",
     "priority": "urgent",
     "created_at": "2026-06-08T09:12:00+00:00",
@@ -574,6 +675,9 @@ When two developers move the same report, the last move counts. `shown` is there
         "name": "Dana Reed",
         "internal": false,
         "body": "We found it and are testing the fix.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": true,
         "created_at": "2026-06-14T17:00:00+00:00",
         "attachments": [],
         "written_by": null
@@ -604,6 +708,7 @@ When two developers move the same report, the last move counts. `shown` is there
 
 | Key | Meaning |
 |---|---|
+| `format`, `edited_at`, `editable` | As in [the reporter's document](#one-report). `editable` is true for the developer's own comments, and for the description when the developer sent the report. |
 | `attachments` | Every file of the report, those of comments and internal notes too. |
 | `context` | Rows of the [report context](report-context.md), as far as the report has them: `page_url`, `browser`, `locale`, `route`, `code`, `frontend_file` and `app_version`. `href` is set for a web address only. Captured server errors are not in it. |
 | `feed` | Comments and activity in one list, newest first. `kind` tells them apart. |
@@ -631,8 +736,10 @@ No field may be left out: `{}` does not clear a priority, it gets `422`. The ans
 | Field | Rule |
 |---|---|
 | `body` | A string of at most 16000 characters. Required when there is no `file`. |
+| `format` | Optional. `plain` (the default) or `markdown`. See [Formatted text](#formatted-text). |
 | `internal` | Required. True for an internal note. False for a reply, which the reporter reads and is notified about. |
 | `file` | Optional. One image, within the limits in `images` of the screen's document. |
+| `key` | Optional. The key of that image in the text. |
 
 The answer is `201`, with `comment_id` and `report`. More images go to [the comment](#add-an-image-to-a-comment). The route takes an [`Idempotency-Key`](#sending-a-request-again).
 
@@ -760,6 +867,8 @@ A `409` says why in `code`, and shows how things stand now in `data` (shortened 
 | `reopened` | The reporter reopened the report while the developer still saw it as resolved. | The board after a move, otherwise the report |
 | `gone` | The prepared reply no longer waits: it was sent or discarded, its report has ended, or agents may no longer end reports. | The report |
 | `changed` | The prepared reply has changed since the developer saw it. `data` has the new text and its `fingerprint`. | The report |
+| `changed` | A text was [edited](#change-a-text) in another window since. | The text |
+| `closed` | The report of the text is closed or declined. | The text |
 | `approver_gone` | The sender of the prepared reply may no longer manage the board. | The report |
 | `busy` | Another request is changing the same thing. Try again in a moment. | The board or the report. Not there for a repeated request or a new agent key |
 | `limit` | The developer already has 10 agent keys. | Not there |

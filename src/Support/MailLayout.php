@@ -70,7 +70,7 @@ final class MailLayout
             'report' => [
                 'id' => $item->id,
                 'title' => (string) $item->title,
-                'description' => (string) $item->description,
+                'description' => $item->plainDescription(),
                 'type' => $item->type?->value,
                 'type_label' => (string) $item->type?->label(),
                 'status' => $item->status?->value,

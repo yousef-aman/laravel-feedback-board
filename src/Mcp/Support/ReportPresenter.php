@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Mcp\Support;
 
 use Illuminate\Support\Collection;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, ReporterAnswer, TextFormat};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
@@ -40,6 +40,7 @@ final class ReportPresenter
             'url' => FeedbackBoard::reportUrl($item, 'developer'),
             'title' => $item->title,
             'description' => $item->description,
+            'description_format' => $item->descriptionFormat() === TextFormat::Markdown ? 'markdown' : null,
             'type' => $item->type->value,
             'status' => $item->status->value,
             'priority' => $item->priority?->value,
@@ -119,6 +120,7 @@ final class ReportPresenter
         return $data + [
             'internal' => (bool) $comment->is_internal,
             'body' => $comment->body,
+            ...(($comment->getAttributes()['body_format'] ?? null) === null ? [] : ['body_format' => $comment->body_format->value]),
             'attachments' => $files->map(fn (FeedbackAttachment $file) => self::file($file))->values()->all(),
         ];
     }
@@ -131,6 +133,8 @@ final class ReportPresenter
             'mime' => $file->mime,
             'size' => $file->size,
             'image' => self::isImage($file),
+            // Where it stands in a Markdown text: ![name](image:KEY).
+            ...($file->inline_key === null ? [] : ['key' => $file->inline_key]),
         ];
     }
 

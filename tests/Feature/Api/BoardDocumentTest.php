@@ -45,7 +45,7 @@ it('gives every card as values, newest first', function () {
             'created_at' => '2026-10-31T12:00:00+00:00', 'reporter' => 'Rania', 'assignee' => 'Dana',
             'cover' => [
                 'id' => $cover, 'name' => 'screen.png', 'url' => route('feedback-board.attachments.show', $cover), 'image' => true,
-                'size' => 2048, 'created_at' => '2026-10-31T12:00:00+00:00',
+                'size' => 2048, 'key' => null, 'created_at' => '2026-10-31T12:00:00+00:00',
             ],
             'replies' => 2, 'internal' => 1, 'attachments' => 3,
             'news' => ['new' => false, 'unread' => 0], 'answer' => null, 'prepared' => false,

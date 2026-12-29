@@ -4,6 +4,9 @@
         "type": "bug",
         "title": "Reset e-mail never arrives",
         "description": "I asked for a new password three times.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": true,
         "status": "in_review",
         "created_at": "2026-06-03T09:00:00+00:00",
         "page_url": "https://app.test/login",
@@ -15,6 +18,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "The mail server refused our messages. It works now.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-10T12:00:00+00:00",
                 "attachments": []
             },
@@ -22,7 +28,10 @@
                 "id": 13,
                 "role": "reporter",
                 "mine": true,
-                "body": "Still nothing, not even in spam.",
+                "body": "Still **nothing**, not even in spam.",
+                "format": "markdown",
+                "edited_at": "2026-06-14T08:05:00+00:00",
+                "editable": true,
                 "created_at": "2026-06-14T08:00:00+00:00",
                 "attachments": []
             }

@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { filesBeside } from '../../core'
 import type { AgentAuthor, FeedActivity, FeedComment, FeedEntry, ReportType } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
-import { CommentBody } from '../parts/CommentBody'
 import { Files } from '../parts/Files'
 import { RelativeTime } from '../parts/RelativeTime'
+import { Text } from '../parts/Text'
 import { useScreen } from '../ScreenRoot'
 import type { Screen } from '../ScreenRoot'
 import { isolate, isOneOf, PRIORITIES, TYPES } from './labels'
@@ -63,7 +64,7 @@ function sentence(screen: Screen, { action, actor: name, from, to, assignee }: F
 function Comment({ comment }: { comment: FeedComment }) {
     const screen = useScreen()
     const { t } = screen
-    const { role, internal, body, created_at, attachments, written_by } = comment
+    const { role, internal, body, format, created_at, attachments, written_by } = comment
     const name = comment.name ?? t(`role.${role}`)
 
     return (
@@ -83,8 +84,8 @@ function Comment({ comment }: { comment: FeedComment }) {
                     )}
                 </p>
                 <div className="fb-entry__text">
-                    {body.trim() !== '' && <CommentBody comment={comment} />}
-                    <Files files={attachments} />
+                    {body.trim() !== '' && <Text text={body} format={format} files={attachments} />}
+                    <Files files={filesBeside(attachments, body, format)} />
                 </div>
             </div>
         </article>

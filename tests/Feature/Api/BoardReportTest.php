@@ -41,12 +41,13 @@ it('gives the whole report as values', function () {
         $id = $item->attachments()->create(['feedback_comment_id' => $comment, 'disk' => 'local', 'path' => $name, 'original_name' => $name, 'mime' => $mime, 'size' => 512])->id;
         $files[$name] = [
             'id' => $id, 'name' => $name, 'url' => route('feedback-board.attachments.show', $id), 'image' => $mime === 'image/png',
-            'size' => 512, 'created_at' => '2026-10-31T12:00:00+00:00',
+            'size' => 512, 'key' => null, 'created_at' => '2026-10-31T12:00:00+00:00',
         ];
     }
 
     openOnBoard($item)->assertHeader('Cache-Control', 'no-store, private')->assertExactJson(['data' => [
         'id' => $item->id, 'type' => 'bug', 'title' => 'Save does nothing', 'description' => "Twice.\nNothing.",
+        'format' => 'plain', 'edited_at' => null, 'editable' => false,
         'status' => 'in_review', 'priority' => 'urgent', 'created_at' => '2026-10-31T12:00:00+00:00',
         'reporter' => 'rania@x.com', 'assignee' => 'Dana', 'answer' => 'not_fixed',
         'cover' => $files['screen.png'],
@@ -54,6 +55,7 @@ it('gives the whole report as values', function () {
         'context' => [], 'pull_request' => null,
         'feed' => [[
             'kind' => 'comment', 'id' => $note->id, 'role' => 'developer', 'name' => 'Dana', 'internal' => true, 'body' => 'See the **log**.',
+            'format' => 'plain', 'edited_at' => null, 'editable' => true,
             'created_at' => '2026-10-31T12:00:00+00:00', 'attachments' => [$files['trace.png']], 'written_by' => null,
         ]],
         'prepared' => null,

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{HasMany, HasOne, MorphTo};
 use Illuminate\Support\Facades\Schema;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackItemFactory;
-use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer, TextFormat};
 use YousefAman\FeedbackBoard\Support\{Images, StoredFiles};
 
 class FeedbackItem extends Model
@@ -23,7 +23,7 @@ class FeedbackItem extends Model
 
     protected $fillable = [
         'project', 'reporter_type', 'reporter_id', 'reporter_name', 'reporter_email',
-        'title', 'description', 'type', 'status', 'priority',
+        'title', 'description', 'description_format', 'type', 'status', 'priority',
         'assignee_type', 'assignee_id', 'meta', 'resolved_at',
     ];
 
@@ -37,6 +37,8 @@ class FeedbackItem extends Model
         'reporter_activity_at' => 'datetime',
         'reporter_answer' => ReporterAnswer::class,
         'reporter_answered_at' => 'datetime',
+        'description_format' => TextFormat::class,
+        'edited_at' => 'datetime',
     ];
 
     /** @var list<array{0: string|null, 1: string|null}> disk and path of each file deleted with this report */
@@ -131,6 +133,35 @@ class FeedbackItem extends Model
     private function storesAnswers(): bool
     {
         return array_key_exists('reporter_answer', $this->getAttributes());
+    }
+
+    /** False in an app that has not run the migration: a text is plain there, and stays as it was sent. */
+    public static function storesFormats(): bool
+    {
+        return (new static)->getConnection()->getSchemaBuilder()->hasColumn('feedback_items', 'edited_at');
+    }
+
+    public function descriptionFormat(): TextFormat
+    {
+        return ($this->getAttributes()['description_format'] ?? null) === null ? TextFormat::Plain : $this->description_format;
+    }
+
+    public function plainDescription(): string
+    {
+        return $this->descriptionFormat()->plain($this->description);
+    }
+
+    /** Closed and declined are the end: the words that were decided on stay. */
+    public function takesEdits(): bool
+    {
+        return array_key_exists('edited_at', $this->getAttributes())
+            && ! in_array($this->status, [FeedbackStatus::Closed, FeedbackStatus::Declined], true);
+    }
+
+    /** The title and the description belong to the reporter, on every screen. */
+    public function isEditableBy(mixed $user): bool
+    {
+        return $this->takesEdits() && $this->isReportedBy($user);
     }
 
     /** Records that the reporter has seen the replies so far. Leaves updated_at alone. */

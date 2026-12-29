@@ -130,13 +130,14 @@ class AttachmentStorage
             : __('feedback-board::feedback-board.files.mb', ['size' => self::megabytes($kb)]);
     }
 
-    public function store(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null): FeedbackAttachment
+    /** @param  string|null  $key  of an image that stands inside the text */
+    public function store(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null, ?string $key = null): FeedbackAttachment
     {
-        return $this->storeWith($file, $item, fn (array $columns) => $item->attachments()->create([...$columns, 'feedback_comment_id' => $comment?->getKey()]));
+        return $this->storeWith($file, $item, fn (array $columns) => $item->attachments()->create([...$columns, 'feedback_comment_id' => $comment?->getKey()]), $key);
     }
 
     /** As store(), until the report or the comment has as many files as it may have. */
-    public function add(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null): FeedbackAttachment
+    public function add(UploadedFile $file, FeedbackItem $item, ?FeedbackComment $comment = null, ?string $key = null): FeedbackAttachment
     {
         return $this->storeWith($file, $item, function (array $columns) use ($item, $comment): FeedbackAttachment {
             $item->lockStored(); // one upload at a time, so the count cannot go stale
@@ -148,7 +149,7 @@ class AttachmentStorage
             }
 
             return $item->attachments()->create([...$columns, 'feedback_comment_id' => $comment?->getKey()]);
-        });
+        }, $key);
     }
 
     /**
@@ -160,9 +161,9 @@ class AttachmentStorage
      * @param  Closure(array<string, mixed>|null): T  $save  null without a file
      * @return T
      */
-    public function storeWith(?UploadedFile $file, FeedbackItem $item, Closure $save): mixed
+    public function storeWith(?UploadedFile $file, FeedbackItem $item, Closure $save, ?string $key = null): mixed
     {
-        $columns = $file === null ? null : $this->write($file, $item);
+        $columns = $file === null ? null : $this->write($file, $item, $key);
 
         try {
             return DB::transaction(fn () => $save($columns));
@@ -175,19 +176,24 @@ class AttachmentStorage
         }
     }
 
-    /** @return array{disk: string, path: string, original_name: string, mime: ?string, size: int} */
-    private function write(UploadedFile $file, FeedbackItem $item): array
+    /** @return array{disk: string, path: string, original_name: string, mime: ?string, size: int, inline_key?: string} */
+    private function write(UploadedFile $file, FeedbackItem $item, ?string $key): array
     {
         Validator::make(['file' => $file], ['file' => $this->allowedRules()])->validate();
 
         $disk = config('feedback-board.attachments.disk', 'local');
         $dir = config('feedback-board.attachments.directory', 'feedback-board').'/'.$item->getKey();
 
+        $name = self::storedName($file->getClientOriginalName());
+        $mime = $file->getMimeType();
+
         return [
             ...$this->put($file, $dir, $disk),
             'disk' => $disk,
-            'original_name' => self::storedName($file->getClientOriginalName()),
-            'mime' => $file->getMimeType(),
+            'original_name' => $name,
+            'mime' => $mime,
+            // Only an image is drawn in a text; any other file is one beside it.
+            ...($key !== null && Images::matches($mime, $name) && FeedbackItem::storesFormats() ? ['inline_key' => $key] : []),
         ];
     }
 

@@ -1,0 +1,12 @@
+{
+    "message": "This report is closed, so its texts can no longer be changed.",
+    "code": "closed",
+    "data": {
+        "id": 1,
+        "title": "The footer still says 2025",
+        "description": "At the bottom of every page.",
+        "format": "plain",
+        "edited_at": null,
+        "attachments": []
+    }
+}

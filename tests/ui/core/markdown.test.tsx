@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import cases from '../../contract/markdown.json'
+import type { Attachment } from '../../../ui/core'
 import { parseMarkdown } from '../../../ui/core/markdown'
 import { Markdown } from '../../../ui/react/parts/Markdown'
 
@@ -34,8 +35,8 @@ function fromServer(html: string): string {
     return normal(root)
 }
 
-function drawn(markdown: string): string {
-    return normal(render(<Markdown text={markdown} />).container.firstElementChild as Element)
+function drawn(markdown: string, files: readonly Attachment[] = []): string {
+    return normal(render(<Markdown text={markdown} files={files} />).container.firstElementChild as Element)
 }
 
 function table(...head: string[]): string {
@@ -43,8 +44,9 @@ function table(...head: string[]): string {
 }
 
 describe('Markdown', () => {
-    it.each(cases)('draws $markdown as the server does', ({ markdown, html }) => {
-        expect(drawn(markdown)).toBe(fromServer(html))
+    it.each(cases)('draws $markdown as the server does', ({ markdown, html, attachments }) => {
+        const files = attachments?.map((file) => ({ size: null, created_at: null, ...file }))
+        expect(drawn(markdown, files)).toBe(fromServer(html))
     })
 
     // Not among the shared cases, since older versions of the server's library read them otherwise.

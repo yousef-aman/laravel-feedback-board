@@ -5,11 +5,11 @@ import { ReportApiError } from '../../../../ui/core/client'
 import { ICONS } from '../../../../ui/core/icons'
 import { Appbar } from '../../../../ui/react/parts/Appbar'
 import { Avatar } from '../../../../ui/react/parts/Avatar'
-import { CommentBody } from '../../../../ui/react/parts/CommentBody'
 import { Files } from '../../../../ui/react/parts/Files'
 import { LoadFailed } from '../../../../ui/react/parts/LoadFailed'
 import { RelativeTime } from '../../../../ui/react/parts/RelativeTime'
 import { StatusBadge } from '../../../../ui/react/parts/StatusBadge'
+import { Text } from '../../../../ui/react/parts/Text'
 import { TypeIcon } from '../../../../ui/react/parts/TypeIcon'
 import { InScreen, reportsScreenConfig } from '../helpers'
 
@@ -68,19 +68,17 @@ it('says how long ago', () => {
     expect(html(<RelativeTime iso={null} />)).toBe('')
 })
 
-describe('CommentBody', () => {
+describe('Text', () => {
     const body = '**Fixed** <b>it</b>'
 
-    it('reads Markdown only from an AI author', () => {
-        expect(html(<CommentBody comment={{ role: 'ai', body }} />)).toBe('<div class="fb-md"><p dir="auto"><strong>Fixed</strong> &lt;b&gt;it&lt;/b&gt;</p></div>')
-        for (const role of ['reporter', 'developer'] as const) {
-            expect(html(<CommentBody comment={{ role, body }} />)).toBe('<p class="fb-prose" dir="auto">**Fixed** &lt;b&gt;it&lt;/b&gt;</p>')
-        }
+    it('reads Markdown only where the format says so', () => {
+        expect(html(<Text text={body} format="markdown" files={[]} />)).toBe('<div class="fb-md"><p dir="auto"><strong>Fixed</strong> &lt;b&gt;it&lt;/b&gt;</p></div>')
+        expect(html(<Text text={body} format="plain" files={[]} />)).toBe('<p class="fb-prose" dir="auto">**Fixed** &lt;b&gt;it&lt;/b&gt;</p>')
     })
 })
 
 it('shows the images as thumbs and lists the other files', () => {
-    const file = (id: number, name: string, image: boolean) => ({ id, name, url: `https://app.test/files/${id}`, image, size: 1, created_at: null })
+    const file = (id: number, name: string, image: boolean) => ({ id, name, url: `https://app.test/files/${id}`, image, size: 1, key: null, created_at: null })
     const link = (id: number, name: string) => `<li><a class="fb-doc-link" href="https://app.test/files/${id}">[paper-clip]<span dir="auto">${name}</span></a></li>`
     const drawn = html(<Files files={[file(1, 'سجل.txt', false), file(2, 'a.png', true), file(3, 'b.pdf', false), file(4, 'c.png', true)]} />)
     expect(drawn.replace(/<img[^>]*>/g, '')).toBe(

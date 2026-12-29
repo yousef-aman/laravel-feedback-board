@@ -9,7 +9,7 @@ import { alerts, boardConfig, boardWith, button, card, draw, ok, open, recorded,
 const COMMENT = 'POST board/reports/10/comments'
 const LOST = 'This was not saved. Try again.'
 const waiting = recorded.waiting.data as unknown as DeveloperReport
-const noted: FeedComment = { kind: 'comment', id: 16, role: 'developer', name: 'Dana Reed', internal: false, body: 'Open your profile.', created_at: null, attachments: [], written_by: null }
+const noted: FeedComment = { kind: 'comment', id: 16, role: 'developer', name: 'Dana Reed', internal: false, body: 'Open your profile.', format: 'plain', edited_at: null, editable: true, created_at: null, attachments: [], written_by: null }
 const posted = (change: Partial<FeedComment> = {}) => ok({ data: { comment_id: 16, report: { ...waiting, feed: [{ ...noted, ...change }, ...waiting.feed] } } })
 
 let server: Server

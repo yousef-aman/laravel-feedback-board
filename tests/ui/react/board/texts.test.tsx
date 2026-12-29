@@ -66,9 +66,9 @@ const activities = Object.entries(ACTIONS).flatMap(([action, changes]) =>
     changes.map((change) => ({ kind: 'activity', action, actor: null, from: null, to: null, assignee: null, created_at: null, ...change }) as FeedActivity),
 )
 const comments = (['reporter', 'developer', 'ai'] as const).map(
-    (role) => ({ kind: 'comment', role, name: null, internal: role === 'ai', body: 'Hello', created_at: null, attachments: [], written_by: null }) as Omit<FeedComment, 'id'>,
+    (role) => ({ kind: 'comment', role, name: null, internal: role === 'ai', body: 'Hello', format: 'plain', edited_at: null, editable: false, created_at: null, attachments: [], written_by: null }) as Omit<FeedComment, 'id'>,
 )
-const picture = { id: 1, name: 'a.png', url: 'https://app.test/a.png', image: true, size: null, created_at: null }
+const picture = { id: 1, name: 'a.png', url: 'https://app.test/a.png', image: true, size: null, key: null, created_at: null }
 const everything = {
     context: (Object.keys(FIELDS) as ContextField[]).map((field) => ({ field, value: 'x', href: null })),
     pull_request: 'https://github.com/acme/app/pull/1',

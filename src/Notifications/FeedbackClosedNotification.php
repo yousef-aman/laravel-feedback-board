@@ -30,7 +30,7 @@ class FeedbackClosedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::report($this->kind(), $this->item, 'reporter', $notifiable, $this->reply === null ? null : (string) $this->reply->body);
+        return MailLayout::report($this->kind(), $this->item, 'reporter', $notifiable, $this->reply === null ? null : $this->reply->plainBody());
     }
 
     public function toArray(object $notifiable): array
@@ -39,7 +39,7 @@ class FeedbackClosedNotification extends Notification
             (new MailWords($this->item, $notifiable))->html($this->kind().'_subject'),
             $this->item,
             'reporter',
-            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),
+            ['feedback_item_id' => $this->item->id, 'kind' => $this->kind()] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => $this->reply->plainBody()]),
             $notifiable,
         );
     }

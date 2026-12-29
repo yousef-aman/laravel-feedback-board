@@ -27,7 +27,7 @@ class FeedbackResolvedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return MailLayout::report('resolved', $this->item, 'reporter', $notifiable, $this->reply === null ? null : (string) $this->reply->body);
+        return MailLayout::report('resolved', $this->item, 'reporter', $notifiable, $this->reply === null ? null : $this->reply->plainBody());
     }
 
     public function toArray(object $notifiable): array
@@ -36,7 +36,7 @@ class FeedbackResolvedNotification extends Notification
             (new MailWords($this->item, $notifiable))->html('resolved_subject'),
             $this->item,
             'reporter',
-            ['feedback_item_id' => $this->item->id, 'kind' => 'resolved'] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => (string) $this->reply->body]),
+            ['feedback_item_id' => $this->item->id, 'kind' => 'resolved'] + ($this->reply === null ? [] : ['feedback_comment_id' => $this->reply->id, 'reply' => $this->reply->plainBody()]),
             $notifiable,
         );
     }

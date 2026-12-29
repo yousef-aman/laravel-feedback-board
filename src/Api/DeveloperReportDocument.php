@@ -19,7 +19,7 @@ use YousefAman\FeedbackBoard\Support\Ui;
 final class DeveloperReportDocument
 {
     /** @return array<string, mixed> */
-    public static function of(FeedbackItem $item): array
+    public static function of(FeedbackItem $item, mixed $reader): array
     {
         $cover = $item->coverAttachment;
         $sent = PreparedReplies::sent($item);
@@ -30,6 +30,9 @@ final class DeveloperReportDocument
             'type' => $item->type->value,
             'title' => $item->title,
             'description' => $item->description,
+            'format' => $item->descriptionFormat()->value,
+            'edited_at' => ReporterDocuments::editedAt($item),
+            'editable' => $item->isEditableBy($reader),
             'status' => $item->status->value,
             'priority' => $item->priority?->value,
             'created_at' => $item->created_at?->toIso8601String(),
@@ -44,7 +47,7 @@ final class DeveloperReportDocument
             'pull_request' => ReportDetails::pullRequest($item) ?? Ui::safeUrl(($item->ai_state ?? [])['runner']['pr_url'] ?? null),
             'feed' => ReportDetails::feed($item)
                 ->map(fn (array $entry) => $entry['kind'] === 'comment'
-                    ? self::comment($entry, $sent->get($entry['id']))
+                    ? self::comment($entry, $sent->get($entry['id']), $item, $reader)
                     : self::activity($entry))
                 ->all(),
             'prepared' => $prepared === null ? null : self::prepared($prepared),
@@ -60,7 +63,7 @@ final class DeveloperReportDocument
         return array_values(collect($attachments)->map(AttachmentDocument::of(...))->all());
     }
 
-    private static function comment(array $entry, ?FeedbackPreparedReply $sent): array
+    private static function comment(array $entry, ?FeedbackPreparedReply $sent, FeedbackItem $item, mixed $reader): array
     {
         /** @var FeedbackComment $comment */
         $comment = $entry['model'];
@@ -72,6 +75,9 @@ final class DeveloperReportDocument
             'name' => $entry['name'],
             'internal' => $comment->is_internal,
             'body' => $comment->body,
+            'format' => $comment->bodyFormat()->value,
+            'edited_at' => ReporterDocuments::editedAt($comment),
+            'editable' => $comment->isEditableBy($reader, $item),
             'created_at' => $comment->created_at?->toIso8601String(),
             'attachments' => self::files($comment->attachments),
             'written_by' => $sent === null ? null : self::writer($sent),

@@ -1,0 +1,11 @@
+{
+    "message": "This text was changed in another window. Here is what it says now.",
+    "code": "changed",
+    "data": {
+        "id": 13,
+        "body": "Still **nothing**, not even in spam.",
+        "format": "markdown",
+        "edited_at": "2026-06-14T08:05:00+00:00",
+        "attachments": []
+    }
+}

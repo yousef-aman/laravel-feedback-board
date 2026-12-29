@@ -91,7 +91,11 @@
 
             <section class="fb-section">
                 <h3 class="fb-section-title"><x-feedback-board::icon name="queue-list" />{{ __('feedback-board::feedback-board.item.description') }}</h3>
-                <p class="fb-prose" dir="auto">{{ filled($item->description) ? $item->description : __('feedback-board::feedback-board.item.no_description') }}</p>
+                @if (filled($item->description))
+                    <x-feedback-board::text :text="$item->description" :format="$item->descriptionFormat()" :attachments="$gallery->whereNull('feedback_comment_id')" />
+                @else
+                    <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
+                @endif
             </section>
 
             @if ($gallery->isNotEmpty())
@@ -320,8 +324,7 @@
                 @forelse ($feed as $entry)
                     @if ($entry['kind'] === 'comment')
                         @php($comment = $entry['model'])
-                        @php($commentImages = $comment->attachments->filter(fn ($attachment) => $attachment->isImage()))
-                        @php($commentFiles = $comment->attachments->reject(fn ($attachment) => $attachment->isImage()))
+                        @php([$commentImages, $commentFiles] = $comment->filesBeside()->partition(fn ($attachment) => $attachment->isImage()))
                         <article wire:key="feed-c-{{ $comment->id }}" @class(['fb-entry', 'fb-entry--internal' => $comment->is_internal])>
                             <x-feedback-board::avatar :name="$entry['name']" size="lg" />
                             <div class="fb-entry__body">

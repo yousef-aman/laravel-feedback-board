@@ -28,6 +28,7 @@ final class WebhookPayload
                 'priority' => $item->priority?->value,
                 'title' => $item->title,
                 'description' => $item->description,
+                'description_format' => $item->descriptionFormat()->value,
                 'project' => $item->project,
                 'reporter_name' => $item->reporter_name,
                 'created_at' => $item->created_at?->toIso8601String(),
@@ -40,6 +41,7 @@ final class WebhookPayload
             $payload['change'] = [
                 'author_role' => $event->comment->author_role?->value,
                 'body' => $event->comment->body,
+                'body_format' => $event->comment->bodyFormat()->value,
             ];
         }
         // created: no 'change' key (key omitted entirely)

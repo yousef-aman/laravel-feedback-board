@@ -36,6 +36,8 @@ it('answers everywhere in an app with strict models', function (bool $agents) {
         'reports.attachments.store' => [$lena, [$report()], ['file' => $image()]],
         'reports.replies.store' => [$lena, [$report()], ['body' => 'Any news?', 'file' => $image()]],
         'reports.answer.store' => [$lena, [$report(['status' => 'resolved', 'resolved_at' => now()])], ['fixed' => '0', 'asked_at' => now()->toIso8601String(), 'note' => 'Not on my phone.']],
+        'reports.edit' => [$lena, [$report()], ['title' => 'Save fails twice', 'description' => 'In **both** tabs.', 'format' => 'markdown', 'edited_at' => null]],
+        'comments.edit' => [$dana, [$commentBy($dana, 'developer')], ['body' => 'Which *browser*?', 'format' => 'markdown', 'edited_at' => null]],
         'comments.attachments.store' => [$dana, [$commentBy($dana, 'developer')], ['file' => $image()]],
         'board.show' => [$dana, [], []],
         'board.moves.store' => [$dana, [], ['report' => $report(), 'status' => 'in_review', 'shown' => 'new']],

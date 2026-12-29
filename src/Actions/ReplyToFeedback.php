@@ -6,15 +6,15 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, TextFormat};
 use YousefAman\FeedbackBoard\Events\FeedbackReplied;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
 
 class ReplyToFeedback
 {
-    public function handle(FeedbackItem $item, string $body, ?Model $author, AuthorRole $role, bool $isInternal = false, bool $notifyReporter = true, bool $notifyDevelopers = true): FeedbackComment
+    public function handle(FeedbackItem $item, string $body, ?Model $author, AuthorRole $role, bool $isInternal = false, bool $notifyReporter = true, bool $notifyDevelopers = true, TextFormat $format = TextFormat::Plain): FeedbackComment
     {
-        return DB::transaction(function () use ($item, $body, $author, $role, $isInternal, $notifyReporter, $notifyDevelopers) {
+        return DB::transaction(function () use ($item, $body, $author, $role, $isInternal, $notifyReporter, $notifyDevelopers, $format) {
             // The reporter sees public replies (including ingest and AI comments) as activity. Written first: on MySQL
             // a new comment holds a shared lock on its report, and two replies that both upgrade it are a deadlock.
             if (! $isInternal) {
@@ -25,7 +25,7 @@ class ReplyToFeedback
                 'author_type' => $author?->getMorphClass(),
                 'author_id' => $author?->getKey(),
                 'author_role' => $role,
-                'body' => $body,
+                ...$format->columns('body', $body),
                 'is_internal' => $isInternal,
             ]);
 

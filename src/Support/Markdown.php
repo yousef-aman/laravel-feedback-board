@@ -18,11 +18,13 @@ use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\Block\Paragraph;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerInterface;
+use YousefAman\FeedbackBoard\Models\FeedbackAttachment;
 
 /**
- * Renders what the AI assistant wrote (a runner's analysis, an AI reply), which is usually Markdown.
+ * Renders the Markdown of a person's editor and of the AI assistant (a runner's analysis, an AI reply).
  * Raw HTML is escaped; only an http(s) or mailto link stays a link, and it opens in a new tab
- * without a referrer; an image becomes its alt text, so nothing is loaded from elsewhere.
+ * without a referrer. An image is drawn when it is a file of the text itself (InlineImages); any other
+ * becomes its alt text, so nothing is loaded from elsewhere.
  * Each block takes its direction from its own text, and code stays left to right.
  */
 final class Markdown
@@ -32,13 +34,23 @@ final class Markdown
 
     private static ?MarkdownConverter $converter = null;
 
-    public static function html(string $markdown): HtmlString
+    /** @var array<string, FeedbackAttachment> the images of the text that is being rendered */
+    private static array $images = [];
+
+    /** @param  iterable<FeedbackAttachment>  $attachments  the files of this text */
+    public static function html(string $markdown, iterable $attachments = []): HtmlString
     {
         if (mb_strlen($markdown) > self::MAX_CHARS) {
             return new HtmlString('<p dir="auto">'.nl2br(e($markdown), false).'</p>');
         }
 
-        $html = self::converter()->convert($markdown)->getContent();
+        self::$images = InlineImages::of($attachments);
+
+        try {
+            $html = self::converter()->convert($markdown)->getContent();
+        } finally {
+            self::$images = [];
+        }
 
         // A code block's attributes go on its <code>, so <pre> gets its direction here. The converter
         // wrote every tag (the text's own < is escaped), so this only adds an attribute.
@@ -68,10 +80,12 @@ final class Markdown
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
         $environment->addExtension(new ExternalLinkExtension());
         $environment->addEventListener(DocumentParsedEvent::class, function (DocumentParsedEvent $event): void {
-            $nodes = [];
+            $images = $nodes = [];
 
             foreach ($event->getDocument()->iterator() as $node) {
-                if ($node instanceof Image || ($node instanceof Link && ! self::allowed($node->getUrl()))) {
+                if ($node instanceof Image && ($attachment = self::$images[InlineImages::key($node->getUrl()) ?? ''] ?? null) !== null) {
+                    $images[] = [$node, $attachment];
+                } elseif ($node instanceof Image || ($node instanceof Link && ! self::allowed($node->getUrl()))) {
                     $nodes[] = $node;
                 }
 
@@ -81,9 +95,32 @@ final class Markdown
             foreach ($nodes as $node) {
                 self::unwrap($node);
             }
+
+            foreach ($images as [$image, $attachment]) {
+                self::draw($image, $attachment);
+            }
         });
 
         return self::$converter = new MarkdownConverter($environment);
+    }
+
+    /** Gives an image of the text its address, and a link that opens it in full, unless it is in a link already. */
+    private static function draw(Image $image, FeedbackAttachment $attachment): void
+    {
+        $image->setUrl($attachment->url());
+        $image->setTitle(null);
+        $image->data->set('attributes', ['class' => 'fb-md__image', 'loading' => 'lazy']);
+
+        for ($node = $image->parent(); $node !== null; $node = $node->parent()) {
+            if ($node instanceof Link) {
+                return;
+            }
+        }
+
+        $link = new Link($attachment->url());
+        $link->data->set('attributes', ['class' => 'fb-md__zoom']);
+        $image->replaceWith($link);
+        $link->appendChild($image);
     }
 
     /**

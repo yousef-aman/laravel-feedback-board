@@ -107,7 +107,7 @@ class SlackDriver implements Destination
             ]],
         ];
 
-        $description = Str::limit(Str::squish((string) $item->description), self::DESCRIPTION_LIMIT, '…');
+        $description = Str::limit(Str::squish($item->plainDescription()), self::DESCRIPTION_LIMIT, '…');
 
         if ($description !== '') {
             $blocks[] = ['type' => 'section', 'text' => ['type' => 'plain_text', 'text' => $description]];

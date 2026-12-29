@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\AnswerController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\CommentAttachmentController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ConfigController;
+use YousefAman\FeedbackBoard\Http\Controllers\Api\EditController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\MyReportsController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReplyController;
 use YousefAman\FeedbackBoard\Http\Controllers\Api\ReportAttachmentController;
@@ -53,6 +54,10 @@ Route::middleware([AcceptJson::class, NoStore::class, ApplyReportPin::class, ...
             ->middleware('throttle:feedback-board-replies')->name('reports.replies.store');
         Route::post('reports/{feedbackReport}/answer', [AnswerController::class, 'store'])
             ->middleware('throttle:feedback-board-replies')->name('reports.answer.store');
+        Route::post('reports/{feedbackReport}/edit', [EditController::class, 'report'])
+            ->middleware('throttle:feedback-board-replies')->name('reports.edit');
+        Route::post('comments/{feedbackComment}/edit', [EditController::class, 'comment'])
+            ->middleware('throttle:feedback-board-replies')->name('comments.edit');
         Route::post('comments/{feedbackComment}/attachments', [CommentAttachmentController::class, 'store'])
             ->middleware('throttle:feedback-board-attachments')->name('comments.attachments.store');
 

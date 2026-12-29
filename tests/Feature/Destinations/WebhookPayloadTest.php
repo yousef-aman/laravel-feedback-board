@@ -41,7 +41,7 @@ it('includes the reply body for a public reply', function () {
         'feedback_item_id' => $item->id, 'body' => 'hello', 'is_internal' => false, 'author_role' => AuthorRole::Developer,
     ]);
     $payload = WebhookPayload::build($item, new FeedbackReplied($comment), 'd');
-    expect($payload['change'])->toBe(['author_role' => 'developer', 'body' => 'hello']);
+    expect($payload['change'])->toBe(['author_role' => 'developer', 'body' => 'hello', 'body_format' => 'plain']);
 });
 
 it('carries an empty body for an image-only reply', function () {
@@ -51,5 +51,5 @@ it('carries an empty body for an image-only reply', function () {
     ]);
 
     expect(WebhookPayload::build($item, new FeedbackReplied($comment), 'd')['change'])
-        ->toBe(['author_role' => 'developer', 'body' => '']);
+        ->toBe(['author_role' => 'developer', 'body' => '', 'body_format' => 'plain']);
 });

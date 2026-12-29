@@ -204,6 +204,10 @@ return [
         'empty' => 'Write a reply or attach an image.',
         'images_failed' => 'Some images could not be saved.',
     ],
+    'edit' => [
+        'changed' => 'This text was changed in another window. Here is what it says now.',
+        'closed' => 'This report is closed, so its texts can no longer be changed.',
+    ],
     'kanban' => [
         'subheading' => 'Drag a card between columns to change its status; click it to open.',
         'filter_label' => 'Filter by type',

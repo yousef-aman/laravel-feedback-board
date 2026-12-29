@@ -555,7 +555,7 @@
     overflow-wrap: anywhere;
 }
 
-/* The AI assistant's Markdown (Support\Markdown). Explicit, so a host reset (Tailwind's preflight) cannot flatten it. */
+/* A formatted text (Support\Markdown). Explicit, so a host reset (Tailwind's preflight) cannot flatten it. */
 .fb-md {
     overflow-wrap: anywhere;
 }
@@ -656,6 +656,23 @@
 
 .fb-md :is(th, td):not([align]) {
     text-align: start;
+}
+
+/* An image between the lines; it opens in full size. */
+.fb-md .fb-md__zoom {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: top;
+    cursor: zoom-in;
+}
+
+.fb-md .fb-md__image {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 26rem;
+    block-size: auto;
+    border: 1px solid var(--_fb-border);
+    border-radius: var(--_fb-radius-sm);
 }
 
 .fb-pre {

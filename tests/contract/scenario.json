@@ -148,7 +148,9 @@
             "status": "in_review",
             "priority": "medium",
             "title": "إضافة التقويم الهجري إلى الفواتير",
-            "description": "نحتاج التاريخ الهجري بجانب الميلادي.\nمثال: 1 محرم 1448 هـ",
+            "description": "نحتاج التاريخ **الهجري** بجانب الميلادي:\n\n1. افتح الفاتورة\n2. التاريخ في أعلاها:\n\n   ![فاتورة.png](image:k7fatora1448)\n\nمثال: 1 محرم 1448 هـ",
+            "description_format": "markdown",
+            "edited_at": "2026-06-11T06:45:00+00:00",
             "reporter": "yara",
             "assignee": "omar",
             "created_at": "2026-06-11T06:20:00+00:00",
@@ -237,7 +239,7 @@
         { "id": 10, "report": 7, "author": "yara", "role": "reporter", "internal": false, "body": "نعم، يكفي.", "created_at": "2026-06-12T09:05:00+00:00" },
         { "id": 11, "report": 7, "author": "omar", "role": "developer", "internal": true, "body": "Ask the accountant first.", "created_at": "2026-06-13T06:00:00+00:00" },
         { "id": 12, "report": 8, "author": "dana", "role": "developer", "internal": false, "body": "The button works again. The picture shows the new message.", "created_at": "2026-06-13T15:00:00+00:00" },
-        { "id": 13, "report": 4, "author": "lena", "role": "reporter", "internal": false, "body": "Still nothing, not even in spam.", "created_at": "2026-06-14T08:00:00+00:00" },
+        { "id": 13, "report": 4, "author": "lena", "role": "reporter", "internal": false, "body": "Still **nothing**, not even in spam.", "body_format": "markdown", "edited_at": "2026-06-14T08:05:00+00:00", "created_at": "2026-06-14T08:00:00+00:00" },
         { "id": 14, "report": 5, "author": "dana", "role": "developer", "internal": false, "body": "We found it and are testing the fix.", "created_at": "2026-06-14T17:00:00+00:00" },
         { "id": 15, "report": 5, "author": "omar", "role": "developer", "internal": false, "body": "الإصلاح يصل اليوم، والخطوات في الملف.", "created_at": "2026-06-15T11:00:00+00:00" }
     ],
@@ -247,7 +249,7 @@
         { "id": 3, "report": 5, "comment": 4, "name": "pick-up.jpg", "mime": "image/jpeg", "size": 91336, "created_at": "2026-06-08T10:30:00+00:00" },
         { "id": 4, "report": 5, "comment": 5, "name": "totals.png", "mime": "image/png", "size": 12044, "created_at": "2026-06-08T11:00:00+00:00" },
         { "id": 5, "report": 5, "comment": 5, "name": "queue.log", "mime": "text/plain", "size": 3071, "created_at": "2026-06-08T11:00:00+00:00" },
-        { "id": 6, "report": 7, "comment": null, "name": "فاتورة.png", "mime": "image/png", "size": 30518, "created_at": "2026-06-11T06:20:00+00:00" },
+        { "id": 6, "report": 7, "comment": null, "name": "فاتورة.png", "mime": "image/png", "size": 30518, "inline_key": "k7fatora1448", "created_at": "2026-06-11T06:20:00+00:00" },
         { "id": 7, "report": 8, "comment": 12, "name": "after.png", "mime": "image/png", "size": 51200, "created_at": "2026-06-13T15:00:00+00:00" },
         { "id": 8, "report": 5, "comment": 15, "name": "steps.txt", "mime": "text/plain", "size": 812, "created_at": "2026-06-15T11:00:00+00:00" }
     ],

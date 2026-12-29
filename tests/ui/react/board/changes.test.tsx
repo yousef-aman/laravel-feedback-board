@@ -96,7 +96,7 @@ describe('the status', () => {
         expect(document.activeElement).toBe(status())
         expect(columnOf(4)).toBe('in_review')
         expect(within(dialog).getByText('Not fixed yet')).toBeTruthy()
-        expect(within(dialog).getByText('Still nothing, not even in spam.')).toBeTruthy()
+        expect(within(dialog).getByText('nothing', { selector: 'strong' })).toBeTruthy()
 
         const notice = within(dialog).getByRole('alert')
         expect(notice.textContent).toBe('The reporter reopened report #4 because the problem is not fixed yet. Your change was not saved.')

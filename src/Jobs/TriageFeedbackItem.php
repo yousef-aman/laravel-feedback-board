@@ -54,7 +54,7 @@ class TriageFeedbackItem implements ShouldQueue
 
         try {
             $result = $manager->driver((string) config('feedback-board.ai.default'))
-                ->triage($item->title, $item->description); // text only
+                ->triage($item->title, $item->description === null ? null : $item->plainDescription()); // text only
         } catch (TriageException $e) {
             // Transient → rethrow so the job retries (tries/backoff); failed() writes
             // the terminal state on exhaustion.

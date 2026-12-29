@@ -1,4 +1,4 @@
-import { addressEnd, BREAK, encoded, joined, labelKey, matchAt, parseInline, TAG, trimmed, unescaped, type Target } from './inline'
+import { addressEnd, BREAK, encoded, joined, labelKey, matchAt, parseInline, TAG, trimmed, unescaped, type ImageSource, type Target } from './inline'
 
 export type MarkdownNode = string | MarkdownElement
 
@@ -364,6 +364,8 @@ function parseBlocks(text: string): { root: Block; references: ReadonlyMap<strin
     return { root, references }
 }
 
+type Inline = (source: string, inItem?: boolean) => MarkdownNode[]
+
 /** The direction of the first letter in some nodes; null when they have none. */
 function direction(nodes: readonly MarkdownNode[]): 'rtl' | 'ltr' | null {
     for (const node of nodes) {
@@ -375,14 +377,14 @@ function direction(nodes: readonly MarkdownNode[]): 'rtl' | 'ltr' | null {
     return null
 }
 
-function drawTable(block: Block & { kind: 'table' }, references: ReadonlyMap<string, Target>): MarkdownElement {
+function drawTable(block: Block & { kind: 'table' }, inline: Inline): MarkdownElement {
     const row = (texts: readonly string[], tag: 'th' | 'td'): MarkdownElement => ({
         tag: 'tr',
         props: {},
         children: block.aligns.map((align, index) => ({
             tag,
             props: { dir: 'auto', ...(align === null ? {} : { align }) },
-            children: parseInline(texts[index] ?? '', references),
+            children: inline(texts[index] ?? ''),
         })),
     })
 
@@ -410,12 +412,12 @@ function isTight(list: Block): boolean {
 }
 
 /** Each block takes its direction from its own text; a paragraph in an item or a quote leaves that to it. */
-function draw(block: Block, references: ReadonlyMap<string, Target>, parent: Block | null = null, tight = false): MarkdownNode[] {
-    const text = () => parseInline(block.lines.join('\n'), references, block.kind === 'paragraph' && parent?.kind === 'item')
+function draw(block: Block, inline: Inline, parent: Block | null = null, tight = false): MarkdownNode[] {
+    const text = () => inline(block.lines.join('\n'), block.kind === 'paragraph' && parent?.kind === 'item')
     const inside = (loose = true) =>
         joined(
             block.children.flatMap((child, index) => {
-                const nodes = draw(child, references, block, !loose)
+                const nodes = draw(child, inline, block, !loose)
 
                 return index > 0 && (child.kind === 'html' || (child.kind === 'paragraph' && !loose)) ? ['\n', ...nodes] : nodes
             }),
@@ -456,17 +458,17 @@ function draw(block: Block, references: ReadonlyMap<string, Target>, parent: Blo
         case 'html':
             return [block.lines.join('\n')]
         case 'table':
-            return [drawTable(block, references)]
+            return [drawTable(block, inline)]
         case 'rule':
             return [{ tag: 'hr', props: {}, children: [] }]
     }
 }
 
 /**
- * Reads the Markdown an agent wrote by the same rules as the server: raw HTML is text, only http, https
- * and mailto links stay links, an image is its alternative text.
+ * Reads Markdown by the same rules as the server: raw HTML is text, only http, https and mailto links
+ * stay links, an image that `imageSource` does not know is its alternative text.
  */
-export function parseMarkdown(markdown: string): MarkdownNode[] {
+export function parseMarkdown(markdown: string, imageSource: ImageSource = () => null): MarkdownNode[] {
     const text = markdown.replace(/[\ud800-\udfff]/gu, '\ufffd')
     if (text.length > 2 * MAX_CHARS || (text.length > MAX_CHARS && [...text].length > MAX_CHARS)) {
         const lines = text.split(/\r\n|\n|\r/)
@@ -476,5 +478,5 @@ export function parseMarkdown(markdown: string): MarkdownNode[] {
 
     const { root, references } = parseBlocks(text.replace(/^\ufeff/, '').replace(/\0/g, '\ufffd'))
 
-    return draw(root, references)
+    return draw(root, (source, inItem) => parseInline(source, references, imageSource, inItem))
 }

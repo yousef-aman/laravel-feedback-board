@@ -19,9 +19,9 @@ trait AnswersWithReport
     {
         $report->refresh();
         // Before the feed is loaded: a comment that lands in between counts as unread later.
-        DeveloperReads::markRead($report, FeedbackBoard::user());
+        DeveloperReads::markRead($report, $user = FeedbackBoard::user());
 
-        return DeveloperReportDocument::of($report);
+        return DeveloperReportDocument::of($report, $user);
     }
 
     private function answer(FeedbackItem $report): JsonResponse

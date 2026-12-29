@@ -4,6 +4,9 @@
         "type": "bug",
         "title": "Export stops at 1,000 rows",
         "description": "Last year had more orders than that.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": true,
         "status": "resolved",
         "created_at": "2026-05-30T09:30:00+00:00",
         "page_url": "https://app.test/orders",
@@ -15,6 +18,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "The file has every row now.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-01T09:25:00+00:00",
                 "attachments": []
             }

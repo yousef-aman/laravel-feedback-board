@@ -3,7 +3,10 @@
         "id": 7,
         "type": "feature",
         "title": "إضافة التقويم الهجري إلى الفواتير",
-        "description": "نحتاج التاريخ الهجري بجانب الميلادي.\nمثال: 1 محرم 1448 هـ",
+        "description": "نحتاج التاريخ **الهجري** بجانب الميلادي:\n\n1. افتح الفاتورة\n2. التاريخ في أعلاها:\n\n   ![فاتورة.png](image:k7fatora1448)\n\nمثال: 1 محرم 1448 هـ",
+        "format": "markdown",
+        "edited_at": "2026-06-11T06:45:00+00:00",
+        "editable": true,
         "status": "in_review",
         "created_at": "2026-06-11T06:20:00+00:00",
         "page_url": "https://app.test/ar/invoices",
@@ -15,6 +18,7 @@
                 "url": "https://app.test/feedback-board/attachments/6",
                 "image": true,
                 "size": 30518,
+                "key": "k7fatora1448",
                 "created_at": "2026-06-11T06:20:00+00:00"
             }
         ],
@@ -24,6 +28,9 @@
                 "role": "developer",
                 "mine": false,
                 "body": "شكرًا لك. هل يكفي التاريخ في أعلى الفاتورة؟",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
                 "created_at": "2026-06-12T07:00:00+00:00",
                 "attachments": []
             },
@@ -32,6 +39,9 @@
                 "role": "reporter",
                 "mine": true,
                 "body": "نعم، يكفي.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": true,
                 "created_at": "2026-06-12T09:05:00+00:00",
                 "attachments": []
             }

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Gate;
-use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 
 /** What a reporter sees of their reports: every field is named here, never taken from the model as a whole. */
@@ -52,11 +52,15 @@ final class ReporterDocuments
             ->get();
     }
 
+    /** Null for a text that was never edited, and when the app has not run the migration. */
+    public static function editedAt(FeedbackItem|FeedbackComment $text): ?string
+    {
+        return ($text->getAttributes()['edited_at'] ?? null) === null ? null : $text->edited_at->toIso8601String();
+    }
+
     public static function isMine(FeedbackComment $comment, mixed $reader): bool
     {
-        return $reader instanceof Model
-            && $comment->author_type === $reader->getMorphClass()
-            && (string) $comment->author_id === (string) $reader->getKey();
+        return $comment->isWrittenBy($reader);
     }
 
     /** Closed or declined: a banner stands in place of the steps. */
@@ -111,6 +115,9 @@ final class ReporterDocuments
             'type' => $item->type->value,
             'title' => $item->title,
             'description' => filled($item->description) ? $item->description : null,
+            'format' => $item->descriptionFormat()->value,
+            'edited_at' => self::editedAt($item),
+            'editable' => $item->isEditableBy($reader),
             'status' => $item->status->value,
             'created_at' => $item->created_at?->toIso8601String(),
             'page_url' => is_string($page) && filled($page) ? $page : null,
@@ -121,6 +128,9 @@ final class ReporterDocuments
                 'role' => $comment->author_role->value,
                 'mine' => self::isMine($comment, $reader),
                 'body' => $comment->body,
+                'format' => $comment->bodyFormat()->value,
+                'edited_at' => self::editedAt($comment),
+                'editable' => $comment->author_role === AuthorRole::Reporter && $comment->isEditableBy($reader, $item),
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'attachments' => $comment->attachments->map(AttachmentDocument::of(...))->all(),
             ])->all(),

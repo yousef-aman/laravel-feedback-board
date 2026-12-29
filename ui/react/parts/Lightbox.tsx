@@ -59,9 +59,14 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
     )
 }
 
+/** Shows a picture in full size, or null where nothing can. */
+export function useLightbox() {
+    return useContext(LightboxContext)
+}
+
 export function Thumb({ attachment }: { attachment: Picture }) {
     const { t } = useScreen()
-    const enlarge = useContext(LightboxContext)
+    const enlarge = useLightbox()
 
     return (
         <button type="button" className="fb-thumb" onClick={(event) => enlarge?.(attachment, event.currentTarget)}>

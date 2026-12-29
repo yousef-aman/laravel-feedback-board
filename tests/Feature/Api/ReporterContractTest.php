@@ -88,7 +88,7 @@ it('takes an answer as recorded', function (string $record, int $status, array $
 it('takes an image for a comment as recorded', function () {
     $comment = reporterAsks('POST', 'reports.replies.store', ['feedbackReport' => 10], ['body' => 'Here it is.'])->json('data.comment_id');
 
-    ContractScenario::assertRecorded('comment-attachment', reporterAsks('POST', 'comments.attachments.store', ['feedbackComment' => $comment], ['file' => onePixelImage('menu.png')])->assertCreated());
+    ContractScenario::assertRecorded('comment-attachment', reporterAsks('POST', 'comments.attachments.store', ['feedbackComment' => $comment], ['file' => onePixelImage('menu.png'), 'key' => 'menu20260615'])->assertCreated());
 });
 
 it('refuses a late file as recorded', function (string $record, string $name, array $parameters) {
@@ -96,4 +96,15 @@ it('refuses a late file as recorded', function (string $record, string $name, ar
 })->with([
     ['report-refused-attachment', 'reports.attachments.store', ['report' => 10]],
     ['comment-refused-attachment', 'comments.attachments.store', ['feedbackComment' => 13]],
+]);
+
+it('edits as recorded', function (string $record, int $status, string $name, array $parameters, array $body, string $person = 'lena', string $guard = 'client') {
+    $this->actingAs($this->scenario->person($person), $guard);
+
+    ContractScenario::assertRecorded($record, reporterAsks('POST', $name, $parameters, $body)->assertStatus($status));
+})->with([
+    ['report-edited', 200, 'reports.edit', ['feedbackReport' => 7], ['title' => 'التقويم الهجري في الفواتير', 'description' => 'نحتاج التاريخ **الهجري** بجانب الميلادي.', 'format' => 'markdown', 'edited_at' => '2026-06-11T06:45:00+00:00'], 'yara'],
+    ['report-refused-edit', 409, 'reports.edit', ['feedbackReport' => 1], ['title' => 'The footer says 2025', 'description' => null, 'format' => 'plain', 'edited_at' => null]],
+    ['comment-edited', 200, 'comments.edit', ['feedbackComment' => 13], ['body' => 'Still nothing. I looked in *spam* too.', 'format' => 'markdown', 'edited_at' => '2026-06-14T08:05:00+00:00']],
+    ['comment-refused-edit', 409, 'comments.edit', ['feedbackComment' => 13], ['body' => 'It came!', 'format' => 'plain', 'edited_at' => null]],
 ]);
