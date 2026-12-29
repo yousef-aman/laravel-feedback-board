@@ -25,13 +25,20 @@ export function escapeInline(text: string, { before = '', after = '', label = fa
         const next = text.charAt(at + 1)
 
         ADDRESS.lastIndex = at
-        if (!label && ADDRESS.test(text)) {
+        if (ADDRESS.test(text)) {
             // The rule for what may stand in front of it looks at one character.
             const lead = (out || before).slice(-1)
             const address = bareAddress(lead + text.slice(at), lead.length)
             if (address !== null) {
                 const touched = goesOn && !BLANK.test(text.slice(at + address.length))
-                if (!touched || !/^www/i.test(address)) {
+                if (label && touched && (after !== ']' || address.includes('?'))) {
+                    // The words of a link need no link of their own, and this one would take the signs after it for its own.
+                    const end = at + address.search(/[:.]/)
+                    out += `${text.slice(at, end)}\\${text.charAt(end)}`
+                    at = end + 1
+                    continue
+                }
+                if (!label && (!touched || !/^www/i.test(address))) {
                     out += touched ? `<${address}>` : address
                     at += address.length
                     continue
@@ -41,8 +48,9 @@ export function escapeInline(text: string, { before = '', after = '', label = fa
 
         MAIL.lastIndex = at
         // The underscore of slanted text could be a part of the address.
-        const mail = at === 0 || BLANK.test(text.charAt(at - 1)) ? MAIL.exec(text)?.[0] : undefined
-        if (mail !== undefined && ((out === '' && before.endsWith('_')) || (after === '_' && at + mail.length === text.length))) {
+        const mail = /[a-z0-9.\-_+]/i.test(text.charAt(at - 1)) || out.endsWith('\\') ? undefined : MAIL.exec(text)?.[0]
+        // Between "<" and ">" the name of a site has no underscore.
+        if (mail !== undefined && !/@.*_/.test(mail) && ((out === '' && before.endsWith('_')) || (after === '_' && /^[.\-_]*$/.test(text.slice(at + mail.length))))) {
             out += `<${mail}>`
             at += mail.length
             continue
@@ -54,7 +62,9 @@ export function escapeInline(text: string, { before = '', after = '', label = fa
             const left = /[^]$/u.exec(text.slice(Math.max(0, at - 2), at))?.[0]
             const right = /^[^]/u.exec(text.slice(end, end + 2))?.[0]
             const between = (kind: RegExp) => left !== undefined && right !== undefined && kind.test(left) && kind.test(right)
-            const harmless = between(BLANK) || (char === '_' && between(LETTERS))
+            ADDRESS.lastIndex = end
+            // An address can get a "<" in front of it, and is no letter then.
+            const harmless = between(BLANK) || (char === '_' && between(LETTERS) && !ADDRESS.test(text))
             out += harmless ? char.repeat(end - at) : `\\${char}`.repeat(end - at)
             at = end
             continue

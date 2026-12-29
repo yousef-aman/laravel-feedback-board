@@ -50,7 +50,7 @@ export const schema = new Schema({
             toDOM: (node) => ['img', { 'data-fb-image': String(node.attrs['key']), alt: String(node.attrs['name']) }],
         },
         text: { group: 'inline' },
-        hard_break: { group: 'inline', inline: true, selectable: false, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
+        hard_break: { group: 'inline', inline: true, selectable: false, linebreakReplacement: true, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
     },
     // The order in which marks stand inside each other, the outermost first.
     marks: {

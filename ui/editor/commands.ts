@@ -1,6 +1,7 @@
 import { baseKeymap, chainCommands, exitCode, setBlockType, splitBlock, toggleMark } from 'prosemirror-commands'
 import { redo, undo } from 'prosemirror-history'
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule, wrappingInputRule } from 'prosemirror-inputrules'
+import { Fragment, Slice } from 'prosemirror-model'
 import type { MarkType, NodeType, ResolvedPos } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
 import { TextSelection } from 'prosemirror-state'
@@ -37,7 +38,76 @@ export function inHeading({ selection: { $from } }: EditorState): boolean {
     return $from.parent.type === nodes.heading
 }
 
-export const heading: Command = (state, dispatch) => (inHeading(state) ? setBlockType(nodes.paragraph) : setBlockType(nodes.heading, { level: LEVEL }))(state, dispatch)
+/** Ends a paragraph at these line breaks of it, and starts another. */
+function partAt(tr: Transaction, breaks: readonly number[]): Transaction {
+    const parted = new Slice(Fragment.from([nodes.paragraph.create(), nodes.paragraph.create()]), 1, 1)
+    for (const at of [...breaks].sort((a, b) => b - a)) tr.replace(at, at + 1, parted)
+
+    return tr
+}
+
+/** The line breaks in and around the selection: what is between them are the selected lines. */
+function breaksAround({ selection: { from, to }, doc }: EditorState): number[] {
+    const found: number[] = []
+    doc.nodesBetween(from, to, (block, pos) => {
+        if (block.type !== nodes.paragraph) return !block.isTextblock
+        let before: number | undefined
+        block.forEach(({ type }, offset) => {
+            const at = pos + 1 + offset
+            if (type !== nodes.hard_break) return
+            if (at < from) before = at
+            else if (at < to || !found.some((other) => other >= to)) found.push(at)
+        })
+        if (before !== undefined) found.push(before)
+
+        return false
+    })
+
+    return found
+}
+
+/** Runs a command on one transaction after another change, so that both are undone at once. */
+function after(change: Transaction, state: EditorState, command: Command, dispatch: ((tr: Transaction) => void) | undefined): boolean {
+    return command(
+        state.apply(change),
+        dispatch &&
+            ((tr) => {
+                for (const step of tr.steps) change.step(step)
+                dispatch(change.scrollIntoView())
+            }),
+    )
+}
+
+/** A heading or a list is made of the selected lines, and not of the whole paragraph around them. */
+function onLines(command: Command): Command {
+    return (state, dispatch) => {
+        const breaks = breaksAround(state)
+
+        return breaks.length === 0 ? command(state, dispatch) : after(partAt(state.tr, breaks), state, command, dispatch)
+    }
+}
+
+export const heading: Command = (state, dispatch) => (inHeading(state) ? setBlockType(nodes.paragraph) : onLines(setBlockType(nodes.heading, { level: LEVEL })))(state, dispatch)
+
+/** A heading holds one line, so of a paragraph that joins it only the first one goes in. */
+function joining(command: Command): Command {
+    return (state, dispatch) => {
+        const { $from, empty } = state.selection
+        const [atStart, atEnd] = [$from.parentOffset === 0, $from.parentOffset === $from.parent.content.size]
+        const heads = (pos: number, side: 'nodeBefore' | 'nodeAfter', type: NodeType) => $from.depth > 0 && state.doc.resolve(pos)[side]?.type === type
+        let start: number | undefined
+        if (empty && atStart && $from.parent.type === nodes.paragraph && heads($from.before(), 'nodeBefore', nodes.heading)) start = $from.start()
+        else if (empty && atEnd && $from.parent.type === nodes.heading && heads($from.after(), 'nodeAfter', nodes.paragraph)) start = $from.after() + 1
+        if (start === undefined) return command(state, dispatch)
+
+        const first: number[] = []
+        state.doc.resolve(start).parent.forEach(({ type }, offset) => {
+            if (type === nodes.hard_break && first.length === 0) first.push((start as number) + offset)
+        })
+
+        return first.length === 0 ? command(state, dispatch) : after(partAt(state.tr, first), state, command, dispatch)
+    }
+}
 
 /** Makes a list, turns it into the other kind, or takes the lines out of it. */
 export function toggleList(type: NodeType): Command {
@@ -49,22 +119,13 @@ export function toggleList(type: NodeType): Command {
 
             return true
         }
-        if (wrapInList(type)(state, dispatch)) return true
+        if (onLines(wrapInList(type))(state, dispatch)) return true
 
         // An item starts with a plain line, so a heading becomes one first.
         let plain: Transaction | undefined
         setBlockType(nodes.paragraph)(state, (tr) => (plain = tr))
-        if (plain === undefined) return false
-        const tr = plain
 
-        return wrapInList(type)(
-            state.apply(tr),
-            dispatch &&
-                ((wrap) => {
-                    for (const step of wrap.steps) tr.step(step)
-                    dispatch(tr.scrollIntoView())
-                }),
-        )
+        return plain !== undefined && after(plain, state, wrapInList(type), dispatch)
     }
 }
 
@@ -187,8 +248,11 @@ const nextItem: Command = (state, dispatch) => {
 
 /** The keys of the text. Tab is not among them: it leaves the field, as in every other one. */
 export function keys(link: Command): Record<string, Command> {
+    const joins = [baseKeymap['Backspace'], baseKeymap['Delete']]
+    const base = Object.fromEntries(Object.entries(baseKeymap).map(([key, command]) => [key, joins.includes(command) ? joining(command) : command]))
+
     return {
-        ...baseKeymap,
+        ...base,
         'Mod-b': bold,
         'Mod-i': italic,
         'Mod-k': link,
@@ -199,7 +263,7 @@ export function keys(link: Command): Record<string, Command> {
         'Mod-[': liftListItem(nodes.list_item),
         'Enter': chainCommands(nextItem, splitListItem(nodes.list_item), baseKeymap['Enter'] as Command),
         'Shift-Enter': chainCommands(exitCode, lineBreak, splitBlock),
-        'Backspace': chainCommands(undoInputRule, baseKeymap['Backspace'] as Command),
+        'Backspace': chainCommands(undoInputRule, base['Backspace'] as Command),
     }
 }
 
@@ -240,7 +304,13 @@ export function shortcuts(): Plugin {
             ),
             wrappingInputRule(/^\s*[-*+•]\s$/, nodes.bullet_list),
             wrappingInputRule(/^\s*>\s$/, nodes.blockquote),
-            textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, ([, signs = '']) => ({ level: signs.length })),
+            new InputRule(/^(#{1,6})\s$/, (state, [, signs = ''], start, end) => {
+                const change = partAt(state.tr, breaksAround(state)).delete(start, end)
+                const { $from } = change.selection
+                if (!$from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), nodes.heading)) return null
+
+                return change.setBlockType(start, start, nodes.heading, { level: signs.length })
+            }),
             textblockTypeInputRule(/^```$/, nodes.code_block),
             marking('**', marks.strong),
             marking('*', marks.em),

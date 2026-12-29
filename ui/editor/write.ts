@@ -1,6 +1,7 @@
 import type { Mark, Node } from 'prosemirror-model'
 import { escapeInline, escapeLine } from '../core/escape'
 import { bareAddress, encoded, SPACE } from '../core/inline'
+import { standsAlone } from './links'
 import { schema } from './schema'
 
 const { nodes, marks } = schema
@@ -19,6 +20,8 @@ const ORDER = [marks.link, marks.strong, marks.em, marks.strike, marks.code]
 // Older readers do not count a symbol such as an emoji as punctuation, newer ones do.
 const SURELY_PUNCTUATION = /[\p{P}$+<=>^`|~]/u
 const PUNCTUATION = /[\p{P}\p{S}]/u
+const MAIL_AT_START = /^[a-z0-9.\-_+]+@[a-z0-9-]+\.[a-z0-9\-.]*[a-z0-9](?!_)/i
+const MAIL_AT_END = /(?<![\\<a-z0-9.\-_+])[a-z0-9.\-_+]+@[a-z0-9-]+\.[a-z0-9\-.]*[a-z0-9]$/i
 
 /** The lines of a paragraph, in groups between blank ones: a blank line would end the paragraph. */
 function pieces(block: Node): Piece[][] {
@@ -33,7 +36,7 @@ function pieces(block: Node): Piece[][] {
         }
         for (const [text] of (node.text ?? '').matchAll(/[\p{Z}\t\n\v\f\r]+|[^\p{Z}\t\n\v\f\r]+/gu)) {
             const space = SPACE.test(text)
-            group.push({ text: space ? text.replace(/[\t\n\v\f\r]/g, ' ') : text, marks: node.marks, space, line: false })
+            group.push({ text: space ? text.replace(/[\n\v\f\r]/g, ' ') : text, marks: node.marks, space, line: false })
         }
         last = node.marks
     })
@@ -51,13 +54,23 @@ function lineIsBlank(group: readonly Piece[]): boolean {
     return true
 }
 
+/** Without the empty lines around it; how far its first line stands in stays. */
 function trimmed(group: readonly Piece[]): Piece[] {
-    let start = 0
+    let start = group.findIndex(({ space }) => !space)
+    if (start === -1) return []
+    while (start > 0 && group[start - 1]?.line === false) start--
     let end = group.length
-    while (start < end && group[start]?.space) start++
-    while (end > start && group[end - 1]?.space) end--
+    while (group[end - 1]?.space) end--
 
     return group.slice(start, end)
+}
+
+/**
+ * Spaces at the start of a line show nothing in Markdown, except those that do not break. One alone is a slip.
+ * The last is a common one, since readers look for an address only after that.
+ */
+function indent(spaces: string): string {
+    return spaces.length < 2 ? '' : `${'\u00a0'.repeat(spaces.length - 1)} `
 }
 
 function sameMark(piece: Piece | undefined, mark: Mark): boolean {
@@ -111,12 +124,6 @@ class Line {
         if (mark.type === marks.code) {
             this.tokens.push({ kind: 'raw', text: codeSpan(group.map(({ text }) => text).join('')) })
         } else if (mark.type === marks.link) {
-            const text = group.map((piece) => piece.text).join('')
-            const { href } = mark.attrs
-            if (bareAddress(text, 0) === text && (href === text || href === `http://${text}`)) {
-                this.add(group, rank + 1)
-                return
-            }
             this.tokens.push({ kind: 'raw', text: '[' })
             this.add(group, rank + 1)
             this.tokens.push({ kind: 'raw', text: linkEnd(mark) })
@@ -160,9 +167,10 @@ class Line {
                 else if (token.text.startsWith('](')) label = false
                 out += token.text
             } else if (token.kind === 'text') {
-                const [first = ''] = encodeNext ? token.text : ''
+                const address = encodeNext ? (bareAddress(token.text.replace(/^www/i, ''), 0) ?? MAIL_AT_START.exec(token.text)?.[0]) : undefined
+                const first = address ?? (encodeNext ? (/^[^]/u.exec(token.text)?.[0] ?? '') : '')
                 const text = token.text.slice(first.length)
-                const start = first === '' ? '' : entity(first)
+                const start = first === '' ? '' : address === undefined ? entity(first) : `<${address}>`
                 out += start + escapeInline(text, { before: start || out, after, label })
                 encodeNext = false
             } else {
@@ -171,7 +179,9 @@ class Line {
                 // Between a letter and a punctuation mark, and for "_" beside any letter, the signs would not be read as signs.
                 const letter = !SPACE.test(outside) && !SURELY_PUNCTUATION.test(outside)
                 if (letter && (PUNCTUATION.test(inside) || sign(token) === '_')) {
-                    if (token.kind === 'open') out = beforeEntity(out.slice(0, -before.length)) + entity(before)
+                    const mail = token.kind === 'open' ? MAIL_AT_END.exec(out)?.[0] : undefined
+                    if (mail !== undefined) out = `${out.slice(0, -mail.length)}<${mail}>`
+                    else if (token.kind === 'open') out = beforeEntity(out.slice(0, -before.length)) + entity(before)
                     else encodeNext = next?.kind === 'text'
                 }
                 out += sign(token)
@@ -193,14 +203,31 @@ function beforeEntity(text: string): string {
     return slashes % 2 === 0 ? text : `${text}\\`
 }
 
+/** The pieces as they are written: common spaces at the start of a line, and no link where readers make one. */
+function plainer(group: readonly Piece[]): Piece[] {
+    let atStart = true
+
+    return group.map((piece, at) => {
+        const leads = atStart && piece.space && !piece.line
+        atStart = piece.line || leads
+        if (leads) return { ...piece, text: piece.text.replace(/\t/g, '    ').replace(/\p{Z}/gu, ' ') }
+
+        return standsAlone(group, at) ? { ...piece, marks: piece.marks.filter(({ type }) => type !== marks.link) } : piece
+    })
+}
+
 function inline(group: readonly Piece[]): string {
     const line = new Line()
-    line.add(group)
+    line.add(plainer(group))
 
     return line
         .toString()
         .split('\n')
-        .map((one) => escapeLine(one.replace(/^[\p{Z}\t]+|[\p{Z}\t]+$/gu, '')))
+        .map((one) => {
+            const [, spaces = '', text = ''] = /^( *)([^]*?)[\p{Z}\t]*$/u.exec(one) ?? []
+
+            return spaces.length < 2 ? escapeLine(text) : indent(spaces) + text
+        })
         .join('\n')
 }
 
@@ -250,7 +277,7 @@ function write(node: Node, other: boolean): string {
         case nodes.paragraph:
             return pieces(node).map(inline).join('\n\n')
         case nodes.heading: {
-            const text = pieces(node).map(inline).join(' ')
+            const text = pieces(node).map((group) => inline(group).trim()).join(' ')
 
             return text === '' ? '' : `${'#'.repeat(node.attrs['level'] as number)} ${text.replace(/(^|\s)(#+)$/, '$1\\$2')}`
         }

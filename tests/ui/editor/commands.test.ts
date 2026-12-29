@@ -72,6 +72,25 @@ describe('marks and headings', () => {
         expect(after('Ti¦tle', heading)).toBe('### Ti¦tle')
         expect(after('# Ti¦tle', heading)).toBe('Ti¦tle')
     })
+
+    it('takes only the lines that are selected', () => {
+        expect(after('One¦\ntwo\nthree', heading)).toBe('### One¦\n\ntwo\nthree')
+        expect(after('One\n¦two\nthree', heading)).toBe('One\n\n### ¦two\n\nthree')
+        expect(after('One\nt¦wo\nth¦ree', heading)).toBe('One\n\n### t¦wo\n\n### th¦ree')
+        expect(after('- One¦\n  two', heading)).toBe('- One¦\n  two')
+        expect(typed('# ', '¦One\ntwo\nthree')).toBe('# One\n\ntwo\nthree')
+    })
+
+    it('makes code of a text and keeps its lines', () => {
+        expect(typed('```', '¦const a = 1\nconst b = 2')).toBe('```\nconst a = 1\nconst b = 2\n```')
+    })
+
+    it('joins only the next line to a heading', () => {
+        expect(after('# Title\n\n¦one\ntwo', press('Backspace'))).toBe('# Title¦one\n\ntwo')
+        expect(after('# Title¦\n\none\ntwo', press('Delete'))).toBe('# Title¦one\n\ntwo')
+        expect(after('# Ti¦tle\n\none\nt¦wo\nthree', press('Backspace')).replace(/[\s#¦]/g, '')).toBe('Tiwothree')
+        expect(after('```\na\n```\n\n¦one\ntwo', press('Backspace'))).toBe('```\na¦one\ntwo\n```')
+    })
 })
 
 describe('lists', () => {
@@ -101,7 +120,7 @@ describe('links', () => {
     it('go on what is selected, or are the address itself', () => {
         expect(after('See ¦here¦ now', setLink('https://a.co/'))).toBe('See ¦[here](https://a.co/)¦ now')
         expect(after('See ¦', setLink('https://a.co/x'))).toBe('See https://a.co/x¦')
-        expect(after('Ask ¦', setLink('mailto:me@a.co'))).toBe('Ask [me@a.co](mailto:me@a.co)¦')
+        expect(after('Ask ¦', setLink('mailto:me@a.co'))).toBe('Ask me@a.co¦')
     })
 
     it('change, and go, as a whole from inside', () => {

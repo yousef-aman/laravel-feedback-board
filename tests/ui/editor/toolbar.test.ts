@@ -34,8 +34,8 @@ const address = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Add
 const pressed = (name: string) => button(name).getAttribute('aria-pressed')
 const names = () => Array.from(document.querySelectorAll('.fb-editor__bar button')).map((one) => one.getAttribute('aria-label'))
 
-function paste(plain: string, html = ''): void {
-    fireEvent(area(), createEvent.paste(area(), { clipboardData: { getData: (type: string) => ({ 'text/plain': plain, 'text/html': html })[type] ?? '', files: [], items: [], types: [] } }))
+function paste(plain: string, html = '', ...types: string[]): void {
+    fireEvent(area(), createEvent.paste(area(), { clipboardData: { getData: (type: string) => ({ 'text/plain': plain, 'text/html': html })[type] ?? '', files: [], items: [], types } }))
 }
 
 describe('the buttons', () => {
@@ -153,6 +153,19 @@ describe('what is pasted', () => {
         draw()
         paste('x', '<h2 style="color:red">Steps</h2><ol><li>Open <b>Cart</b></li><li><a href="javascript:x()">Pay</a></li></ol><table><tr><td>Cell</td></tr></table><img src="https://a.co/x.png" alt="remote">')
         expect(text.replace(/\s+$/, '')).toBe('## Steps\n\n1. Open **Cart**\n2. Pay\n\nCell')
+    })
+
+    it('gives every row of a table its line', () => {
+        draw()
+        paste('x', '<table><tbody>\n <tr>\n  <td>Name</td>\n  <td><b>Age</b></td>\n </tr>\n <tr><td><p><span>Ahmed</span></p></td><td>30</td></tr><tr><td></td><td></td></tr></tbody></table><p>After</p>')
+        expect(text.trimEnd()).toBe('Name | **Age**\nAhmed | 30\n\nAfter')
+    })
+
+    it('keeps the lines of code from an editor as they stand', () => {
+        vi.stubGlobal('ClipboardEvent', class extends Event { clipboardData = null })
+        draw()
+        paste('if (a) {\n    b()\n}', '<div style="font-family:monospace;white-space:pre;"><div>if (a) {</div><div>    b()</div><div>}</div></div>', 'vscode-editor-data')
+        expect(text).toBe('if (a) {\n\u00a0\u00a0\u00a0 b()\n}')
     })
 
     it('is a text with its signs when it is a plain one', () => {

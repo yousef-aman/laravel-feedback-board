@@ -11,6 +11,7 @@ import { keys, placeImages, setLink, shortcuts } from './commands'
 import { icon } from './icons'
 import { fromMarkdown, fromPlain } from './read'
 import { isBlank, schema, webAddress } from './schema'
+import { pastedParser } from './tables'
 import { toolbar } from './toolbar'
 import { toMarkdown } from './write'
 
@@ -155,6 +156,7 @@ export const mountEditor: MountEditor = (host, options) => {
                 view.updateState(view.state.apply(transaction))
                 if (!view.state.doc.eq(before)) onChange(toMarkdown(view.state.doc))
             },
+            clipboardParser: pastedParser,
             clipboardTextParser: (text) => Slice.maxOpen(fromPlain(text).content),
             transformPasted: (slice) => {
                 const content = without(slice.content, ({ type, attrs }) => type === nodes.image && imageUrl(String(attrs['key'])) === null)
@@ -179,6 +181,8 @@ export const mountEditor: MountEditor = (host, options) => {
 
                     return true
                 }
+                // Its colours say nothing here, and as formatted text its lines would lose how far they stand in.
+                if (event.clipboardData?.types.includes('vscode-editor-data') === true) return view.pasteText(text)
                 const { empty, $from, $to } = view.state.selection
                 const href = empty || !$from.sameParent($to) || !/^(https?:\/\/|www\.)\S+$/i.test(text.trim()) ? null : webAddress(text)
 

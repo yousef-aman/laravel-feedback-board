@@ -1,9 +1,9 @@
 import { Fragment } from 'prosemirror-model'
 import type { Mark, Node } from 'prosemirror-model'
 import { imageKey } from '../core/images'
-import { encoded } from '../core/inline'
 import { parseMarkdown } from '../core/markdown'
 import type { MarkdownElement, MarkdownNode } from '../core/markdown'
+import { standsAlone } from './links'
 import { schema } from './schema'
 
 const { nodes, marks } = schema
@@ -20,12 +20,16 @@ function textOf(nodes: readonly MarkdownNode[]): string {
     return nodes.map((node) => (typeof node === 'string' ? node : textOf(node.children))).join('')
 }
 
-/** An address that the reader makes a link of by itself, so it stays plain text. */
-function isBare(href: string, text: string): boolean {
-    return [text, `http://${text}`, `mailto:${text}`].some((address) => address === href || encoded(address) === href)
+/** The content of a line. An address that readers make a link of by themselves is plain text here, so that changing it changes the link. */
+function inline(content: readonly MarkdownNode[]): Node[] {
+    const out: Node[] = []
+    collect(content, [], out)
+    const line = out.map((node) => ({ text: node.text ?? '\n', marks: node.marks }))
+
+    return out.map((node, at) => (standsAlone(line, at) ? node.mark(node.marks.filter(({ type }) => type !== marks.link)) : node))
 }
 
-function inline(content: readonly MarkdownNode[], active: readonly Mark[], out: Node[]): void {
+function collect(content: readonly MarkdownNode[], active: readonly Mark[], out: Node[]): void {
     for (const node of content) {
         if (typeof node === 'string') {
             const text = node.replace(/\n/g, ' ')
@@ -35,9 +39,9 @@ function inline(content: readonly MarkdownNode[], active: readonly Mark[], out: 
         } else if (node.tag === 'a' && node.props['className'] === undefined) {
             const { href, title = '' } = node.props
             const link = marks.link.create({ href, title })
-            inline(node.children, isBare(String(href), textOf(node.children)) ? active : [...active, link], out)
+            collect(node.children, [...active, link], out)
         } else if (node.tag in MARKS) {
-            inline(node.children, [...active, MARKS[node.tag as keyof typeof MARKS].create()], out)
+            collect(node.children, [...active, MARKS[node.tag as keyof typeof MARKS].create()], out)
         } else {
             throw new Unreadable(node.tag)
         }
@@ -49,8 +53,7 @@ function paragraphs(content: readonly MarkdownNode[]): Node[] {
     const out: Node[] = []
     let line: MarkdownNode[] = []
     const finish = () => {
-        const into: Node[] = []
-        inline(line, [], into)
+        const into = inline(line)
         while (into[0]?.type === nodes.hard_break) into.shift()
         while (into[into.length - 1]?.type === nodes.hard_break) into.pop()
         if (into.some((node) => !node.isText || node.text?.trim() !== '')) out.push(nodes.paragraph.create(null, into))
@@ -84,10 +87,7 @@ function block(node: MarkdownElement): Node[] {
         return [nodes.code_block.create({ language: String(code.props['className'] ?? '').replace(/^language-/, '') }, text === '' ? null : schema.text(text))]
     }
     if (/^h[1-6]$/.test(tag)) {
-        const into: Node[] = []
-        inline(children, [], into)
-
-        return [nodes.heading.create({ level: Number(tag[1]) }, into.map((child) => (child.isText ? child : schema.text(' '))))]
+        return [nodes.heading.create({ level: Number(tag[1]) }, inline(children).map((child) => (child.isText ? child : schema.text(' '))))]
     }
     throw new Unreadable(tag)
 }
@@ -126,7 +126,7 @@ function blocks(content: readonly MarkdownNode[]): Node[] {
 
 /** A plain text: a blank line parts its paragraphs, and its lines stay. */
 export function fromPlain(text: string): Node {
-    const parts = text.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n\s*/).filter((part) => part.trim() !== '')
+    const parts = text.replace(/\r\n?/g, '\n').split(/\n(?:[ \t]*\n)+/).filter((part) => part.trim() !== '')
 
     return nodes.doc.create(
         null,
