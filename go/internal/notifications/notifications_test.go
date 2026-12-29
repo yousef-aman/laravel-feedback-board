@@ -58,6 +58,32 @@ func TestActsWithoutAMail(t *testing.T) {
 	o.AssertNothingReported()
 }
 
+func TestAMailHasTheWordsOfAFormattedText(t *testing.T) {
+	t.Parallel()
+	o := newOffice(t, "")
+	report := o.report(models.Report{})
+
+	for name, act := range map[string]func(){
+		"a reply of the developer": func() {
+			o.send(o.ActingAs(o.omar), fmt.Sprintf("/board/reports/%d/comments", report.ID), map[string]any{
+				"body": "It is **fixed**.", "format": "markdown", "internal": false,
+			}).AssertCreated()
+		},
+		"a reply of the reporter": func() {
+			o.send(o.ActingAs(o.lena), fmt.Sprintf("/reports/%d/replies", report.ID), map[string]any{
+				"body": "It is **fixed**.", "format": "markdown",
+			}).AssertCreated()
+		},
+	} {
+		sent := o.one(act)
+		for _, text := range []string{sent.HTML, sent.Text} {
+			if !strings.Contains(text, "It is fixed.") {
+				t.Errorf("the mail about %s says\n%s", name, text)
+			}
+		}
+	}
+}
+
 func TestNobodyGetsMailAboutTheirOwnAct(t *testing.T) {
 	t.Parallel()
 	o := newOffice(t, "", testapp.Configure(func(cfg *feedbackboard.Config) {
@@ -281,7 +307,7 @@ func TestTheAppReplacesTheView(t *testing.T) {
 			"vendor/feedback-board/mail.html": {Data: []byte(`{{ .Kind }} to {{ .Name }}: {{ .Line }} {{ .Quote }} {{ .Report.Title }}, {{ .Report.Description }}, {{ .Report.Type }}, {{ .Report.Status }} {{ route .Route "report" .Report.ID }}`)},
 		}
 	}))
-	report := o.report(models.Report{Title: "Save fails", Description: new("Since Monday")})
+	report := o.report(models.Report{Title: "Save fails", Description: new("Since **Monday**"), DescriptionFormat: new(models.FormatMarkdown)})
 
 	sent := o.one(func() {
 		if err := reports.AddComment(o.Context(), &models.Comment{ReportID: report.ID, Author: o.omar.Ref(), AuthorRole: models.RoleDeveloper, Body: "Which <browser>?"}); err != nil {

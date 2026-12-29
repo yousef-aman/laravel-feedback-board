@@ -17,8 +17,10 @@ type Attachment struct {
 	OriginalName string
 	MIME         *string `db:"mime"`
 	Size         int64
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// InlineKey is the name by which a text shows the image between its lines.
+	InlineKey *string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 
 	Report  *Report  `model:"belongs_to,foreign_key=feedback_item_id"`
 	Comment *Comment `model:"belongs_to,foreign_key=feedback_comment_id"`

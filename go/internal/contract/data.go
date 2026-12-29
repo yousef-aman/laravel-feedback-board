@@ -1,6 +1,10 @@
 package contract
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/date"
+)
 
 // data is scenario.json.
 type data struct {
@@ -25,6 +29,9 @@ type data struct {
 	Comments        []commentRow       `json:"comments"`
 	Attachments     []attachmentRow    `json:"attachments"`
 	Activities      []activityRow      `json:"activities"`
+	Labels          []labelRow         `json:"labels"`
+	Members         []memberRow        `json:"members"`
+	Checklists      []checklistRow     `json:"checklists"`
 	AgentKeys       []agentKeyRow      `json:"agent_keys"`
 	PreparedReplies []preparedReplyRow `json:"prepared_replies"`
 	Reads           []readRow          `json:"reads"`
@@ -45,6 +52,9 @@ type reportRow struct {
 	Priority    *string    `json:"priority"`
 	Title       string     `json:"title"`
 	Description *string    `json:"description"`
+	Format      *string    `json:"description_format"`
+	EditedAt    *time.Time `json:"edited_at"`
+	DueOn       *date.Date `json:"due_on"`
 	Reporter    string     `json:"reporter"`
 	Assignee    string     `json:"assignee"`
 	CreatedAt   time.Time  `json:"created_at"`
@@ -66,13 +76,15 @@ type reportRow struct {
 }
 
 type commentRow struct {
-	ID        int64     `json:"id"`
-	Report    int64     `json:"report"`
-	Author    string    `json:"author"`
-	Role      string    `json:"role"`
-	Internal  bool      `json:"internal"`
-	Body      string    `json:"body"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        int64      `json:"id"`
+	Report    int64      `json:"report"`
+	Author    string     `json:"author"`
+	Role      string     `json:"role"`
+	Internal  bool       `json:"internal"`
+	Body      string     `json:"body"`
+	Format    *string    `json:"body_format"`
+	EditedAt  *time.Time `json:"edited_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 type attachmentRow struct {
@@ -82,6 +94,7 @@ type attachmentRow struct {
 	Name      string    `json:"name"`
 	MIME      string    `json:"mime"`
 	Size      int64     `json:"size"`
+	InlineKey *string   `json:"inline_key"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -93,8 +106,33 @@ type activityRow struct {
 	From      *string   `json:"from"`
 	To        *string   `json:"to"`
 	Assignee  string    `json:"assignee"`
+	Member    string    `json:"member"`
 	Comment   int64     `json:"comment"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type labelRow struct {
+	ID      int64   `json:"id"`
+	Name    string  `json:"name"`
+	Color   string  `json:"color"`
+	Reports []int64 `json:"reports"`
+}
+
+type memberRow struct {
+	Report int64  `json:"report"`
+	Person string `json:"person"`
+}
+
+type checklistRow struct {
+	ID     int64  `json:"id"`
+	Report int64  `json:"report"`
+	Title  string `json:"title"`
+	// Tasks are in their order on the list, which is not that of their ids.
+	Tasks []struct {
+		ID   int64  `json:"id"`
+		Text string `json:"text"`
+		Done bool   `json:"done"`
+	} `json:"tasks"`
 }
 
 type agentKeyRow struct {

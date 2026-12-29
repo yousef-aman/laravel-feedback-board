@@ -6,16 +6,16 @@ import (
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/documents"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/handlers"
-	"github.com/yousef-aman/laravel-feedback-board/go/internal/people"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/reports"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
 
-func newBoard(cfg Config, users people.Directory, catalog *texts.Catalog, comments handlers.NewComment) handlers.Board {
+func newBoard(cfg Config, team reports.Team, catalog *texts.Catalog, comments handlers.NewComment) handlers.Board {
 	return handlers.Board{
 		Documents: documents.ForDevelopers{
-			Replies: reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: users},
+			Replies: reports.PreparedReplies{Enabled: cfg.MCP.outcomesOn(), People: team.People},
 		},
+		Team:          team,
 		Comments:      comments,
 		ReplyMaxChars: cfg.MCP.ReplyMaxChars,
 		Texts:         catalog,
@@ -37,6 +37,7 @@ func (b routes) registerBoard(api, withFile *routing.Router) {
 	board.Post("/reports/{report}/prepared/approve", b.board.ApprovePrepared).Name("reports.prepared.approve")
 	board.Post("/reports/{report}/prepared/edit", b.board.EditPrepared).Name("reports.prepared.edit")
 	board.Post("/reports/{report}/prepared/discard", b.board.DiscardPrepared).Name("reports.prepared.discard")
+	registerPlan(board, b.board)
 
 	withFile.Middleware(developersOnly).Post("/board/reports/{report}/comments", b.board.Comment).
 		Name("board.reports.comments.store")

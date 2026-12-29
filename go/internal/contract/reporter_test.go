@@ -136,8 +136,41 @@ func TestAddingAnImageToAComment(t *testing.T) {
 		} `json:"data"`
 	}]()
 
-	added := upload(lena, fmt.Sprintf("%s/comments/%d/attachments", api, reply.Data.CommentID), "menu.png").AssertCreated()
+	address := fmt.Sprintf("%s/comments/%d/attachments", api, reply.Data.CommentID)
+	added := lena.WithHeader("Accept", "application/json").Upload(address, url.Values{"key": {"menu20260615"}}, pixel("menu.png")).AssertCreated()
 	scenario.AssertRecorded("comment-attachment", added.Body)
+}
+
+func TestEditingAText(t *testing.T) {
+	for name, test := range map[string]struct {
+		author string
+		text   string
+		edit   map[string]any
+		status int
+	}{
+		"report-edited": {"yara", "/reports/7", map[string]any{
+			"title":       "التقويم الهجري في الفواتير",
+			"description": "نحتاج التاريخ **الهجري** بجانب الميلادي.",
+			"format":      "markdown",
+			"edited_at":   "2026-06-11T06:45:00+00:00",
+		}, http.StatusOK},
+		"report-refused-edit": {"lena", "/reports/1", map[string]any{
+			"title": "The footer says 2025", "description": nil, "format": "plain", "edited_at": nil,
+		}, http.StatusConflict},
+		"comment-edited": {"lena", "/comments/13", map[string]any{
+			"body": "Still nothing. I looked in *spam* too.", "format": "markdown", "edited_at": "2026-06-14T08:05:00+00:00",
+		}, http.StatusOK},
+		"comment-refused-edit": {"lena", "/comments/13", map[string]any{
+			"body": "It came!", "format": "plain", "edited_at": nil,
+		}, http.StatusConflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			scenario := contract.Start(t)
+
+			res := scenario.As(test.author).PostJSON(api+test.text+"/edit", test.edit).AssertStatus(test.status)
+			scenario.AssertRecorded(name, res.Body)
+		})
+	}
 }
 
 func TestAddingAnImageToACommentTooLate(t *testing.T) {

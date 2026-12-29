@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	feedbackboard "github.com/yousef-aman/laravel-feedback-board/go"
@@ -103,6 +104,31 @@ func (d desk) change(report models.Report, path string, body map[string]any) *we
 	return d.ActingAs(d.omar).PostJSON(developerPath(report)+path, body)
 }
 
+// plan gives the report a label, a member and a checklist of its own.
+func (d desk) plan(report models.Report, member *testapp.User) {
+	d.t.Helper()
+	label := models.Label{Name: "Phones", Color: models.ColorRed}
+	list := models.Checklist{ReportID: report.ID, Title: "Now"}
+	for _, err := range []error{
+		model.Create(d.Context(), &label),
+		model.AttachTo(d.Context(), &report, "labels", label.ID),
+		model.Create(d.Context(), &models.Member{ReportID: report.ID, User: member.Ref()}),
+		model.Create(d.Context(), &list),
+		model.Create(d.Context(), &models.Task{ChecklistID: list.ID, Text: "Find it"}),
+	} {
+		if err != nil {
+			d.t.Fatal(err)
+		}
+	}
+}
+
+// changed is the report after a change by Omar.
+func (d desk) changed(report models.Report, path string, body map[string]any) developerReport {
+	d.t.Helper()
+
+	return developerReportOf(d.t, d.change(report, path, body).AssertSuccessful())
+}
+
 func (d desk) told() *eventtest.Fake {
 	d.t.Helper()
 
@@ -126,7 +152,13 @@ type card struct {
 	News        news
 	Answer      *models.Answer
 	Prepared    bool
+	Labels      []int64
+	DueOn       *string `json:"due_on"`
+	Members     []string
+	Tasks       *tasksDone
 }
+
+type tasksDone struct{ Done, Total int }
 
 type news struct {
 	New    bool
@@ -184,6 +216,24 @@ type developerReport struct {
 	PullRequest *string `json:"pull_request"`
 	Feed        []entry
 	Prepared    *waitingReply
+	Labels      []int64
+	DueOn       *string `json:"due_on"`
+	Members     []member
+	Checklists  []checklist
+}
+
+type member struct{ Key, Name string }
+
+type checklist struct {
+	ID    int64
+	Title string
+	Tasks []task
+}
+
+type task struct {
+	ID   int64
+	Text string
+	Done bool
 }
 
 // entry is a comment or an activity.

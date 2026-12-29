@@ -1,6 +1,7 @@
 package reports
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -24,6 +25,7 @@ type Draft struct {
 	Type        models.Type
 	Title       string
 	Description *string
+	Format      models.Format
 	Meta        models.Meta
 }
 
@@ -36,6 +38,7 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 		ReporterEmail:      optional(str.Take(reporter.Email, maxReporterLength)),
 		Title:              draft.Title,
 		Description:        draft.Description,
+		DescriptionFormat:  draft.Format.Column(draft.Description),
 		Type:               draft.Type,
 		Status:             models.StatusNew,
 		Meta:               new(db.NewJSON(draft.Meta)),
@@ -69,9 +72,9 @@ func Create(ctx context.Context, project string, reporter people.Person, draft D
 	return report, nil
 }
 
-// FilesUntil is the last moment to add a file to a report or a comment of that age.
-func FilesUntil(createdAt time.Time) time.Time {
-	return createdAt.Add(filesWindow)
+// FilesUntil is the last moment to add a file to a report or a comment. An edit gives time for new ones.
+func FilesUntil(createdAt time.Time, editedAt *time.Time) time.Time {
+	return cmp.Or(editedAt, &createdAt).Add(filesWindow)
 }
 
 func optional(text string) *string {

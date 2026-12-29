@@ -15,7 +15,7 @@ import (
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/texts"
 )
 
-// Form has no files and no types for someone who only follows earlier reports.
+// Form has no files, no types and no editor for someone who only follows earlier reports.
 type Form struct {
 	Version int               `json:"v"`
 	Access  reports.Access    `json:"access"`
@@ -24,6 +24,7 @@ type Form struct {
 	URLs    FormURLs          `json:"urls"`
 	Files   *Files            `json:"attachments,omitzero"`
 	Types   []FormType        `json:"types,omitzero"`
+	Editor  *Editor           `json:"editor,omitzero"`
 	Strings map[string]string `json:"strings"`
 }
 
@@ -90,6 +91,7 @@ func (d *Documents) Form(ctx context.Context, person *people.Person) (*Form, err
 		Extensions: d.settings.Files.Extensions,
 	}
 	form.Types = formTypes(text)
+	form.Editor = editor(ctx, text)
 	form.Strings = d.formText(text)
 
 	return form, nil

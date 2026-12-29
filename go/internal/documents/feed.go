@@ -12,15 +12,18 @@ import (
 )
 
 type CommentEntry struct {
-	Kind        string      `json:"kind"`
-	ID          int64       `json:"id"`
-	Role        models.Role `json:"role"`
-	Name        *string     `json:"name"`
-	Internal    bool        `json:"internal"`
-	Body        string      `json:"body"`
-	CreatedAt   api.Time    `json:"created_at"`
-	Attachments []File      `json:"attachments"`
-	WrittenBy   *Writer     `json:"written_by"`
+	Kind        string        `json:"kind"`
+	ID          int64         `json:"id"`
+	Role        models.Role   `json:"role"`
+	Name        *string       `json:"name"`
+	Internal    bool          `json:"internal"`
+	Body        string        `json:"body"`
+	Format      models.Format `json:"format"`
+	EditedAt    *api.Time     `json:"edited_at"`
+	Editable    bool          `json:"editable"`
+	CreatedAt   api.Time      `json:"created_at"`
+	Attachments []File        `json:"attachments"`
+	WrittenBy   *Writer       `json:"written_by"`
 }
 
 type ActivityEntry struct {
@@ -73,7 +76,7 @@ func (h history) people() []models.UserRef {
 }
 
 // feed has the latest first, and a comment before what was done in the same second.
-func feed(ctx context.Context, report models.Report, history history, attachments []models.Attachment, sent map[int64]models.PreparedReply, names names) ([]any, error) {
+func feed(ctx context.Context, developer models.UserRef, report models.Report, history history, attachments []models.Attachment, sent map[int64]models.PreparedReply, names names) ([]any, error) {
 	files := map[int64][]models.Attachment{}
 	for _, file := range attachments {
 		if file.CommentID != nil {
@@ -91,6 +94,7 @@ func feed(ctx context.Context, report models.Report, history history, attachment
 		if err != nil {
 			return nil, err
 		}
+		document.Editable = report.Status.TakesEdits() && comment.WrittenBy(developer)
 		if reply, ok := sent[comment.ID]; ok {
 			document.WrittenBy = new(writer(reply, names))
 		}
@@ -124,6 +128,8 @@ func commentEntry(ctx context.Context, report models.Report, comment models.Comm
 		Name:        name,
 		Internal:    comment.IsInternal,
 		Body:        comment.Body,
+		Format:      comment.Format(),
+		EditedAt:    (*api.Time)(comment.EditedAt),
 		CreatedAt:   api.Time(comment.CreatedAt),
 		Attachments: files,
 	}, err
@@ -149,21 +155,26 @@ func activityEntry(activity models.Activity, names names) ActivityEntry {
 		if slices.Contains(models.Priorities, models.Priority(properties.To)) {
 			entry.To = &properties.To
 		}
-	case models.ActionTypeChanged:
+	case models.ActionTypeChanged, models.ActionDueChanged:
 		entry.To = filled(properties.To)
 	case models.ActionAssigned:
 		entry.Assignee = names.of(assignee(activity))
 		if properties.Assignee != nil && properties.Assignee.ID == "" {
 			entry.Action = unassigned
 		}
+	case models.ActionMemberAdded, models.ActionMemberRemoved:
+		entry.Assignee = names.of(assignee(activity))
 	}
 
 	return entry
 }
 
+// aboutSomeone are the actions that name a person beside the actor.
+var aboutSomeone = []models.Action{models.ActionAssigned, models.ActionMemberAdded, models.ActionMemberRemoved}
+
 // assignee is nobody for an activity that says nothing about one.
 func assignee(activity models.Activity) models.UserRef {
-	if activity.Action != models.ActionAssigned || activity.Properties == nil || activity.Properties.V.Assignee == nil {
+	if !slices.Contains(aboutSomeone, activity.Action) || activity.Properties == nil || activity.Properties.V.Assignee == nil {
 		return models.UserRef{}
 	}
 	assignee := models.UserRef(*activity.Properties.V.Assignee)

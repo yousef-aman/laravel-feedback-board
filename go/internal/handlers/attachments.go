@@ -31,31 +31,22 @@ type Attachments struct {
 	Texts *texts.Catalog
 }
 
-type storedFile struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-	Size int64  `json:"size"`
-}
-
 func (h Attachments) Store(r *web.Request) *web.Response {
 	report, err := ownReport(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if date.Now(r).After(reports.FilesUntil(report.CreatedAt)) {
+	if date.Now(r).After(reports.FilesUntil(report.CreatedAt, report.EditedAt)) {
 		return web.Fail(&api.Refusal{Code: "expired", Message: "The window for adding files to this report has closed."})
 	}
 
-	upload, err := uploadOf(r, h.Files.Policy)
+	form, err := uploadOf(r, h.Files.Policy)
 	if err != nil {
 		return web.Fail(err)
 	}
-	file, err := h.Files.AddToReport(r, upload, report)
-	if err != nil {
-		return h.refuse(r, err)
-	}
+	file, err := h.Files.AddToReport(r, form.File, form.Key, report)
 
-	return api.Answer(storedFile{ID: file.ID, Name: file.OriginalName, Size: file.Size}).WithStatus(http.StatusCreated)
+	return h.stored(r, file, err)
 }
 
 // StoreForComment takes the images after a comment's first.
@@ -67,17 +58,40 @@ func (h Attachments) StoreForComment(r *web.Request) *web.Response {
 	if err := auth.Allow(reports.MayAddImages(people.From(r), comment)); err != nil {
 		return web.Fail(err)
 	}
-	if date.Now(r).After(reports.FilesUntil(comment.CreatedAt)) {
+	if date.Now(r).After(reports.FilesUntil(comment.CreatedAt, comment.EditedAt)) {
 		return web.Fail(&api.Refusal{Code: "expired", Message: h.Texts.In(lang.Locale(r)).Get("composer.images_failed")})
 	}
 
-	upload, err := uploadOf(r, h.Files.Policy.Images())
+	form, err := uploadOf(r, h.Files.Policy.Images())
 	if err != nil {
 		return web.Fail(err)
 	}
-	file, err := h.Files.AddToComment(r, upload, comment)
+	file, err := h.Files.AddToComment(r, form.File, form.Key, comment)
+
+	return h.stored(r, file, err)
+}
+
+type newFile struct {
+	File *web.Upload `json:"file"`
+	Key  string      `json:"key"`
+}
+
+func uploadOf(r *web.Request, policy files.Policy) (newFile, error) {
+	var form newFile
+	err := r.ValidateInto(&form,
+		rule.Field(&form.File, append(policy.Rules(), rule.Required)...),
+		rule.Field(&form.Key, files.InlineKey),
+	)
+
+	return form, err
+}
+
+func (h Attachments) stored(r *web.Request, file *models.Attachment, err error) *web.Response {
+	if errors.Is(err, files.ErrFull) {
+		return web.Invalid("file", h.fullMessage(r))
+	}
 	if err != nil {
-		return h.refuse(r, err)
+		return web.Fail(err)
 	}
 	document, err := documents.NewFile(r, *file)
 	if err != nil {
@@ -85,23 +99,6 @@ func (h Attachments) StoreForComment(r *web.Request) *web.Response {
 	}
 
 	return api.Answer(document).WithStatus(http.StatusCreated)
-}
-
-func uploadOf(r *web.Request, policy files.Policy) (*web.Upload, error) {
-	var form struct {
-		File *web.Upload `json:"file"`
-	}
-	err := r.ValidateInto(&form, rule.Field(&form.File, append(policy.Rules(), rule.Required)...))
-
-	return form.File, err
-}
-
-func (h Attachments) refuse(r *web.Request, err error) *web.Response {
-	if errors.Is(err, files.ErrFull) {
-		return web.Invalid("file", h.fullMessage(r))
-	}
-
-	return web.Fail(err)
 }
 
 func (h Attachments) fullMessage(r *web.Request) string {

@@ -27,10 +27,15 @@ func (n names) of(ref models.UserRef) *string {
 	if ref.ID == "" {
 		return nil
 	}
+
+	return new(n.label(ref))
+}
+
+func (n names) label(ref models.UserRef) string {
 	person := n[ref]
 	person.Ref = ref
 
-	return new(person.Label())
+	return person.Label()
 }
 
 // reporterLabel is what the report itself says, as reports outlive the accounts of their reporters.

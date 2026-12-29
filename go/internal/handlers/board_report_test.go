@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
 )
 
 // logged is an activity of Omar with the properties as the table holds them.
@@ -91,6 +92,10 @@ func TestWhatTheFeedSaysOfAnActivity(t *testing.T) {
 		"assigned, long ago":              {models.ActionAssigned, "", nil, nil},
 		"taken, with the key alone":       {models.ActionAssigned, fmt.Sprintf(`{"assignee_id": %d}`, omar), nil, map[string]any{"assignee": "Omar"}},
 		"assigned, with the key alone":    {models.ActionAssigned, fmt.Sprintf(`{"assignee_id": %d}`, dana), nil, map[string]any{"assignee": fmt.Sprintf("#%d", dana)}},
+		"a due date":                      {models.ActionDueChanged, `{"from": null, "to": "2026-11-05"}`, nil, map[string]any{"to": "2026-11-05"}},
+		"no due date":                     {models.ActionDueChanged, `{"from": "2026-11-05", "to": null}`, nil, nil},
+		"a member":                        {models.ActionMemberAdded, fmt.Sprintf(`{"assignee_id": "%d", "assignee_type": "user"}`, dana), nil, map[string]any{"assignee": "Dana"}},
+		"a member who is gone":            {models.ActionMemberRemoved, `{"assignee_id": 0, "assignee_type": "user"}`, nil, map[string]any{"assignee": "#0"}},
 		"by nobody":                       {models.ActionCreated, "", db.Values{"actor_type": nil, "actor_id": nil}, map[string]any{"actor": nil}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -258,6 +263,7 @@ func TestAReportOnTheBoardTakesTheSameQueriesForEveryLength(t *testing.T) {
 			desk.prepared(models.PreparedReply{ReportID: report.ID, State: models.ReplySent, CommentID: &comment.ID})
 			createFile(t, desk.Client, models.Attachment{ReportID: report.ID, CommentID: &comment.ID, OriginalName: "a.png", MIME: new("image/png")})
 			desk.logged(report, models.ActionAssigned, fmt.Sprintf(`{"assignee_id": %d, "assignee_type": "user"}`, desk.dana.ID), nil)
+			desk.plan(report, testapp.CreateUser(t, desk.Client, testapp.User{IsDeveloper: true}))
 		}
 	}
 	opened := func(times int) int64 {

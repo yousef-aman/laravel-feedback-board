@@ -43,6 +43,16 @@ func TestChangingTheBoard(t *testing.T) {
 		"board-report-refused-status": {boardReport(4) + "/status", map[string]any{"status": "closed", "shown": "resolved"}, 409},
 		"board-report-priority":       {boardReport(10) + "/priority", map[string]any{"priority": "high"}, 200},
 		"board-report-assignee":       {boardReport(10) + "/assignee", map[string]any{"assignee": "me"}, 200},
+		"board-report-due":            {boardReport(10) + "/due", map[string]any{"due_on": "2026-06-30"}, 200},
+		"board-report-label":          {boardReport(10) + "/labels", map[string]any{"label": 3, "on": true}, 200},
+		"board-report-refused-label":  {boardReport(10) + "/labels", map[string]any{"label": 99, "on": true}, 409},
+		"board-report-checklist":      {boardReport(10) + "/checklists", map[string]any{"title": "Answer"}, 201},
+		"board-report-task":           {boardReport(5) + "/checklists/2/tasks", map[string]any{"text": "Tell Lena"}, 201},
+		"board-report-task-done":      {boardReport(5) + "/tasks/3", map[string]any{"done": true}, 200},
+		"board-report-task-moved":     {boardReport(5) + "/tasks/3/move", map[string]any{"checklist": 2, "above": nil, "below": 4}, 200},
+		"board-label-created":         {api + "/board/labels", map[string]any{"name": "Speed", "color": "green"}, 201},
+		"board-label-changed":         {api + "/board/labels/1", map[string]any{"name": "Checkout", "color": "orange"}, 200},
+		"board-label-refused":         {api + "/board/labels/99", map[string]any{"name": "Checkout", "color": "orange"}, 409},
 		"board-report-refused-reply":  {boardReport(7) + "/prepared/send", map[string]any{"fingerprint": "an older one"}, 409},
 	} {
 		t.Run(recording, func(t *testing.T) {
@@ -52,6 +62,16 @@ func TestChangingTheBoard(t *testing.T) {
 			scenario.AssertRecorded(recording, res.Body)
 		})
 	}
+}
+
+func TestTheTeam(t *testing.T) {
+	scenario := contract.Start(t)
+	omar := scenario.As("omar")
+
+	scenario.AssertRecorded("board-team", omar.GetJSON(api+"/board/team").AssertOK().Body)
+
+	res := omar.PostJSON(boardReport(5)+"/members", map[string]any{"member": scenario.Person("omar").Ref().Key(), "on": false}).AssertOK()
+	scenario.AssertRecorded("board-report-member", res.Body)
 }
 
 func TestAPreparedReplyOnTheBoard(t *testing.T) {

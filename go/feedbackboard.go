@@ -112,8 +112,9 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 	app.Middleware(func(m *laravel.Middleware) { m.Global.Prepend(handlers.NoStoreUnder{Path: cfg.RoutePrefix + apiPath}) })
 	app.Assets(links.Name, folder("dist"))
 	app.Views(links.Name, folder("views"))
+	developers := b.readers(users, cfg.DeveloperEmails)
 	if cfg.Mail {
-		sender := notifications.Sender{Texts: catalog, People: users, UserType: cfg.UserType, Developers: b.readers(users, cfg.DeveloperEmails)}
+		sender := notifications.Sender{Texts: catalog, People: users, UserType: cfg.UserType, Developers: developers}
 		app.Listeners(sender.Listeners()...)
 	}
 	app.ViewFuncs(func(ctx context.Context) template.FuncMap {
@@ -150,7 +151,8 @@ func (b *Board[U]) Register(app *laravel.Registrar) error {
 			},
 			myReports:   handlers.MyReports{Comments: comments, Texts: catalog},
 			attachments: handlers.Attachments{Files: storage, Texts: catalog},
-			board:       newBoard(cfg, users, catalog, comments),
+			edits:       handlers.Edits{Texts: catalog},
+			board:       newBoard(cfg, reports.Team{Notified: developers, People: users}, catalog, comments),
 			agentKeys:   handlers.AgentKeys{Levels: cfg.MCP.levels(), Replies: replies, Texts: catalog},
 		}.register(route)
 	})

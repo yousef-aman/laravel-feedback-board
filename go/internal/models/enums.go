@@ -1,6 +1,10 @@
 package models
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/yousef-aman/laravel-feedback-board/go/internal/markdown"
+)
 
 type Type string
 
@@ -33,6 +37,11 @@ func (s Status) Open() bool {
 	return slices.Contains(OpenStatuses, s)
 }
 
+// TakesEdits is false at the end of a report, as the words that were decided on stay.
+func (s Status) TakesEdits() bool {
+	return s != StatusClosed && s != StatusDeclined
+}
+
 type Priority string
 
 const (
@@ -43,6 +52,34 @@ const (
 )
 
 var Priorities = []Priority{PriorityLow, PriorityMedium, PriorityHigh, PriorityUrgent}
+
+// Format is how a text was written. Its column is NULL for a plain one.
+type Format string
+
+const (
+	FormatPlain    Format = "plain"
+	FormatMarkdown Format = "markdown"
+)
+
+var Formats = []Format{FormatPlain, FormatMarkdown}
+
+// Column is what a text of this format stores beside it.
+func (f Format) Column(text *string) *Format {
+	if f != FormatMarkdown || text == nil {
+		return nil
+	}
+
+	return &f
+}
+
+// Plain gives the words of a text without the signs of its format.
+func (f Format) Plain(text string) string {
+	if f == FormatMarkdown {
+		return markdown.PlainText(text)
+	}
+
+	return text
+}
 
 type Role string
 
@@ -61,6 +98,9 @@ const (
 	ActionAssigned          Action = "assigned"
 	ActionPriorityChanged   Action = "priority_changed"
 	ActionTypeChanged       Action = "type_changed"
+	ActionDueChanged        Action = "due_changed"
+	ActionMemberAdded       Action = "member_added"
+	ActionMemberRemoved     Action = "member_removed"
 	ActionReporterConfirmed Action = "reporter_confirmed"
 	ActionReporterReopened  Action = "reporter_reopened"
 )
@@ -107,3 +147,18 @@ const (
 	ViaTerminal Via = "terminal"
 	ViaCommand  Via = "command"
 )
+
+type Color string
+
+const (
+	ColorGray   Color = "gray"
+	ColorRed    Color = "red"
+	ColorOrange Color = "orange"
+	ColorYellow Color = "yellow"
+	ColorGreen  Color = "green"
+	ColorBlue   Color = "blue"
+	ColorPurple Color = "purple"
+	ColorPink   Color = "pink"
+)
+
+var Colors = []Color{ColorGray, ColorRed, ColorOrange, ColorYellow, ColorGreen, ColorBlue, ColorPurple, ColorPink}

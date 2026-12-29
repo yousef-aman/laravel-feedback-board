@@ -21,11 +21,14 @@ func TestTheScenarioHasOneOfEverything(t *testing.T) {
 	assertAll(t, client.Context(), "feedback_comments", "author_role", []models.Role{models.RoleReporter, models.RoleDeveloper, models.RoleAI})
 	assertAll(t, client.Context(), "feedback_activities", "action", []models.Action{
 		models.ActionCreated, models.ActionStatusChanged, models.ActionReplied, models.ActionAssigned, models.ActionPriorityChanged,
-		models.ActionTypeChanged, models.ActionReporterConfirmed, models.ActionReporterReopened,
+		models.ActionTypeChanged, models.ActionDueChanged, models.ActionMemberAdded, models.ActionMemberRemoved, models.ActionReporterConfirmed, models.ActionReporterReopened,
 	})
 	assertAll(t, client.Context(), "feedback_agent_keys", "level", models.Levels)
 	assertAll(t, client.Context(), "feedback_prepared_replies", "state", []models.ReplyState{models.ReplyDraft, models.ReplyApproved, models.ReplySent})
 	client.AssertDatabaseHas("feedback_reads", db.Values{"feedback_item_id": nil})
+	client.AssertDatabaseHas("feedback_items", db.Values{"description_format": models.FormatMarkdown})
+	client.AssertDatabaseHas("feedback_comments", db.Values{"body_format": models.FormatMarkdown})
+	client.AssertDatabaseHas("feedback_tasks", db.Values{"done": true})
 }
 
 func TestEveryFileOfTheScenarioIsOnItsDisk(t *testing.T) {

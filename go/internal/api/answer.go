@@ -27,6 +27,10 @@ func write(body any) *web.Response {
 // Time is written with +00:00, as the API promises an offset, and not with Go's Z.
 type Time time.Time
 
+func (t Time) String() string {
+	return time.Time(t).UTC().Format("2006-01-02T15:04:05-07:00")
+}
+
 func (t Time) MarshalText() ([]byte, error) {
-	return time.Time(t).UTC().AppendFormat(nil, "2006-01-02T15:04:05-07:00"), nil
+	return []byte(t.String()), nil
 }

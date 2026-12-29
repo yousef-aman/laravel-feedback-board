@@ -15,8 +15,8 @@ import (
 // step is in microseconds, as a report without a position stands at the time it was sent.
 const step = 1000
 
-// Place is where a developer put a card in its column: right below one card, or else right above another.
-// With neither, the report stands where it stood last, or at its date.
+// Place is where a developer put a card in its column, or a task in its checklist: right below one, or else right above
+// another. With neither, the card stands where it stood last, or at its date.
 type Place struct {
 	Above *int64
 	Below *int64
@@ -61,7 +61,7 @@ func (p Place) take(ctx context.Context, report int64, column models.Status) err
 		return err
 	}
 	ByPlace(others, placed.place)
-	index := p.index(others)
+	index := p.index(others, func(other placed) int64 { return other.ID })
 	if index < 0 {
 		return nil
 	}
@@ -97,10 +97,10 @@ func (p Place) take(ctx context.Context, report int64, column models.Status) err
 	return nil
 }
 
-// index is negative when neither card is in the column any more.
-func (p Place) index(others []placed) int {
+// index is negative when neither of the two is there any more.
+func (p Place) index[T any](others []T, idOf func(other T) int64) int {
 	at := func(id *int64) int {
-		return slices.IndexFunc(others, func(other placed) bool { return id != nil && other.ID == *id })
+		return slices.IndexFunc(others, func(other T) bool { return id != nil && idOf(other) == *id })
 	}
 	if above := at(p.Above); above >= 0 {
 		return above + 1

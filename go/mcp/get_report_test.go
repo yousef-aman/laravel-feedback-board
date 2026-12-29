@@ -7,7 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/models"
 	"github.com/yousef-aman/laravel-feedback-board/go/internal/testapp"
@@ -118,8 +120,59 @@ func TestAReportLeavesOutWhatItDoesNotHave(t *testing.T) {
 
 	document := a.read(report)
 
-	assertMissing(t, document, "description", "priority", "page_url", "locale", "browser", "context", "links", "reporter_answer", "prepared_reply")
+	assertMissing(t, document, "description", "description_format", "labels", "due_on", "checklists", "priority", "page_url", "locale", "browser", "context", "links", "reporter_answer", "prepared_reply")
 	assertEqual(t, []any{document["attachments"], document["comments"], document["comments_total"]}, []any{[]any{}, []any{}, 0})
+}
+
+func TestAReportWithFormattedTexts(t *testing.T) {
+	t.Parallel()
+	a := newAgent(t, models.LevelNotes, withAgents("off"))
+	report := a.report(models.Report{Description: new("Press **Save** ![save.png](image:save12345)"), DescriptionFormat: new(models.FormatMarkdown)})
+	a.file(models.Attachment{ReportID: report.ID, OriginalName: "save.png", MIME: new("image/png"), InlineKey: new("save12345")})
+	a.file(models.Attachment{ReportID: report.ID, OriginalName: "beside.png", MIME: new("image/png")})
+	a.comment(a.omar, models.Comment{ReportID: report.ID, Body: "**Fixed**", BodyFormat: new(models.FormatMarkdown)})
+	a.comment(a.omar, models.Comment{ReportID: report.ID, Body: "Plain", CreatedAt: noon.Add(time.Minute)})
+
+	document := a.read(report)
+
+	assertEqual(t, []any{document["description"], document["description_format"]}, []any{"Press **Save** ![save.png](image:save12345)", "markdown"})
+	files, comments := document["attachments"].([]any), document["comments"].([]any)
+	assertEqual(t, files[0].(args)["key"], "save12345")
+	assertMissing(t, files[1].(args), "key")
+	assertEqual(t, comments[0].(args)["body_format"], "markdown")
+	assertMissing(t, comments[1].(args), "body_format")
+}
+
+func TestThePlanOfAReport(t *testing.T) {
+	t.Parallel()
+	a := newAgent(t, models.LevelNotes, withAgents("off"))
+	report := a.report(models.Report{DueOn: &date.Date{Year: 2026, Month: 11, Day: 5}})
+	printing, billing := models.Label{Name: "Printing", Color: models.ColorBlue}, models.Label{Name: "Billing", Color: models.ColorRed}
+	a.create(&printing)
+	a.create(&billing)
+	for _, label := range []int64{billing.ID, printing.ID} {
+		if err := model.AttachTo(a.Context(), &report, "labels", label); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.create(&models.Member{ReportID: report.ID, User: a.omar.Ref()})
+	now, later := models.Checklist{ReportID: report.ID, Title: "Now"}, models.Checklist{ReportID: report.ID, Title: "Later"}
+	a.create(&now)
+	a.create(&later)
+	a.create(&models.Task{ChecklistID: now.ID, Text: "Fix it", Position: 2})
+	a.create(&models.Task{ChecklistID: now.ID, Text: "Find it", Position: 1, Done: true})
+
+	document := a.read(report)
+
+	assertEqual(t, []any{document["labels"], document["due_on"], document["checklists"]}, []any{
+		[]string{"Printing", "Billing"},
+		"2026-11-05",
+		[]args{
+			{"title": "Now", "tasks": []args{{"text": "Find it", "done": true}, {"text": "Fix it", "done": false}}},
+			{"title": "Later", "tasks": []args{}},
+		},
+	})
+	assertMissing(t, document, "members")
 }
 
 func TestAnAgentDoesNotLearnWhoSentAReport(t *testing.T) {

@@ -32,6 +32,9 @@ type ReporterReport struct {
 	Type        models.Type       `json:"type"`
 	Title       string            `json:"title"`
 	Description *string           `json:"description"`
+	Format      models.Format     `json:"format"`
+	EditedAt    *api.Time         `json:"edited_at"`
+	Editable    bool              `json:"editable"`
 	Status      models.Status     `json:"status"`
 	CreatedAt   api.Time          `json:"created_at"`
 	PageURL     *string           `json:"page_url"`
@@ -44,12 +47,15 @@ type ReporterReport struct {
 }
 
 type ReporterComment struct {
-	ID          int64       `json:"id"`
-	Role        models.Role `json:"role"`
-	Mine        bool        `json:"mine"`
-	Body        string      `json:"body"`
-	CreatedAt   api.Time    `json:"created_at"`
-	Attachments []File      `json:"attachments"`
+	ID          int64         `json:"id"`
+	Role        models.Role   `json:"role"`
+	Mine        bool          `json:"mine"`
+	Body        string        `json:"body"`
+	Format      models.Format `json:"format"`
+	EditedAt    *api.Time     `json:"edited_at"`
+	Editable    bool          `json:"editable"`
+	CreatedAt   api.Time      `json:"created_at"`
+	Attachments []File        `json:"attachments"`
 }
 
 // ReportsOf has the latest activity first, and counts nothing that is internal.
@@ -108,17 +114,18 @@ func ReadReport(ctx context.Context, report models.Report) (*ReporterReport, err
 		return nil, err
 	}
 	document := &ReporterReport{
-		ID:         report.ID,
-		Type:       report.Type,
-		Title:      report.Title,
-		Status:     report.Status,
-		CreatedAt:  api.Time(report.CreatedAt),
-		AskedAt:    (*api.Time)(reports.AskedAt(ctx, report)),
-		Confirmed:  report.ReporterAnswer != nil && *report.ReporterAnswer == models.AnswerFixed,
-		ReadBefore: api.Time(before),
-	}
-	if report.Description != nil {
-		document.Description = filled(*report.Description)
+		ID:          report.ID,
+		Type:        report.Type,
+		Title:       report.Title,
+		Description: described(report),
+		Format:      report.Format(),
+		EditedAt:    (*api.Time)(report.EditedAt),
+		Editable:    report.EditableBy(report.Reporter),
+		Status:      report.Status,
+		CreatedAt:   api.Time(report.CreatedAt),
+		AskedAt:     (*api.Time)(reports.AskedAt(ctx, report)),
+		Confirmed:   report.ReporterAnswer != nil && *report.ReporterAnswer == models.AnswerFixed,
+		ReadBefore:  api.Time(before),
 	}
 	if report.Meta != nil {
 		document.PageURL = filled(report.Meta.V.URL)
@@ -134,6 +141,14 @@ func ReadReport(ctx context.Context, report models.Report) (*ReporterReport, err
 	}
 
 	return document, nil
+}
+
+func described(report models.Report) *string {
+	if report.Description == nil {
+		return nil
+	}
+
+	return filled(*report.Description)
 }
 
 // filled is nil for a text without a word.
@@ -197,6 +212,9 @@ func conversation(ctx context.Context, report models.Report) ([]ReporterComment,
 			Role:        comment.AuthorRole,
 			Mine:        comment.Author == report.Reporter,
 			Body:        comment.Body,
+			Format:      comment.Format(),
+			EditedAt:    (*api.Time)(comment.EditedAt),
+			Editable:    report.Status.TakesEdits() && comment.AuthorRole == models.RoleReporter && comment.WrittenBy(report.Reporter),
 			CreatedAt:   api.Time(comment.CreatedAt),
 			Attachments: files,
 		}

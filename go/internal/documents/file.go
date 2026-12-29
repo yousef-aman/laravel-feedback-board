@@ -16,6 +16,7 @@ type File struct {
 	URL       string   `json:"url"`
 	IsImage   bool     `json:"image"`
 	Size      int64    `json:"size"`
+	Key       *string  `json:"key"`
 	CreatedAt api.Time `json:"created_at"`
 }
 
@@ -31,6 +32,7 @@ func NewFile(ctx context.Context, file models.Attachment) (File, error) {
 		URL:       url,
 		IsImage:   files.IsImage(file),
 		Size:      file.Size,
+		Key:       file.InlineKey,
 		CreatedAt: api.Time(file.CreatedAt),
 	}, nil
 }

@@ -23,6 +23,7 @@ import (
 // Board is for developers. All of its routes need DevelopersOnly.
 type Board struct {
 	Documents     documents.ForDevelopers
+	Team          reports.Team
 	Comments      NewComment
 	ReplyMaxChars int
 	Texts         *texts.Catalog
@@ -197,6 +198,9 @@ func (h Board) refusalOf(r *web.Request, err error, id int64, busy string) *api.
 	if errors.Is(err, reports.ErrReopened) {
 		return &api.Refusal{Code: "reopened", Message: words.Get("answer.move_refused", "id", strconv.FormatInt(id, 10))}
 	}
+	if errors.Is(err, reports.ErrPlanGone) {
+		return &api.Refusal{Code: "gone", Message: h.planGone(r)}
+	}
 	if _, ok := errors.AsType[*cache.LockTimeoutError](err); ok {
 		return &api.Refusal{Code: "busy", Message: words.Get(busy)}
 	}
@@ -207,6 +211,10 @@ func (h Board) refusalOf(r *web.Request, err error, id int64, busy string) *api.
 	}
 
 	return nil
+}
+
+func (h Board) planGone(r *web.Request) string {
+	return h.Texts.In(lang.Locale(r)).Get("plan.gone")
 }
 
 func answerOf[T any](document T, err error) *web.Response {

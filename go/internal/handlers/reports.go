@@ -30,12 +30,16 @@ type Reports struct {
 	Once     once.Guard
 }
 
-const maxTextLength = 16000
+const (
+	maxTitleLength = 255
+	maxTextLength  = 16000
+)
 
 type newReport struct {
-	Type        models.Type `json:"type"`
-	Title       string      `json:"title"`
-	Description *string     `json:"description"`
+	Type        models.Type   `json:"type"`
+	Title       string        `json:"title"`
+	Description *string       `json:"description"`
+	Format      models.Format `json:"format"`
 	// Page is a hint that is never refused, whatever it holds.
 	Page any `json:"page"`
 }
@@ -47,8 +51,9 @@ func (newReport) Authorize(r *web.Request) error {
 func (f *newReport) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Type, rule.Required, rule.In(models.Types...)),
-		rule.Field(&f.Title, rule.Required, api.Text, rule.Max(255)),
+		rule.Field(&f.Title, rule.Required, api.Text, rule.Max(maxTitleLength)),
 		rule.Field(&f.Description, api.Text, rule.Max(maxTextLength)),
+		rule.Field(&f.Format, rule.In(models.Formats...)),
 	)
 }
 
@@ -73,6 +78,7 @@ func (h Reports) Store(r *web.Request) *web.Response {
 		Type:        form.Type,
 		Title:       form.Title,
 		Description: form.Description,
+		Format:      form.Format,
 		Meta:        h.meta(r, form.Page),
 	}
 	report, err := h.Once.Create(r, "report", func(ctx context.Context, remember once.Remember) (*models.Report, error) {
@@ -116,7 +122,7 @@ func (h Reports) created(r *web.Request, report models.Report) (createdReport, e
 		Attachments: fileUpload{
 			URL:       upload,
 			MaxFiles:  h.MaxFiles,
-			OpenUntil: api.Time(reports.FilesUntil(report.CreatedAt)),
+			OpenUntil: api.Time(reports.FilesUntil(report.CreatedAt, report.EditedAt)),
 		},
 	}, nil
 }

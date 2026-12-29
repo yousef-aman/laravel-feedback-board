@@ -29,11 +29,17 @@ type NewComment struct {
 // Store makes the comment once for each Idempotency-Key, and never without its image.
 // Only a developer says whether it is internal.
 func (h NewComment) Store(r *web.Request, report models.Report, role models.Role) (*models.Comment, error) {
-	body, image, err := h.content(r)
+	content, err := h.content(r)
 	if err != nil {
 		return nil, err
 	}
-	comment := &models.Comment{ReportID: report.ID, Author: people.From(r).Ref, AuthorRole: role, Body: body}
+	comment := &models.Comment{
+		ReportID:   report.ID,
+		Author:     people.From(r).Ref,
+		AuthorRole: role,
+		Body:       content.Body,
+		BodyFormat: content.Format.Column(&content.Body),
+	}
 	purpose := "reply:"
 	if role == models.RoleDeveloper {
 		purpose = "comment:"
@@ -43,7 +49,10 @@ func (h NewComment) Store(r *web.Request, report models.Report, role models.Role
 	}
 
 	return h.Once.Create(r, purpose+strconv.FormatInt(report.ID, 10), func(ctx context.Context, remember once.Remember) (*models.Comment, error) {
-		return comment, h.Files.Save(ctx, image, report.ID, func(ctx context.Context, written []models.Attachment) error {
+		return comment, h.Files.Save(ctx, content.File, report.ID, func(ctx context.Context, written []models.Attachment) error {
+			for i := range written {
+				files.ShowInline(&written[i], content.Key)
+			}
 			comment.Attachments = written
 			if err := reports.AddComment(ctx, comment); err != nil {
 				return err
@@ -54,14 +63,20 @@ func (h NewComment) Store(r *web.Request, report models.Report, role models.Role
 	})
 }
 
-func (h NewComment) content(r *web.Request) (body string, image *web.Upload, err error) {
-	var form struct {
-		File *web.Upload `json:"file"`
-		Body string      `json:"body"`
-	}
-	err = r.ValidateInto(&form,
+type commentContent struct {
+	File   *web.Upload   `json:"file"`
+	Key    string        `json:"key"`
+	Body   string        `json:"body"`
+	Format models.Format `json:"format"`
+}
+
+func (h NewComment) content(r *web.Request) (commentContent, error) {
+	var form commentContent
+	err := r.ValidateInto(&form,
 		rule.Field(&form.File, h.Files.Policy.Images().Rules()...),
+		rule.Field(&form.Key, files.InlineKey),
 		rule.Field(&form.Body, api.Text, rule.Max(maxTextLength)),
+		rule.Field(&form.Format, rule.In(models.Formats...)),
 	)
 	// Not a rule of the text, so that a refused image is the only error of a comment without a text.
 	if err == nil && form.File == nil && strings.TrimSpace(form.Body) == "" {
@@ -70,7 +85,7 @@ func (h NewComment) content(r *web.Request) (body string, image *web.Upload, err
 		err = &web.InputError{Fields: invalid}
 	}
 
-	return form.Body, form.File, err
+	return form, err
 }
 
 func internal(r *web.Request) (bool, error) {

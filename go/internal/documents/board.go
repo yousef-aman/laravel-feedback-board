@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -16,6 +17,7 @@ import (
 
 type Board struct {
 	Reports []Card  `json:"reports"`
+	Labels  []Label `json:"labels"`
 	Numbers Numbers `json:"numbers"`
 }
 
@@ -35,6 +37,15 @@ type Card struct {
 	News        News             `json:"news"`
 	Answer      *models.Answer   `json:"answer"`
 	Prepared    bool             `json:"prepared"`
+	Labels      []int64          `json:"labels"`
+	DueOn       *date.Date       `json:"due_on"`
+	Members     []string         `json:"members"`
+	Tasks       *TaskCount       `json:"tasks"`
+}
+
+type TaskCount struct {
+	Done  int64 `json:"done"`
+	Total int64 `json:"total"`
 }
 
 // News is what a developer has not seen yet.
@@ -63,6 +74,17 @@ type cardRow struct {
 	Attachments    int64
 	Unread         int64
 	BoardPosition  *int64
+	DueOn          *date.Date
+	Tasks          int64
+	DoneTasks      int64
+}
+
+func (r cardRow) tasks() *TaskCount {
+	if r.Tasks == 0 {
+		return nil
+	}
+
+	return &TaskCount{Done: r.DoneTasks, Total: r.Tasks}
 }
 
 // Board has the newest report first, except where a developer has put a card somewhere else.
@@ -84,11 +106,15 @@ func (d ForDevelopers) Board(ctx context.Context, developer models.UserRef) (*Bo
 	if err != nil {
 		return nil, fmt.Errorf("documents: finding the prepared replies of the board: %w", err)
 	}
-	assignees := make([]models.UserRef, len(rows))
-	for i, row := range rows {
-		assignees[i] = row.Assignee
+	plans, err := findCardPlans(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("documents: finding the plans of the board: %w", err)
 	}
-	names, err := namesOf(ctx, d.Replies.People, assignees)
+	mentioned := plans.people()
+	for _, row := range rows {
+		mentioned = append(mentioned, row.Assignee)
+	}
+	names, err := namesOf(ctx, d.Replies.People, mentioned)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +141,14 @@ func (d ForDevelopers) Board(ctx context.Context, developer models.UserRef) (*Bo
 			},
 			Answer:   row.ReporterAnswer,
 			Prepared: row.Status.Open() && waiting[row.ID],
+			Labels:   plans.labels[row.ID],
+			DueOn:    row.DueOn,
+			Members:  plans.names(row.ID, names),
+			Tasks:    row.tasks(),
 		}
+	}
+	if board.Labels, err = Labels(ctx); err != nil {
+		return nil, err
 	}
 	board.Numbers, err = d.numbers(ctx, rows)
 
@@ -142,6 +175,10 @@ func cardRows(ctx context.Context, developer models.UserRef, start time.Time) ([
 	attachments := db.Table("feedback_attachments").
 		SelectRaw("count(*)").
 		WhereColumn("feedback_attachments.feedback_item_id", "=", "feedback_items.id")
+	tasks := db.Table("feedback_tasks").
+		SelectRaw("count(*)").
+		Join("feedback_checklists", "feedback_checklists.id", "=", "feedback_tasks.feedback_checklist_id").
+		WhereColumn("feedback_checklists.feedback_item_id", "=", "feedback_items.id")
 
 	return db.Table("feedback_items").
 		// One row at most: a developer has one read of a report.
@@ -154,12 +191,15 @@ func cardRows(ctx context.Context, developer models.UserRef, start time.Time) ([
 			"feedback_items.id", "feedback_items.type", "feedback_items.title", "feedback_items.status", "feedback_items.priority",
 			"feedback_items.created_at", "feedback_items.resolved_at", "feedback_items.reporter_type", "feedback_items.reporter_id",
 			"feedback_items.reporter_name", "feedback_items.reporter_email", "feedback_items.reporter_answer",
-			"feedback_items.assignee_type", "feedback_items.assignee_id", "feedback_items.board_position", "feedback_reads.read_at",
+			"feedback_items.assignee_type", "feedback_items.assignee_id", "feedback_items.board_position", "feedback_items.due_on",
+			"feedback_reads.read_at",
 		).
 		SelectSub(comments.WhereEq("feedback_comments.is_internal", false), "replies").
 		SelectSub(comments.WhereEq("feedback_comments.is_internal", true), "internal").
 		SelectSub(unread, "unread").
 		SelectSub(attachments, "attachments").
+		SelectSub(tasks, "tasks").
+		SelectSub(tasks.WhereEq("feedback_tasks.done", true), "done_tasks").
 		OrderByDesc("feedback_items.created_at").
 		OrderByDesc("feedback_items.id").
 		Get[cardRow](ctx)

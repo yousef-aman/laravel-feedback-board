@@ -67,7 +67,7 @@ func (s Sender) replied(ctx context.Context, e events.Replied) error {
 			kind = kindReporterReply
 		}
 
-		return letter{kind: kind, quote: &comment.Body, actor: comment.Author}, err
+		return letter{kind: kind, quote: new(plainBody(comment)), actor: comment.Author}, err
 	})
 
 	return nil
@@ -107,13 +107,17 @@ func (s Sender) reopened(ctx context.Context, e events.Reopened) error {
 	return nil
 }
 
+func plainBody(comment models.Comment) string {
+	return comment.Format().Plain(comment.Body)
+}
+
 func bodyOf(ctx context.Context, commentID int64) (*string, error) {
 	if commentID == 0 {
 		return nil, nil
 	}
 	comment, err := model.Find[models.Comment](ctx, commentID)
 
-	return &comment.Body, err
+	return new(plainBody(comment)), err
 }
 
 // later sends in the background, so that nobody waits for the mail server and no queue worker is needed.

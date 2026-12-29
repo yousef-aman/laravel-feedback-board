@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 
 	"go.laravel.com/model"
@@ -21,6 +22,9 @@ type DeveloperReport struct {
 	Type        models.Type      `json:"type"`
 	Title       string           `json:"title"`
 	Description *string          `json:"description"`
+	Format      models.Format    `json:"format"`
+	EditedAt    *api.Time        `json:"edited_at"`
+	Editable    bool             `json:"editable"`
 	Status      models.Status    `json:"status"`
 	Priority    *models.Priority `json:"priority"`
 	CreatedAt   api.Time         `json:"created_at"`
@@ -34,6 +38,7 @@ type DeveloperReport struct {
 	// Feed has the comments as [CommentEntry] and what was done as [ActivityEntry].
 	Feed     []any         `json:"feed"`
 	Prepared *WaitingReply `json:"prepared"`
+	Plan     Plan          `json:",embed"`
 }
 
 // Detail says something about where the report was sent from.
@@ -78,7 +83,12 @@ func (d ForDevelopers) Report(ctx context.Context, developer models.UserRef, rep
 	if err != nil {
 		return nil, fmt.Errorf("documents: finding the prepared replies of report %d: %w", report.ID, err)
 	}
-	names, err := namesOf(ctx, d.Replies.People, append(append(history.people(), replies.people()...), report.Assignee))
+	plan, err := planRowsOf(ctx, report.ID)
+	if err != nil {
+		return nil, fmt.Errorf("documents: finding the plan of report %d: %w", report.ID, err)
+	}
+	mentioned := slices.Concat(history.people(), replies.people(), plan.people(), []models.UserRef{report.Assignee})
+	names, err := namesOf(ctx, d.Replies.People, mentioned)
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +98,9 @@ func (d ForDevelopers) Report(ctx context.Context, developer models.UserRef, rep
 		Type:        report.Type,
 		Title:       report.Title,
 		Description: report.Description,
+		Format:      report.Format(),
+		EditedAt:    (*api.Time)(report.EditedAt),
+		Editable:    report.EditableBy(developer),
 		Status:      report.Status,
 		Priority:    report.Priority,
 		CreatedAt:   api.Time(report.CreatedAt),
@@ -95,6 +108,7 @@ func (d ForDevelopers) Report(ctx context.Context, developer models.UserRef, rep
 		Assignee:    names.of(report.Assignee),
 		Answer:      report.ReporterAnswer,
 		Context:     details(report),
+		Plan:        plan.document(report.DueOn, names),
 	}
 	if report.ExternalRefs != nil {
 		document.PullRequest = webAddress(report.ExternalRefs.V.PullRequest)
@@ -105,7 +119,7 @@ func (d ForDevelopers) Report(ctx context.Context, developer models.UserRef, rep
 	if document.Attachments, err = newFiles(ctx, attachments); err != nil {
 		return nil, err
 	}
-	if document.Feed, err = feed(ctx, report, history, attachments, replies.sent, names); err != nil {
+	if document.Feed, err = feed(ctx, developer, report, history, attachments, replies.sent, names); err != nil {
 		return nil, err
 	}
 	if replies.waiting != nil {

@@ -18,7 +18,7 @@ const (
 	apiPath = "/api/v1"
 
 	filesPerMinute = 60
-	// repliesPerMinute counts the answers to "Did this fix the problem?", too.
+	// repliesPerMinute counts the edits and the answers to "Did this fix the problem?", too.
 	repliesPerMinute = 20
 
 	requestTimeout = 30 * time.Second
@@ -35,6 +35,7 @@ type routes struct {
 	reports     handlers.Reports
 	myReports   handlers.MyReports
 	attachments handlers.Attachments
+	edits       handlers.Edits
 	board       handlers.Board
 	agentKeys   handlers.AgentKeys
 }
@@ -57,6 +58,10 @@ func (b routes) register(route *routing.Router) {
 	api.Get("/reports", b.myReports.Index).Name("reports.index")
 	api.Get("/reports/{report}", b.myReports.Show).Name("reports.show")
 	api.Post("/reports/{report}/answer", b.myReports.Answer).Name("reports.answer.store").
+		Middleware(perMinute("replies", repliesPerMinute))
+	api.Post("/reports/{report}/edit", b.edits.Report).Name("reports.edit").
+		Middleware(perMinute("replies", repliesPerMinute))
+	api.Post("/comments/{comment}/edit", b.edits.Comment).Name("comments.edit").
 		Middleware(perMinute("replies", repliesPerMinute))
 
 	withFile := b.api(board, uploadTimeout).Limits(web.Limits{Uploads: b.attachments.Files.Policy.BodyLimit()})

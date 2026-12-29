@@ -94,7 +94,7 @@ func TestAChangeEndsWithItsRoute(t *testing.T) {
 				if err := r.ValidateInto(&form, rule.Field(&form.File, rule.Required)); err != nil {
 					return err
 				}
-				_, err := files.Storage{Policy: files.Policy{MaxFiles: 5}, Disk: "remote"}.AddToReport(r, form.File, report)
+				_, err := files.Storage{Policy: files.Policy{MaxFiles: 5}, Disk: "remote"}.AddToReport(r, form.File, "", report)
 
 				return err
 			},

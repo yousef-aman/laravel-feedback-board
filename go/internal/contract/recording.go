@@ -17,6 +17,7 @@ var fixedWords = []struct {
 	{regexp.MustCompile(`\buser=[0-9a-f]+`), "user=USER"},
 	{regexp.MustCompile(`\bsignature=[0-9a-f]{64}`), "signature=SIGNATURE"},
 	{regexp.MustCompile(`/vendor/feedback-board/feedback-board\.css\?id=\w+`), "/feedback-board/assets/stylesheet?id=VERSION"},
+	{regexp.MustCompile(`/vendor/feedback-board/editor\.js\?id=\w+`), "/feedback-board/assets/editor?id=VERSION"},
 	{regexp.MustCompile(`\b[0-9a-f]{64}\b`), "HASH"},
 	{regexp.MustCompile(`\bfbk_\w{48}\b`), "fbk_KEY"},
 }

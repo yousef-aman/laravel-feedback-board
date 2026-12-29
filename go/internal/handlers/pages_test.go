@@ -3,6 +3,7 @@ package handlers_test
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -157,4 +158,39 @@ func TestNothingInTheSettingsEndsAScript(t *testing.T) {
 	if screen.App.Name != name || screen.Strings.Board.MyReports != "</title></script><b>'\"&\u2028" {
 		t.Errorf("the screen reads %+v", screen)
 	}
+}
+
+func TestTheEditorIsTheSameOnEveryScreen(t *testing.T) {
+	t.Parallel()
+	client := testapp.New(t, laraveltest.Env(map[string]string{"APP_LOCALE": "ar"}))
+	omar := client.ActingAs(testapp.CreateUser(t, client, testapp.User{IsDeveloper: true}))
+	type screen struct {
+		Editor struct {
+			URL     string
+			Strings map[string]string
+		}
+		Planning bool
+	}
+	var button struct{ Data screen }
+	var reports, board screen
+	decode(t, omar.Get(configPath).AssertOK().Body, &button)
+	decode(t, testapp.Document(t, omar.Get(myReportsPath).AssertOK()), &reports)
+	decode(t, testapp.Document(t, omar.Get(kanbanPath).AssertOK()), &board)
+
+	if !reflect.DeepEqual(button.Data.Editor, board.Editor) || !reflect.DeepEqual(reports.Editor, board.Editor) || !board.Planning {
+		t.Errorf("the editors are %+v, %+v and %+v", button.Data.Editor, reports.Editor, board.Editor)
+	}
+	if board.Editor.Strings["bold"] != "عريض" || len(board.Editor.Strings) != 12 {
+		t.Errorf("the editor says %v", board.Editor.Strings)
+	}
+	client.Get(strings.TrimPrefix(board.Editor.URL, "http://example.com")).AssertOK().AssertHeader("Content-Type", "text/javascript; charset=utf-8")
+}
+
+func TestSomeoneWhoOnlyFollowsOldReportsGetsNoFormWithAnEditor(t *testing.T) {
+	t.Parallel()
+	client := testapp.New(t)
+	follower := testapp.CreateUser(t, client, testapp.User{CannotReport: true})
+	testapp.CreateReport(t, client, follower, models.Report{})
+
+	client.ActingAs(follower).Get(configPath).AssertOK().AssertJSONPath("data.access", "reports").AssertJSONMissingPath("data.editor")
 }

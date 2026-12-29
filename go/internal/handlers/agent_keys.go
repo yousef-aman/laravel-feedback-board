@@ -3,7 +3,6 @@ package handlers
 import (
 	"errors"
 	"net/http"
-	"strconv"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
@@ -87,9 +86,7 @@ func (h AgentKeys) Revoke(r *web.Request) *web.Response {
 	if err := h.allow(r); err != nil {
 		return web.Fail(err)
 	}
-	// The route takes only digits. A number that is too large becomes the largest one, which is no key.
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err := agents.RevokeKey(r, h.Replies, people.From(r).Ref, id); err != nil {
+	if err := agents.RevokeKey(r, h.Replies, people.From(r).Ref, numberIn(r, "id")); err != nil {
 		return web.Fail(err)
 	}
 

@@ -31,23 +31,24 @@ type Storage struct {
 	StripMetadata bool
 }
 
-// AddToReport takes an upload that has passed the rules of the policy.
-func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, report models.Report) (*models.Attachment, error) {
-	return s.add(ctx, upload, report.ID, nil, &report.Reporter)
+// AddToReport takes an upload that has passed the rules of the policy. The key is empty for a file beside the text.
+func (s Storage) AddToReport(ctx context.Context, upload *web.Upload, key string, report models.Report) (*models.Attachment, error) {
+	return s.add(ctx, upload, key, report.ID, nil, &report.Reporter)
 }
 
-// AddToComment takes an upload that has passed the rules of the policy for images.
-func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, comment models.Comment) (*models.Attachment, error) {
+// AddToComment takes an upload that has passed the rules of the policy for images. The key is empty for an image beside
+// the text.
+func (s Storage) AddToComment(ctx context.Context, upload *web.Upload, key string, comment models.Comment) (*models.Attachment, error) {
 	var reporter *models.UserRef
 	if comment.AuthorRole == models.RoleReporter {
 		reporter = &comment.Author
 	}
 
-	return s.add(ctx, upload, comment.ReportID, &comment.ID, reporter)
+	return s.add(ctx, upload, key, comment.ReportID, &comment.ID, reporter)
 }
 
 // add needs the reporter when it is they who send the file.
-func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, commentID *int64, reporter *models.UserRef) (*models.Attachment, error) {
+func (s Storage) add(ctx context.Context, upload *web.Upload, key string, reportID int64, commentID *int64, reporter *models.UserRef) (*models.Attachment, error) {
 	var file *models.Attachment
 	err := s.Save(ctx, upload, reportID, func(ctx context.Context, written []models.Attachment) error {
 		// One upload at a time: two at once would both count the files before the other's.
@@ -70,6 +71,7 @@ func (s Storage) add(ctx context.Context, upload *web.Upload, reportID int64, co
 		}
 		file = &written[0]
 		file.CommentID = commentID
+		ShowInline(file, key)
 
 		return model.Create(ctx, file)
 	})

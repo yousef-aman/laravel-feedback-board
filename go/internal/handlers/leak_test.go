@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -55,6 +56,9 @@ func newConfidential(t *testing.T) confidential {
 			},
 		})),
 	})
+	if err := model.Create(client.Context(), &models.Member{ReportID: c.report.ID, User: team.Ref()}); err != nil {
+		t.Fatal(err)
+	}
 	c.write(t, "HIDDEN")
 	shown := testapp.CreateComment(t, client, team, models.Comment{ReportID: c.report.ID, Body: "Try it again now."})
 	createFile(t, client, models.Attachment{ReportID: c.report.ID, CommentID: &shown.ID, OriginalName: "after.png"})
@@ -97,6 +101,12 @@ func (c confidential) write(t *testing.T, word string) {
 		Action:     models.ActionPriorityChanged,
 		Properties: new(db.NewJSON(models.ActivityProperties{To: word})),
 	}))
+	label, err := reports.AddLabel(ctx, word+" label", models.ColorRed)
+	must(err)
+	must(reports.PutLabel(ctx, c.report.ID, label.ID))
+	must(reports.SetDueDate(ctx, c.report.ID, &date.Date{Year: 2026, Month: 11, Day: 5}, c.team.Ref()))
+	must(reports.AddChecklist(ctx, c.report.ID, word+" checklist"))
+	must(model.Create(ctx, &models.Task{ChecklistID: c.checklist(t), Text: word + " task"}))
 	key := &models.AgentKey{Owner: c.team.Ref(), Name: word + " laptop", KeyHash: str.Random(64), Level: models.LevelSend}
 	must(model.Create(ctx, key))
 	must(model.Create(ctx, &models.PreparedReply{
@@ -118,7 +128,18 @@ func (c confidential) write(t *testing.T, word string) {
 	}))
 }
 
-var developersOnly = regexp.MustCompile("priority|assignee|internal|reporter_|author|actor|context|external|prepared|agent|meta|project")
+// checklist is the newest one of the report.
+func (c confidential) checklist(t *testing.T) int64 {
+	t.Helper()
+	id, err := model.Query[models.Checklist]().WhereEq("feedback_item_id", c.report.ID).Max[int64](c.client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return id
+}
+
+var developersOnly = regexp.MustCompile("priority|assignee|internal|reporter_|author|actor|context|external|prepared|agent|meta|project|labels|due_on|member|task|checklist")
 
 // keysOf leaves out the texts of the screens, which are the same for all.
 func keysOf(value any) []string {
@@ -175,6 +196,15 @@ func TestAReporterIsToldNothingOfTheDevelopers(t *testing.T) {
 		"a late answer": func(_ *testing.T, lena *laraveltest.Client, c confidential) string {
 			return answer(lena, c.report, map[string]any{"fixed": true, "asked_at": "2026-10-30T09:00:00Z"}).AssertConflict().Body
 		},
+		"an edited report": func(_ *testing.T, lena *laraveltest.Client, c confidential) string {
+			return editReport(lena, c.report, nil).AssertOK().Body
+		},
+		"an edited comment": func(_ *testing.T, lena *laraveltest.Client, c confidential) string {
+			return editComment(lena, c.reply, nil).AssertOK().Body
+		},
+		"an edit from an old window": func(_ *testing.T, lena *laraveltest.Client, c confidential) string {
+			return editReport(lena, c.report, map[string]any{"edited_at": askedAt}).AssertConflict().Body
+		},
 		"an image for a comment": func(_ *testing.T, lena *laraveltest.Client, c confidential) string {
 			return uploadForComment(lena, c.reply, screenshot("a.png")).AssertCreated().Body
 		},
@@ -185,7 +215,7 @@ func TestAReporterIsToldNothingOfTheDevelopers(t *testing.T) {
 
 			told := ask(t, c.client.ActingAs(c.lena), c)
 
-			if strings.Contains(told, "HIDDEN") || strings.Contains(told, "urgent") {
+			if strings.Contains(told, "HIDDEN") || strings.Contains(told, "urgent") || strings.Contains(told, "2026-11-05") {
 				t.Errorf("it tells what is hidden:\n%s", told)
 			}
 			var document any

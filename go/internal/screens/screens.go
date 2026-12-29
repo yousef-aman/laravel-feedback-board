@@ -26,6 +26,8 @@ type Reports struct {
 type Board struct {
 	Screen
 	Agents *Agents `json:"agents"`
+	// Planning is always on, as an app cannot be without the tables for it.
+	Planning bool `json:"planning"`
 }
 
 type Screen struct {
@@ -40,6 +42,7 @@ type Screen struct {
 	API     API            `json:"api"`
 	URLs    ScreenURLs     `json:"urls"`
 	Images  *Files         `json:"images"`
+	Editor  *Editor        `json:"editor"`
 	Time    jsontext.Value `json:"time"`
 	Strings map[string]any `json:"strings"`
 }
@@ -89,7 +92,7 @@ func (d *Documents) Board(ctx context.Context, person people.Person) (*Board, er
 		return nil, err
 	}
 
-	board := &Board{Screen: screen}
+	board := &Board{Screen: screen, Planning: true}
 	if len(d.settings.Levels) > 0 {
 		board.Agents = &Agents{Levels: d.settings.Levels}
 	}
@@ -119,6 +122,7 @@ func (d *Documents) screen(ctx context.Context, person people.Person, title stri
 		API:     API{URL: strings.TrimSuffix(api, "/config"), Query: query},
 		URLs:    ScreenURLs{Stylesheet: stylesheet(ctx)},
 		Images:  d.images(),
+		Editor:  editor(ctx, text),
 		Time:    d.times.Table(locale),
 		Strings: text.Tree(names),
 	}, nil
@@ -135,7 +139,8 @@ func (d *Documents) images() *Files {
 }
 
 var sharedText = []string{
-	"close", "files", "type", "images", "status", "role", "answer", "composer", "standalone", "screens",
+	"close", "files", "type", "images", "status", "role", "answer", "composer", "edit", "standalone", "screens",
+	"outcomes.edit", "outcomes.save", "outcomes.cancel", "form.title",
 	"form.uploading", "form.max_files_reached", "form.file_too_large", "form.file_type_not_allowed", "form.error_session",
 }
 
@@ -148,7 +153,7 @@ func reportsText(catalog *texts.Catalog) []string {
 
 func boardText(catalog *texts.Catalog) []string {
 	names := catalog.Names(append([]string{
-		"priority", "activity.someone", "activity.sentence", "kanban", "numbers", "detail", "agents", "outcomes", "board",
+		"priority", "activity.someone", "activity.sentence", "kanban", "numbers", "detail", "agents", "outcomes", "board", "plan",
 		"item.description", "item.no_description", "destinations.pull_request",
 	}, sharedText...)...)
 
@@ -158,4 +163,5 @@ func boardText(catalog *texts.Catalog) []string {
 // unusedBoardText is in those groups, but no screen of this package says it.
 var unusedBoardText = []string{
 	"detail.send_github", "detail.send_github_confirm", "detail.github_queued", "board.context_errors", "outcomes.image_type_unknown",
+	"plan.gone", "outcomes.gone",
 }

@@ -36,7 +36,7 @@ func TestAnImageIsAddedToAComment(t *testing.T) {
 	file := onlyFile(t, client)
 	res.AssertCreated().AssertHeader("Cache-Control", "no-store, private").AssertExactJSON(map[string]any{"data": map[string]any{
 		"id": file.ID, "name": "after.png", "url": "http://example.com" + filePath(file), "image": true,
-		"size": len(image.Content), "created_at": "2026-10-31T12:00:00+00:00",
+		"size": len(image.Content), "key": nil, "created_at": "2026-10-31T12:00:00+00:00",
 	}})
 	if file.ReportID != report.ID || file.CommentID == nil || *file.CommentID != comment.ID {
 		t.Errorf("the file was stored as %+v, want it in comment %d of report %d", file, comment.ID, report.ID)

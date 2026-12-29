@@ -39,10 +39,10 @@ var adding = laraveltest.OptionFunc(func(_ testing.TB, options *laravel.Options)
 	storage := files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "local", Directory: "feedback"}
 	options.Routes.Web = func(route *routing.Router, _ *config.Config) {
 		route.Post(toReport, take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
-			return storage.AddToReport(r, file, models.Report{ID: 1, Reporter: lena})
+			return storage.AddToReport(r, file, "", models.Report{ID: 1, Reporter: lena})
 		}))
 		route.Post(toComment, take(func(r *web.Request, file *web.Upload) (*models.Attachment, error) {
-			return storage.AddToComment(r, file, models.Comment{ID: 1, ReportID: 1, Author: lena, AuthorRole: models.RoleReporter})
+			return storage.AddToComment(r, file, "", models.Comment{ID: 1, ReportID: 1, Author: lena, AuthorRole: models.RoleReporter})
 		}))
 	}
 })
@@ -120,7 +120,7 @@ func TestAnUploadThatIsCutOffLeavesNoFile(t *testing.T) {
 				ctx, cancel := context.WithTimeout(r, 200*time.Millisecond)
 				defer cancel()
 
-				return files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "remote"}.AddToReport(ctx, file, models.Report{ID: 1})
+				return files.Storage{Policy: files.Policy{MaxFiles: 1}, Disk: "remote"}.AddToReport(ctx, file, "", models.Report{ID: 1})
 			}))
 		}
 	}))

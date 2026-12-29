@@ -76,7 +76,7 @@ func (l letter) Messages(ctx context.Context, to reader) (notification.Messages,
 		StatusLabel: words.Get("status." + string(l.report.Status)),
 	}
 	if l.report.Description != nil {
-		about.Description = *l.report.Description
+		about.Description = l.report.Format().Plain(*l.report.Description)
 	}
 	// Any text of a mail can use them.
 	values := []string{

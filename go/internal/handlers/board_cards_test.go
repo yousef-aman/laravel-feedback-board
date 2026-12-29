@@ -17,6 +17,7 @@ func TestAnEmptyBoard(t *testing.T) {
 
 	desk.ActingAs(desk.omar).GetJSON(developersPath).AssertOK().AssertExactJSON(map[string]any{"data": map[string]any{
 		"reports": []any{},
+		"labels":  []any{},
 		"numbers": map[string]any{"median": nil, "resolved": 0, "by_agent": nil, "confirmed": 0, "not_yet": 0},
 	}})
 }
@@ -260,6 +261,7 @@ func TestTheBoardTakesTheSameQueriesForEveryLength(t *testing.T) {
 			createFile(t, desk.Client, models.Attachment{ReportID: open.ID, OriginalName: "a.png", MIME: new("image/png")})
 			ended := desk.report(models.Report{Status: models.StatusResolved, ResolvedAt: new(noon), ReporterAnswer: new(models.AnswerFixed)})
 			desk.prepared(models.PreparedReply{ReportID: ended.ID, State: models.ReplySent, SentAt: new(noon)})
+			desk.plan(open, assignee)
 		}
 	}
 	shown := func(reports int) int64 {

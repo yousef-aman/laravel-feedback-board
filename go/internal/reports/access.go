@@ -54,6 +54,11 @@ func MayAddImages(person people.Person, comment models.Comment) bool {
 	return person.Developer
 }
 
+// MayEdit is for the author alone too, and not for what their agent wrote.
+func MayEdit(person people.Person, comment models.Comment) bool {
+	return comment.WrittenBy(person.Ref) && MayAddImages(person, comment)
+}
+
 // MayOpen needs the file with its report and its comment. A file without its comment counts as an internal one.
 func MayOpen(person people.Person, file models.Attachment) bool {
 	internal := file.CommentID != nil && (file.Comment == nil || file.Comment.IsInternal)

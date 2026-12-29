@@ -35,17 +35,19 @@ type reportDocument struct {
 	URL         string           `json:"url"`
 	Title       string           `json:"title"`
 	Description *string          `json:"description,omitempty"`
+	Format      *models.Format   `json:"description_format,omitempty"`
 	Type        models.Type      `json:"type"`
 	Status      models.Status    `json:"status"`
 	Priority    *models.Priority `json:"priority,omitempty"`
-	CreatedAt   api.Time         `json:"created_at"`
-	PageURL     string           `json:"page_url,omitempty"`
-	Locale      string           `json:"locale,omitempty"`
-	Browser     string           `json:"browser,omitempty"`
-	Context     *models.Context  `json:"context,omitempty"`
-	Links       *reportLinks     `json:"links,omitempty"`
-	Answer      *reporterAnswer  `json:"reporter_answer,omitempty"`
-	Reply       *preparedReply   `json:"prepared_reply,omitempty"`
+	reportPlan  `json:",embed"`
+	CreatedAt   api.Time        `json:"created_at"`
+	PageURL     string          `json:"page_url,omitempty"`
+	Locale      string          `json:"locale,omitempty"`
+	Browser     string          `json:"browser,omitempty"`
+	Context     *models.Context `json:"context,omitempty"`
+	Links       *reportLinks    `json:"links,omitempty"`
+	Answer      *reporterAnswer `json:"reporter_answer,omitempty"`
+	Reply       *preparedReply  `json:"prepared_reply,omitempty"`
 
 	Attachments   []reportFile    `json:"attachments"`
 	Images        imageCount      `json:"images"`
@@ -86,10 +88,11 @@ type threadComment struct {
 	At   api.Time    `json:"at"`
 	Role models.Role `json:"role"`
 	// Author is left out for the reporter, and is a nil *string for a comment that nobody signed.
-	Author   any          `json:"author,omitzero"`
-	Internal bool         `json:"internal"`
-	Body     string       `json:"body"`
-	Files    []reportFile `json:"attachments"`
+	Author   any            `json:"author,omitzero"`
+	Internal bool           `json:"internal"`
+	Body     string         `json:"body"`
+	Format   *models.Format `json:"body_format,omitempty"`
+	Files    []reportFile   `json:"attachments"`
 }
 
 type reportFile struct {
@@ -98,6 +101,8 @@ type reportFile struct {
 	MIME  *string `json:"mime"`
 	Size  int64   `json:"size"`
 	Image bool    `json:"image"`
+	// Key is where the image stands in a Markdown text, as ![name](image:KEY).
+	Key *string `json:"key,omitempty"`
 }
 
 func describeReport(ctx context.Context, settings agents.Settings, report models.Report, threadPage int) (*reportDocument, error) {
@@ -132,14 +137,21 @@ func describeReport(ctx context.Context, settings agents.Settings, report models
 		return nil, err
 	}
 
+	plan, err := planOf(ctx, report)
+	if err != nil {
+		return nil, err
+	}
+
 	document := &reportDocument{
 		ID:            report.ID,
 		URL:           address,
 		Title:         report.Title,
 		Description:   report.Description,
+		Format:        report.DescriptionFormat,
 		Type:          report.Type,
 		Status:        report.Status,
 		Priority:      report.Priority,
+		reportPlan:    plan,
 		CreatedAt:     api.Time(report.CreatedAt),
 		Answer:        answer,
 		Attachments:   filesOf(nil, files),
@@ -243,6 +255,7 @@ func describeComments(ctx context.Context, directory people.Directory, page []mo
 			Role:     comment.AuthorRole,
 			Internal: comment.IsInternal,
 			Body:     comment.Body,
+			Format:   comment.BodyFormat,
 			Files:    filesOf(&comment.ID, files),
 		}
 		if comment.AuthorRole != models.RoleReporter {
@@ -279,6 +292,7 @@ func filesOf(comment *int64, files []models.Attachment) []reportFile {
 			MIME:  file.MIME,
 			Size:  file.Size,
 			Image: isImage(file),
+			Key:   file.InlineKey,
 		})
 	}
 

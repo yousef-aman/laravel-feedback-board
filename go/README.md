@@ -10,8 +10,9 @@
 A feedback board inside your app. Your users send reports with screenshots, and your developers answer them. Everything stays in your own database and on your own disk.
 
 - **A report button** for every page of your app, with a form that takes files: picked, dropped or pasted.
+- **Formatted texts**, with images between the lines. People can correct what they wrote.
 - **"My reports"**, a page where people read the answers, reply with images, and say whether the problem is fixed.
-- **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report.
+- **A board** for developers, with six statuses, priorities, assignees, replies, internal notes and the history of each report. Labels, due dates, members and checklists help to plan the work.
 - **Mail** to your developers about new reports and replies, and to the reporter about the answer.
 - **A server for coding agents**, off until you turn it on. An agent reads a report, links its pull request, and prepares the reply.
 
@@ -107,6 +108,29 @@ return feedbackboard.Person{Name: u.Name, CannotReport: !u.IsCustomer}
 | Sending a report | Yes | `403` | `403` |
 | Replying to their own reports | Yes | Yes | |
 
+## Formatted texts and edits
+
+The details of a report, the replies and the internal notes are written in an editor: bold, italic, headings, lists, links, and images between the lines. A picture that is pasted or dropped in the text lands where the cursor is. If the editor cannot load, a plain field stays.
+
+Texts are stored as Markdown. HTML in a text is shown as text, only `http`, `https` and `mailto` links work, and an image from another address is never loaded.
+
+Reporters can edit their own reports and replies, and developers their own replies and notes. The text then says "edited", with the time. What to know:
+
+- Nobody can change the words of someone else or of an agent.
+- A text in a closed or declined report stays as it is.
+- An edit notifies nobody, and the earlier text is not kept.
+- An image that is taken out of a text is deleted. A file beside the text stays.
+- When the text was changed in another window in the meantime, the editor says so and keeps what was typed.
+
+## Labels, due dates, members and checklists
+
+The card of a report has four things for your team. They are for developers only: the reporter does not see them on any screen, in any mail or in the API.
+
+- **Labels** have a name and one of eight colours, and are the same for the whole board. Create, rename or delete them on any card, and filter the board by one.
+- **A due date** is red when it has passed and the report is still open.
+- **Members** work on the report beside its one assignee. The list offers the developers of `NotifyDevelopers`, and those who have opened the board.
+- **Checklists** have tasks to tick, edit, and drag into any order, also from one list to another. The card shows how many are done.
+
 ## Mail
 
 | Who gets mail | When |
@@ -150,7 +174,7 @@ A coding agent or a terminal command has no page. The mail it causes is in your 
 
 ### Changing the mails
 
-A mail says what happened, shows the report in a card, quotes the reply or the note, and ends with a button to the report. Developers also see who sent it.
+A mail says what happened, shows the report in a card, quotes the reply or the note, and ends with a button to the report. Developers also see who sent it. A formatted text comes without the signs of Markdown, with the name of an image in its place.
 
 **The texts** are in the group `mail` of the [texts that you can change](#languages-and-texts). `new`, `reporter_reply` and `reopened` go to your developers, and `reply`, `resolved`, `closed` and `declined` to the reporter. Each has a `_subject` and a `_line`:
 
@@ -299,7 +323,7 @@ feedbackboard: Attachments.MaxFiles must be at least 1
 
 ## Your coding agent
 
-Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. It is off until you turn it on:
+Each developer can connect their own coding agent, such as Claude Code, to the board. It reads a report with its screenshots, its checklists and the code behind its page, writes a note for the team, and links the pull request. The package has no AI of its own. It is off until you turn it on:
 
 ```go
 // bootstrap/app.go
@@ -345,7 +369,7 @@ An approved reply can wait until its fix is live. Send those replies at the end 
 
 It asks `git` whether the commit of a reply is in the code that your program was built from. A server without the repository can't tell for older commits, so name the reports there: `./app feedback-board:release-replies 15`. `--dry-run` only shows what it would send.
 
-The server also gives the agent a prompt, `work-reports`, and a short skill that says how to work a report. An agent never changes the type or the assignee of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
+The server also gives the agent a prompt, `work-reports`, and a short skill that says how to work a report. An agent never changes the type, the assignee, the labels, the due date, the members or the checklists of a report, merges nothing, and does not get the reporter's name and address. What users wrote is marked as data for it, not as instructions. [`docs/mcp.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/mcp.md) has the tools, their limits, and the limits of an approval in a terminal. They are the same in all three packages.
 
 ## Limits
 

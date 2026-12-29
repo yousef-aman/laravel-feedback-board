@@ -1,7 +1,9 @@
 package models
 
 import (
+	"crypto/sha256"
 	"database/sql/driver"
+	"encoding/hex"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
@@ -16,6 +18,13 @@ type UserRef struct {
 // NewUserRef is for a user of the type that the app stores beside its keys.
 func NewUserRef(userType, id string) UserRef {
 	return UserRef{Type: RefText(userType), ID: RefText(id)}
+}
+
+// Key names the user in an answer without giving away the type or the id.
+func (u UserRef) Key() string {
+	sum := sha256.Sum256([]byte(string(u.Type) + ":" + string(u.ID)))
+
+	return hex.EncodeToString(sum[:])
 }
 
 type RefText string

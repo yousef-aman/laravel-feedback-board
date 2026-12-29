@@ -65,6 +65,7 @@ func createFile(t *testing.T, client *laraveltest.Client, file models.Attachment
 func TestAFileIsStoredWithItsReport(t *testing.T) {
 	t.Parallel()
 	client := testapp.New(t)
+	client.TravelTo(noon)
 	lena := testapp.CreateUser(t, client, testapp.User{})
 	report := testapp.CreateReport(t, client, lena, models.Report{})
 	image := screenshot("Shot 1.PNG")
@@ -72,9 +73,10 @@ func TestAFileIsStoredWithItsReport(t *testing.T) {
 	res := upload(client.ActingAs(lena), report, image)
 
 	file := onlyFile(t, client)
-	res.AssertCreated().AssertHeader("Cache-Control", "no-store, private").AssertExactJSON(map[string]any{
-		"data": map[string]any{"id": file.ID, "name": "Shot 1.PNG", "size": len(image.Content)},
-	})
+	res.AssertCreated().AssertHeader("Cache-Control", "no-store, private").AssertExactJSON(map[string]any{"data": map[string]any{
+		"id": file.ID, "name": "Shot 1.PNG", "url": "http://example.com" + filePath(file), "image": true,
+		"size": len(image.Content), "key": nil, "created_at": "2026-10-31T12:00:00+00:00",
+	}})
 	if folder := fmt.Sprintf("feedback-board/%d", report.ID); path.Dir(file.Path) != folder || path.Ext(file.Path) != ".png" || len(path.Base(file.Path)) != 44 {
 		t.Errorf("the file is at %s, want a random name in %s", file.Path, folder)
 	}
