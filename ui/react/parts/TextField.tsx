@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref, RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { imageUrls, loadedEditor, loadEditor, newImageKey, whenLeft } from '../../core'
 import type { Attachment, Editor, EditorConfig, MountEditor, PlacedImage, Written } from '../../core'
 
@@ -131,7 +132,8 @@ export function TextField({ editor: config, dir, value, onChange, onFiles, files
                 shown.current = text
                 const written: Written = { text, format: 'markdown', images: latest.current.value.images }
                 latest.current.value = written
-                latest.current.onChange(written)
+                // The browser reports typing outside React's events, and would let a press of "Send" come before the render.
+                flushSync(() => latest.current.onChange(written))
             },
             onFiles: (chosen) => keep(latest.current.onFiles(chosen)),
         })

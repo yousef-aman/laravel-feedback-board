@@ -63,6 +63,16 @@ async function draw(props: Props & { start?: Written } = {}): Promise<ReturnType
     return drawn
 }
 
+it('has the typed text before anything else can be pressed', async () => {
+    await draw()
+    // As in a browser: the letters come into the page first, and outside React's events.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+    rich().querySelector('p')?.append('Typed fast')
+    await Promise.resolve()
+
+    expect(written.text).toBe('Typed fast')
+})
+
 describe('loading the editor', () => {
     it('is a plain field until it is there', async () => {
         render(<Field editor={fresh()} />)
