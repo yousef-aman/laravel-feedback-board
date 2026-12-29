@@ -107,7 +107,7 @@ function TaskRow({ task: { id, text, done }, report, reports, change, away, onDe
     return (
         <li className={away ? 'fb-task fb-task--away' : 'fb-task'} data-task={id} draggable>
             <button type="button" className="fb-task__grip" title={t('plan.move_task')} aria-describedby={uid} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
-                <Icon name="bars-2" />
+                <Icon name="grip" />
                 <span className="fb-sr-only">{t('plan.move_task')}</span>
             </button>
             <label className="fb-check" id={uid}>

@@ -105,8 +105,15 @@ it('is self-contained and override-friendly', function () {
         ->and($css)->not->toContain('url(')
         ->and($css)->not->toContain('!important')
         ->and($css)->not->toContain('@layer')
-        ->and($css)->not->toContain(':has(')
-        ->and($css)->not->toContain('color-mix(');
+        ->and($css)->not->toContain(':has(');
+});
+
+it('mixes colours only where the browser can, over a plain colour', function () {
+    foreach (fbCssRules(fbStylesheet()) as $rule) {
+        if (str_contains($rule['body'], 'color-mix(')) {
+            expect($rule['at'])->toContain('@supports (color: color-mix(');
+        }
+    }
 });
 
 it('declares every private --_fb- token it reads', function () {

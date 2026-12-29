@@ -123,6 +123,7 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
                         ref={statuses}
                         id={`${uid}-status`}
                         className="fb-select fb-cover__status"
+                        data-status={status}
                         value={status}
                         onChange={(event) => {
                             const chosen = event.currentTarget.value as Status

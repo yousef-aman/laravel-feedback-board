@@ -39,8 +39,8 @@ it('copies its icons from the PHP icon set', function () {
     $icons = array_column($found, 2, 1);
 
     expect(array_keys($icons))->toBe([
-        'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'link', 'photo', 'x-mark', 'arrow-down-tray', 'arrow-up-tray', 'bars-2', 'bell', 'calendar', 'check-circle',
-        'clock', 'code-bracket', 'document', 'ellipsis-horizontal-circle', 'exclamation-triangle', 'home', 'information-circle',
+        'chat-bubble-left-right', 'chat-bubble-oval-left-ellipsis', 'link', 'photo', 'x-mark', 'arrow-down-tray', 'arrow-up-tray', 'bell', 'calendar', 'check-circle',
+        'clock', 'code-bracket', 'document', 'ellipsis-horizontal-circle', 'exclamation-triangle', 'grip', 'home', 'information-circle',
         'light-bulb', 'lock-closed', 'paper-airplane', 'paper-clip', 'pencil', 'plus', 'question-mark-circle', 'queue-list',
     ]);
 

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A new look for every screen**, light and dark, with the same places and the same words. Columns and status fields carry the colour of their status, and a panel floats beside the page (on a phone it still fills the screen). The `--fb-*` variables keep their names and defaults, but `--fb-radius` now sets the corners of cards, buttons and fields too, not only of panels and dialogs.
 - **A mail shows a formatted text without the signs of Markdown**, with the name of an image in its place. This is also true for `quote` and `report.description` in a template of your own.
 
 ## [0.2.0] - 2026-12-28

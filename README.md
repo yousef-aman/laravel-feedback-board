@@ -548,7 +548,7 @@ Every package screen — the launcher, the form, "My reports", the Kanban board,
 | `--fb-accent` | `#4f46e5` | primary buttons, the launcher, links (light theme), focus rings, the reporter-comment accent |
 | `--fb-accent-hover` | `#4338ca` | primary button hover |
 | `--fb-accent-contrast` | `#fff` | text on the accent color |
-| `--fb-radius` | `0.75rem` | panels, dialogs and slide-overs |
+| `--fb-radius` | `0.75rem` | the corners of cards and panels; those of dialogs, buttons and labels follow it |
 | `--fb-font` | your page font | font family |
 | `--fb-z` | `1000` (`35` inside a Filament panel) | stacking order of the launcher; dialogs and slide-overs sit 10 above it, the image preview 20 above it |
 

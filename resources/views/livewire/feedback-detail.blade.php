@@ -14,7 +14,7 @@
     <div @class(['fb-cover', 'fb-cover--empty' => $cover === null])>
         <div class="fb-cover__bar">
             <label class="fb-sr-only" for="{{ $uid }}-status">{{ __('feedback-board::feedback-board.board.status') }}</label>
-            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $statusListVersion }}" data-shown="{{ $item->status->value }}"
+            <select id="{{ $uid }}-status" class="fb-select fb-cover__status" wire:key="status-{{ $statusListVersion }}" data-shown="{{ $item->status->value }}" data-status="{{ $item->status->value }}"
                     @if ($moveRefused) x-init="$nextTick(() => document.activeElement === document.body && $el.focus())" @endif
                     wire:change="changeStatus($event.target.value, $event.target.dataset.shown)">
                 @foreach ($statuses as $s)

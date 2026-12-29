@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A new look for every screen**, light and dark, with the same places and the same words. Columns, status fields and stages carry the colour of their status, cards and dialogs have softer surfaces, and a panel floats beside the page instead of filling its edge (on a phone it still fills the screen). The `--fb-*` variables keep their names and defaults, but `--fb-radius` now sets the corners of cards, buttons and fields too, not only of panels and dialogs: with `0`, all of them are square.
 - **The webhook and the runner's task say how a text is written.** The webhook has `item.description_format` and `change.body_format`, and the task for the AI runner `item.description_format`, each `plain` or `markdown`. A receiver that shows these texts should now expect Markdown.
 - **E-mails, Slack and AI triage get a formatted text without its signs.** The name of an image stands in its place. The same goes for what a reporter wrote in a GitHub issue; the team's own replies are posted there as Markdown.
 

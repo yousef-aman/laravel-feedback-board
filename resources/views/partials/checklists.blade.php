@@ -101,7 +101,7 @@
                         </li>
                     @else
                         <li class="fb-task" wire:key="task-{{ $task['id'] }}" data-task="{{ $task['id'] }}" draggable="true">
-                            <button type="button" class="fb-task__grip" title="{{ __('feedback-board::feedback-board.plan.move_task') }}" aria-describedby="{{ $uid }}-task-{{ $task['id'] }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><x-feedback-board::icon name="bars-2" /><span class="fb-sr-only">{{ __('feedback-board::feedback-board.plan.move_task') }}</span></button>
+                            <button type="button" class="fb-task__grip" title="{{ __('feedback-board::feedback-board.plan.move_task') }}" aria-describedby="{{ $uid }}-task-{{ $task['id'] }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"><x-feedback-board::icon name="grip" /><span class="fb-sr-only">{{ __('feedback-board::feedback-board.plan.move_task') }}</span></button>
                             <label class="fb-check" id="{{ $uid }}-task-{{ $task['id'] }}">
                                 <input type="checkbox" x-bind:checked="{{ $task['done'] ? 'true' : 'false' }}" @checked($task['done']) x-on:change="$wire.checkTask({{ $task['id'] }}, $el.checked)">
                                 <span @class(['fb-task__done' => $task['done']]) dir="auto">{{ $task['text'] }}</span>
