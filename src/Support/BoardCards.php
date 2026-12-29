@@ -23,7 +23,7 @@ final class BoardCards
     /** The developer's first load writes their baseline. */
     public static function for(Model $developer): self
     {
-        // One query for every card, with its counts; the cover and the assignee are eager-loaded.
+        // One query for every card, with its counts; the people, the labels and the cover are eager-loaded.
         // Nothing runs per card.
         $baseline = DeveloperReads::begin($developer);
         $items = FeedbackItem::query()
@@ -36,6 +36,9 @@ final class BoardCards
             // Only of an open report: about a finished one the dialog shows no prepared reply either.
             ->when(AgentAccess::outcomesOn(), fn (Builder $query) => $query->withExists(['preparedReplies as has_prepared_reply' => fn (Builder $replies) => $replies->active()
                 ->whereIn($query->qualifyColumn('status'), array_column(FeedbackStatus::openCases(), 'value'))]))
+            ->when(FeedbackItem::storesPlans(), fn (Builder $query) => $query->with(['labels', 'members.member'])->withCount([
+                'tasks', 'tasks as done_tasks_count' => fn (Builder $tasks) => $tasks->where('done', true),
+            ]))
             ->latest()
             ->orderByDesc('id');
 

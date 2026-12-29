@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\{On, Url};
 use Livewire\Component;
 use YousefAman\FeedbackBoard\Actions\TransitionStatus;
+use YousefAman\FeedbackBoard\Api\PlanDocuments;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, FeedbackType};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -37,6 +38,10 @@ class FeedbackKanban extends Component
     #[Url(as: 'type')]
     public $type = null;
 
+    /** The label filter (?label=). Untyped for the same reason; render() keeps it only when it names a label. */
+    #[Url(as: 'label')]
+    public $label = null;
+
     // Page access is enforced by the route's `can:viewAny` middleware (Step 4); each
     // write re-authorizes below. No mount() guard — that keeps the component mountable
     // in tests (Livewire re-throws auth exceptions raw on initial render) while the
@@ -47,7 +52,7 @@ class FeedbackKanban extends Component
         // #[Url] has already assigned the query values.
         $this->type = self::typeFilter($this->type)?->value;
 
-        $id = self::reportId($this->report);
+        $id = self::idIn($this->report);
         $id !== null && FeedbackItem::whereKey($id)->exists() ? $this->open($id) : $this->close();
     }
 
@@ -73,6 +78,11 @@ class FeedbackKanban extends Component
     public function filterType(string $type): void
     {
         $this->type = FeedbackType::tryFrom($type)?->value;
+    }
+
+    public function filterLabel(string $label): void
+    {
+        $this->label = $label;
     }
 
     /** The card dialog changed a report: redraw its column, counts and cover. */
@@ -110,14 +120,16 @@ class FeedbackKanban extends Component
         // authorizeFeedback('transition') in moveTo() remains the primary write guard.
         if (! FeedbackItemPolicy::isDeveloper(FeedbackBoard::user())) {
             return view('feedback-board::livewire.feedback-kanban', [
-                'columns' => collect(), 'filters' => [], 'counts' => [], 'cards' => [], 'selected' => null, 'numbers' => null,
+                'columns' => collect(), 'filters' => [], 'counts' => [], 'cards' => [], 'plans' => [], 'labels' => [], 'selected' => null, 'numbers' => null,
             ]);
         }
 
         $type = self::typeFilter($this->type);
 
         $cards = BoardCards::for(FeedbackBoard::user());
-        $items = $cards->items;
+        $labels = array_column(PlanDocuments::labels(), null, 'id');
+        $this->label = isset($labels[$id = self::idIn($this->label) ?? 0]) ? $id : null;
+        $items = $this->label === null ? $cards->items : $cards->items->filter(fn (FeedbackItem $item) => $item->labels->contains($this->label));
 
         $counts = ['all' => $items->count()];
 
@@ -140,8 +152,10 @@ class FeedbackKanban extends Component
             ], [null, ...FeedbackType::cases()]),
             'counts' => $counts,
             'cards' => $shown->mapWithKeys(fn (FeedbackItem $item) => [$item->id => $cards->card($item)])->all(),
+            'plans' => $shown->mapWithKeys(fn (FeedbackItem $item) => [$item->id => PlanDocuments::card($item)])->all(),
+            'labels' => $labels,
             'selected' => $this->selectedId ? FeedbackItem::find($this->selectedId) : null,
-            'numbers' => BoardNumbers::of($items),
+            'numbers' => BoardNumbers::of($cards->items),
         ]);
     }
 
@@ -150,8 +164,8 @@ class FeedbackKanban extends Component
         return is_string($value) ? FeedbackType::tryFrom($value) : null;
     }
 
-    /** A positive report id from the query (#[Url] may decode "5" to an integer), else null. */
-    private static function reportId(mixed $value): ?int
+    /** A positive id from the query (#[Url] may decode "5" to an integer), else null. */
+    private static function idIn(mixed $value): ?int
     {
         $id = is_int($value) ? $value : (is_string($value) && ctype_digit($value) ? (int) $value : null);
 

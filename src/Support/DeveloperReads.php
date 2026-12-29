@@ -51,6 +51,13 @@ final class DeveloperReads
         }, null);
     }
 
+    /** @return list<array{string, int|string}> type and id of everyone who has opened the board */
+    public static function readers(): array
+    {
+        return self::safely(fn (): array => FeedbackRead::query()->toBase()->whereNull('feedback_item_id')->distinct()->get(['reader_type', 'reader_id'])
+            ->map(fn (object $row) => [$row->reader_type, $row->reader_id])->all(), []);
+    }
+
     /** Records that the developer has read the report as of now. */
     public static function markRead(FeedbackItem $item, Model $developer): void
     {

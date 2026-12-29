@@ -5,7 +5,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use YousefAman\FeedbackBoard\Api\ReportPin;
 use YousefAman\FeedbackBoard\Enums\FeedbackStatus;
-use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackComment, FeedbackItem, FeedbackRead};
+use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackChecklist, FeedbackComment, FeedbackItem, FeedbackRead};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
 /** Sends what the endpoint takes, so a refusal is about the person. */
@@ -26,6 +26,8 @@ dataset('developer endpoints', [
     'the priority' => ['POST', 'board.reports.priority', ['priority' => 'high']],
     'the assignee' => ['POST', 'board.reports.assignee', ['assignee' => 'me']],
     'a comment' => ['POST', 'board.reports.comments.store', ['body' => 'Looking into it.', 'internal' => '0']],
+    'a due date' => ['POST', 'board.reports.due', ['due_on' => '2026-10-31']],
+    'a checklist' => ['POST', 'board.reports.checklists.store', ['title' => 'Now']],
     'sending a prepared reply' => ['POST', 'board.reports.prepared.send', ['fingerprint' => 'seen']],
     'approving a prepared reply' => ['POST', 'board.reports.prepared.approve', ['fingerprint' => 'seen']],
     'editing a prepared reply' => ['POST', 'board.reports.prepared.edit', ['fingerprint' => 'seen', 'body' => 'Fixed.']],
@@ -36,7 +38,7 @@ dataset('developer endpoints', [
 function expectUntouched(FeedbackItem $item): void
 {
     expect($item->fresh())->status->toBe(FeedbackStatus::New)->priority->toBeNull()->assignee_id->toBeNull()
-        ->and([FeedbackComment::count(), FeedbackActivity::count(), FeedbackRead::count()])->toBe([0, 0, 0]);
+        ->and([FeedbackComment::count(), FeedbackActivity::count(), FeedbackRead::count(), FeedbackChecklist::count()])->toBe([0, 0, 0, 0]);
 }
 
 beforeEach(function () {
@@ -93,7 +95,7 @@ it('asks for both at every address of a developer', function (string $ability) {
 
     $answers = $routes->map(fn ($route, string $name) => $this->call($route->methods()[0], route($name, array_fill_keys($route->parameterNames(), $this->report->id)))->status());
 
-    expect($answers)->toHaveCount(14)->each->toBe(403);
+    expect($answers)->toHaveCount(28)->each->toBe(403);
     expectUntouched($this->report);
 })->with(['viewAny', 'feedback-board.manage']);
 
@@ -114,7 +116,7 @@ it('works for the pinned guard\'s developer while a reporter is signed in on the
     // No reply is prepared, so an action on one is refused with 409.
     expect($status)->toBe(match (true) {
         str_contains($name, 'prepared') => 409,
-        $name === 'board.reports.comments.store' => 201,
+        in_array($name, ['board.reports.comments.store', 'board.reports.checklists.store'], true) => 201,
         default => 200,
     })
         ->and(FeedbackActivity::pluck('actor_id')->unique()->values()->all())->toBeIn([[], [$this->dev->id]])
@@ -136,6 +138,8 @@ it('answers 404 for a report that is gone', function (string $method, string $na
     'the priority' => ['POST', 'board.reports.priority', ['priority' => 'high']],
     'the assignee' => ['POST', 'board.reports.assignee', ['assignee' => 'me']],
     'a comment' => ['POST', 'board.reports.comments.store', ['body' => 'Looking into it.', 'internal' => '0']],
+    'a due date' => ['POST', 'board.reports.due', ['due_on' => '2026-10-31']],
+    'a checklist' => ['POST', 'board.reports.checklists.store', ['title' => 'Now']],
     'sending a prepared reply' => ['POST', 'board.reports.prepared.send', ['fingerprint' => 'seen']],
     'approving a prepared reply' => ['POST', 'board.reports.prepared.approve', ['fingerprint' => 'seen']],
     'editing a prepared reply' => ['POST', 'board.reports.prepared.edit', ['fingerprint' => 'seen', 'body' => 'Fixed.']],

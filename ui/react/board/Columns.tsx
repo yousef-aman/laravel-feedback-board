@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import type { DragEvent, KeyboardEvent } from 'react'
-import type { BoardCard, CardPlace, Status } from '../../core'
+import type { BoardCard, CardPlace, Label, Status } from '../../core'
 import { STATUS_COLORS } from '../parts/StatusBadge'
 import { useScreen } from '../ScreenRoot'
 import { Card } from './Card'
@@ -8,6 +8,7 @@ import { isOneOf, STATUSES } from './labels'
 
 interface ColumnsProps {
     cards: readonly BoardCard[]
+    labels: readonly Label[]
     onOpen: (id: number) => void
     /** A card was put somewhere else; `shown` is the status it had when it was picked up. */
     onMove: (id: number, status: Status, shown: Status, place: CardPlace) => void
@@ -54,7 +55,7 @@ function spotAt(event: DragEvent, id: number | undefined): Spot {
     return { status: column.dataset['status'] as Status, index: index === -1 ? others.length : index }
 }
 
-export function Columns({ cards, onOpen, onMove }: ColumnsProps) {
+export function Columns({ cards, labels, onOpen, onMove }: ColumnsProps) {
     const { t } = useScreen()
     const root = useRef<HTMLDivElement>(null)
     const [dragged, setDragged] = useState<{ id: number; height: number } | null>(null)
@@ -157,7 +158,7 @@ export function Columns({ cards, onOpen, onMove }: ColumnsProps) {
                             {own.map((card) => (
                                 <Fragment key={card.id}>
                                     {card === next && gap}
-                                    <Card card={card} onOpen={onOpen} away={spot !== null && card.id === dragged?.id} />
+                                    <Card card={card} labels={labels} onOpen={onOpen} away={spot !== null && card.id === dragged?.id} />
                                 </Fragment>
                             ))}
                             {next === undefined && gap}

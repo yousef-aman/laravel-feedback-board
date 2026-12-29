@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadBoard, moveCard, openBoardReport, postComment, ReportApiError, reportInAddress, sendComment, setInAddress, setStatus } from '../../core'
-import type { BoardCard, BoardDocument, CardPlace, DeveloperReport, OutgoingFile, Status, Written } from '../../core'
+import type { BoardCard, BoardDocument, CardPlace, DeveloperReport, Label, OutgoingFile, Status, Written } from '../../core'
 import { useScreen } from '../ScreenRoot'
 import { useLoad } from '../useLoad'
 import type { Loaded } from '../useLoad'
@@ -27,6 +27,8 @@ export interface Reports {
     /** Runs a change of the open report. The rest of these do too, and reject like it. */
     save: (write: () => Promise<DeveloperReport>, guess?: (report: DeveloperReport) => DeveloperReport) => Promise<void>
     changeStatus: (status: Status, shown: Status) => Promise<void>
+    /** Runs a change of the board's labels, which any report can carry. */
+    saveLabels: (write: () => Promise<readonly Label[]>) => Promise<void>
     /** Gives whether every image was saved. */
     comment: (note: Note, files: readonly OutgoingFile[], onProgress: (percent: number) => void) => Promise<boolean>
     /** Reads a report again after one of its texts was edited. */
@@ -37,17 +39,20 @@ export interface Reports {
 
 /** What a card shows of a report, from the report's own document. */
 function cardOf(report: DeveloperReport, card: BoardCard): BoardCard {
-    const { type, title, status, priority, reporter, assignee, cover, answer, attachments, feed, prepared } = report
+    const { type, title, status, priority, reporter, assignee, cover, answer, attachments, feed, prepared, labels, due_on, members, checklists } = report
     const comments = feed.filter((entry) => entry.kind === 'comment')
     const internal = comments.filter((comment) => comment.internal).length
+    const tasks = checklists.flatMap((list) => list.tasks)
 
     return {
         ...card,
-        ...{ type, title, status, priority, reporter, assignee, cover, answer, internal },
+        ...{ type, title, status, priority, reporter, assignee, cover, answer, internal, labels, due_on },
         replies: comments.length - internal,
         attachments: attachments.length,
         news: card.news && { new: false, unread: 0 },
         prepared: prepared !== null,
+        members: members.map(({ name }) => name),
+        tasks: tasks.length === 0 ? null : { done: tasks.filter((task) => task.done).length, total: tasks.length },
     }
 }
 
@@ -211,6 +216,19 @@ export function useReports(): Reports {
         )
     }
 
+    async function saveLabels(write: () => Promise<readonly Label[]>): Promise<void> {
+        const show = (labels: readonly Label[]) => setBoard((now) => ({ ...now, labels }))
+        const request = turns.take(async () => {
+            try {
+                show(await write())
+            } catch (error) {
+                if (error instanceof ReportApiError && error.data !== null) show(error.data as readonly Label[])
+                throw error
+            }
+        })
+        await heard(openId as number, request)
+    }
+
     async function comment({ written: { text: body, format }, internal }: Note, files: readonly OutgoingFile[], onProgress: (percent: number) => void): Promise<boolean> {
         const id = openId as number
         const mine = opening.current
@@ -244,7 +262,7 @@ export function useReports(): Reports {
     }
 
     return {
-        ...{ board, openId, report, open, close, problem, dismiss, save, changeStatus, comment, reread },
+        ...{ board, openId, report, open, close, problem, dismiss, save, changeStatus, saveLabels, comment, reread },
         tell: (id, text) => opening.current.id !== id && setProblem({ id, text }),
         move: (id, status, shown, place) => void move(id, status, shown, place),
     }

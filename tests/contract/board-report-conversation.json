@@ -171,6 +171,26 @@
             },
             {
                 "kind": "activity",
+                "id": 42,
+                "action": "member_added",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": null,
+                "assignee": "عمر الزهراني",
+                "created_at": "2026-06-08T11:07:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 41,
+                "action": "due_changed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": "2026-06-14",
+                "assignee": null,
+                "created_at": "2026-06-08T11:06:00+00:00"
+            },
+            {
+                "kind": "activity",
                 "id": 19,
                 "action": "status_changed",
                 "actor": "Dana Reed",
@@ -312,6 +332,55 @@
             },
             "approved_by": "Dana Reed",
             "fingerprint": "HASH"
-        }
+        },
+        "labels": [
+            1,
+            2
+        ],
+        "due_on": "2026-06-14",
+        "members": [
+            {
+                "key": "HASH",
+                "name": "عمر الزهراني"
+            },
+            {
+                "key": "HASH",
+                "name": "Dana Reed"
+            }
+        ],
+        "checklists": [
+            {
+                "id": 1,
+                "title": "Fix",
+                "tasks": [
+                    {
+                        "id": 2,
+                        "text": "Find where delivery is added",
+                        "done": true
+                    },
+                    {
+                        "id": 1,
+                        "text": "Count it once",
+                        "done": true
+                    },
+                    {
+                        "id": 3,
+                        "text": "Test with <b>pick-up</b>",
+                        "done": false
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "title": "بعد النشر",
+                "tasks": [
+                    {
+                        "id": 4,
+                        "text": "إخبار المحاسب",
+                        "done": false
+                    }
+                ]
+            }
+        ]
     }
 }

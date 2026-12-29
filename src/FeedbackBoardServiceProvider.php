@@ -33,6 +33,7 @@ class FeedbackBoardServiceProvider extends PackageServiceProvider
                 'update_feedback_tables_add_indexes',
                 'update_feedback_items_add_board_position',
                 'update_feedback_tables_add_text_columns',
+                'create_feedback_plan_tables',
             ])
             ->hasTranslations()
             ->hasViews()

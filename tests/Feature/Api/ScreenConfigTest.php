@@ -78,7 +78,7 @@ describe('the document', function () {
         signInForScreens('Dana');
 
         expect(array_keys(FeedbackBoard::reportsConfig()))->toBe([...SCREEN_CONFIG_KEYS, 'form'])
-            ->and(array_keys(FeedbackBoard::boardConfig()))->toBe([...SCREEN_CONFIG_KEYS, 'agents']);
+            ->and(array_keys(FeedbackBoard::boardConfig()))->toBe([...SCREEN_CONFIG_KEYS, 'agents', 'planning']);
 
         foreach ([FeedbackBoard::reportsConfig(), FeedbackBoard::boardConfig()] as $config) {
             expect($config)
@@ -216,10 +216,11 @@ describe('the texts', function () {
             ...Arr::only($english, [...$whole, 'priority', 'kanban', 'numbers', 'agents']),
             'activity' => Arr::only($english['activity'], ['someone', 'sentence']),
             'detail' => Arr::except($english['detail'], ['send_github', 'send_github_confirm', 'github_queued']),
-            'outcomes' => Arr::except($english['outcomes'], ['image_type_unknown']),
+            'outcomes' => Arr::except($english['outcomes'], ['image_type_unknown', 'gone']),
             'board' => Arr::except($english['board'], ['context_errors']),
             'form' => Arr::only($english['form'], $form),
             'item' => Arr::only($english['item'], ['description', 'no_description']),
+            'plan' => Arr::except($english['plan'], ['gone']),
             'destinations' => Arr::only($english['destinations'], ['pull_request']),
         ]);
     });

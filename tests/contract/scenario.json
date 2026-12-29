@@ -73,6 +73,7 @@
             "read_at": "2026-06-02T07:15:00+00:00",
             "answer": "fixed",
             "answered_at": "2026-06-02T07:15:00+00:00",
+            "due_on": "2026-06-02",
             "pull_request": null,
             "context": { "page_url": "https://app.test/orders", "locale": "en" }
         },
@@ -111,6 +112,7 @@
             "read_at": "2026-06-14T18:00:00+00:00",
             "answer": null,
             "answered_at": null,
+            "due_on": "2026-06-14",
             "pull_request": "https://github.com/acme/shop/pull/128",
             "context": {
                 "page_url": "https://app.test/checkout?step=3&coupon=JUNE",
@@ -159,6 +161,7 @@
             "read_at": "2026-06-12T09:05:00+00:00",
             "answer": null,
             "answered_at": null,
+            "due_on": "2026-06-20",
             "pull_request": null,
             "context": {
                 "page_url": "https://app.test/ar/invoices",
@@ -293,7 +296,35 @@
         { "id": 37, "report": 4, "actor": "dana", "action": "priority_changed", "from": "high", "to": null, "created_at": "2026-06-14T09:31:00+00:00" },
         { "id": 38, "report": 9, "actor": null, "action": "created", "from": null, "to": "new", "created_at": "2026-06-14T20:00:00+00:00" },
         { "id": 39, "report": 9, "actor": "dana", "action": "priority_changed", "from": null, "to": "high", "created_at": "2026-06-15T07:30:00+00:00" },
-        { "id": 40, "report": 10, "actor": "lena", "action": "created", "from": null, "to": "new", "created_at": "2026-06-15T10:45:00+00:00" }
+        { "id": 40, "report": 10, "actor": "lena", "action": "created", "from": null, "to": "new", "created_at": "2026-06-15T10:45:00+00:00" },
+        { "id": 41, "report": 5, "actor": "dana", "action": "due_changed", "from": null, "to": "2026-06-14", "created_at": "2026-06-08T11:06:00+00:00" },
+        { "id": 42, "report": 5, "actor": "dana", "action": "member_added", "member": "omar", "created_at": "2026-06-08T11:07:00+00:00" },
+        { "id": 43, "report": 4, "actor": "dana", "action": "due_changed", "from": "2026-06-12", "to": null, "created_at": "2026-06-14T09:32:00+00:00" },
+        { "id": 44, "report": 4, "actor": "dana", "action": "member_removed", "member": "omar", "created_at": "2026-06-14T09:33:00+00:00" }
+    ],
+    "labels": [
+        { "id": 1, "name": "Billing", "color": "red", "reports": [5] },
+        { "id": 2, "name": "الفواتير والطباعة", "color": "blue", "reports": [5, 7, 2] },
+        { "id": 3, "name": "Phones & tablets", "color": "yellow", "reports": [] }
+    ],
+    "members": [
+        { "report": 5, "person": "omar" },
+        { "report": 5, "person": "dana" },
+        { "report": 7, "person": "dana" }
+    ],
+    "checklists": [
+        {
+            "id": 1,
+            "report": 5,
+            "title": "Fix",
+            "tasks": [
+                { "id": 2, "text": "Find where delivery is added", "done": true },
+                { "id": 1, "text": "Count it once", "done": true },
+                { "id": 3, "text": "Test with <b>pick-up</b>", "done": false }
+            ]
+        },
+        { "id": 2, "report": 5, "title": "بعد النشر", "tasks": [{ "id": 4, "text": "إخبار المحاسب", "done": false }] },
+        { "id": 3, "report": 7, "title": "Later", "tasks": [] }
     ],
     "agent_keys": [
         { "id": 1, "owner": "omar", "name": "laptop", "level": "send", "created_at": "2026-06-01T08:10:00+00:00", "last_used_at": "2026-06-15T10:00:00+00:00" },
@@ -346,6 +377,7 @@
     ],
     "reads": [
         { "reader": "omar", "report": null, "read_at": "2026-06-01T08:00:00+00:00" },
+        { "reader": "dana", "report": null, "read_at": "2026-06-05T07:00:00+00:00" },
         { "reader": "omar", "report": 3, "read_at": "2026-06-01T09:30:00+00:00" },
         { "reader": "omar", "report": 4, "read_at": "2026-06-10T12:30:00+00:00" },
         { "reader": "omar", "report": 5, "read_at": "2026-06-08T12:00:00+00:00" },

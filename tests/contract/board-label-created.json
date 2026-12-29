@@ -1,0 +1,27 @@
+{
+    "data": {
+        "id": 4,
+        "labels": [
+            {
+                "id": 1,
+                "name": "Billing",
+                "color": "red"
+            },
+            {
+                "id": 2,
+                "name": "الفواتير والطباعة",
+                "color": "blue"
+            },
+            {
+                "id": 3,
+                "name": "Phones & tablets",
+                "color": "yellow"
+            },
+            {
+                "id": 4,
+                "name": "Speed",
+                "color": "green"
+            }
+        ]
+    }
+}

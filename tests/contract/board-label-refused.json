@@ -1,0 +1,21 @@
+{
+    "message": "Somebody else has changed this in the meantime. This is how it stands now.",
+    "code": "gone",
+    "data": [
+        {
+            "id": 1,
+            "name": "Billing",
+            "color": "red"
+        },
+        {
+            "id": 2,
+            "name": "الفواتير والطباعة",
+            "color": "blue"
+        },
+        {
+            "id": 3,
+            "name": "Phones & tablets",
+            "color": "yellow"
+        }
+    ]
+}

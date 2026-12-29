@@ -14,6 +14,14 @@
                 </button>
             @endforeach
         </div>
+        @if ($labels !== [])
+            <select class="fb-select fb-kanban__label" aria-label="{{ __('feedback-board::feedback-board.plan.filter_label') }}" wire:change="filterLabel($event.target.value)">
+                <option value="" @selected($label === null)>{{ __('feedback-board::feedback-board.plan.all_labels') }}</option>
+                @foreach ($labels as $id => $one)
+                    <option value="{{ $id }}" @selected($label === $id)>{{ $one['name'] }}</option>
+                @endforeach
+            </select>
+        @endif
         @if (\YousefAman\FeedbackBoard\Mcp\AgentAccess::available())
             @livewire('feedback-board::agent-keys')
         @endif
@@ -121,7 +129,7 @@
                 </header>
                 <div class="fb-col__body">
                     @forelse ($items as $item)
-                        @php($card = $cards[$item->id])
+                        @php([$card, $plan] = [$cards[$item->id], $plans[$item->id]])
                         <div class="fb-card" wire:key="k-{{ $item->id }}" data-report="{{ $item->id }}" data-shown="{{ $status }}"
                              role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                              wire:click="open({{ $item->id }})"
@@ -151,9 +159,22 @@
                                         <span class="fb-badge fb-badge--info fb-card__prio">{{ __('feedback-board::feedback-board.outcomes.ready') }}</span>
                                     @endif
                                 </div>
+                                @if ($plan['labels'] !== [])
+                                    <div class="fb-tags">
+                                        @foreach ($plan['labels'] as $id)
+                                            <x-feedback-board::tag :label="$labels[$id]" />
+                                        @endforeach
+                                    </div>
+                                @endif
                                 <p class="fb-card__title" dir="auto">{{ $item->title }}</p>
                                 <div class="fb-card__foot">
                                     <span class="fb-card__ref">#{{ $item->id }}</span>
+                                    @if ($plan['due_on'] !== null)
+                                        <x-feedback-board::due :item="$item" />
+                                    @endif
+                                    @if ($plan['tasks'] !== null)
+                                        <span @class(['fb-card__stat', 'fb-card__stat--done' => $plan['tasks']['done'] === $plan['tasks']['total']])><x-feedback-board::icon name="check-circle" /><span aria-hidden="true" dir="ltr">{{ $plan['tasks']['done'] }}/{{ $plan['tasks']['total'] }}</span><span class="fb-sr-only">{{ __('feedback-board::feedback-board.plan.progress', $plan['tasks']) }}</span></span>
+                                    @endif
                                     @if ($item->replies_count > 0)
                                         <span class="fb-card__stat"><x-feedback-board::icon name="chat-bubble-oval-left-ellipsis" /><span aria-hidden="true">{{ $item->replies_count }}</span><span class="fb-sr-only">{{ __('feedback-board::feedback-board.kanban.comments', ['count' => $item->replies_count]) }}</span></span>
                                     @endif
@@ -171,6 +192,17 @@
                                         @if ($card['assignee'] !== null)
                                             <x-feedback-board::avatar :name="$card['assignee']" />
                                             <span class="fb-sr-only">{{ __('feedback-board::feedback-board.kanban.assignee', ['name' => $card['assignee']]) }}</span>
+                                        @endif
+                                        {{-- Without the assignee, who stands beside them. --}}
+                                        @php($members = array_values(array_diff($plan['members'], [$card['assignee']])))
+                                        @if ($members !== [])
+                                            @foreach (array_slice($members, 0, 3) as $member)
+                                                <x-feedback-board::avatar :name="$member" />
+                                            @endforeach
+                                            @if (count($members) > 3)
+                                                <span class="fb-card__more" aria-hidden="true">+{{ count($members) - 3 }}</span>
+                                            @endif
+                                            <span class="fb-sr-only">{{ __('feedback-board::feedback-board.plan.members') }}: {{ implode(', ', $members) }}</span>
                                         @endif
                                     </span>
                                 </div>

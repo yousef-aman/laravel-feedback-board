@@ -10,9 +10,11 @@ import { EditsProvider } from '../parts/EditText'
 import { LightboxProvider, Thumb } from '../parts/Lightbox'
 import { LoadFailed } from '../parts/LoadFailed'
 import { useScreen } from '../ScreenRoot'
+import { Checklists } from './Checklists'
 import { Context, Description, Gallery, Headline, PullRequest } from './Facts'
 import { Feed, useActivities } from './Feed'
 import { AnswerBadge, PRIORITIES, reason, refusalOf, STATUSES } from './labels'
+import { Plan } from './Plan'
 import { PreparedReply } from './PreparedReply'
 import type { Note, Reports } from './useReports'
 
@@ -49,7 +51,7 @@ interface DetailsProps extends OpeningProps {
 
 function Details({ report, reports, draft, onDraft, titleId, closeButton, onClose, children }: DetailsProps) {
     const screen = useScreen<BoardScreenConfig>()
-    const { api, t } = screen
+    const { api, config, t } = screen
     const uid = useId()
     const { id, status, priority, reporter, assignee, answer, cover } = report
     const { internal, sending } = draft
@@ -72,12 +74,18 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
         reports.dismiss(id)
     }
 
-    async function change(run: () => Promise<void>): Promise<void> {
+    async function change(run: () => Promise<void>): Promise<boolean> {
         begin()
-        await run().catch((error: unknown) => {
+        try {
+            await run()
+
+            return true
+        } catch (error) {
             const say = refusalOf(error) === 'busy' ? setNotice : setProblem
             say(reason(screen, error, id, 'outcomes.busy'))
-        })
+
+            return false
+        }
     }
 
     async function assign(assignee: 'me' | null): Promise<void> {
@@ -201,8 +209,10 @@ function Details({ report, reports, draft, onDraft, titleId, closeButton, onClos
                                 )}
                             </div>
                         </div>
+                        {config.planning === true && <Plan report={report} reports={reports} change={change} />}
                     </div>
                     <Description report={report} />
+                    {config.planning === true && <Checklists report={report} reports={reports} change={change} />}
                     <Gallery files={report.attachments} />
                     <Context rows={report.context} />
                     <PullRequest url={report.pull_request} />

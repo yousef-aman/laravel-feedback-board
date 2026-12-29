@@ -87,6 +87,7 @@
                         @endif
                     </div>
                 </div>
+                @includeWhen($plan !== null, 'feedback-board::partials.plan')
             </div>
 
             <section class="fb-section">
@@ -102,6 +103,8 @@
                     <p class="fb-prose" dir="auto">{{ __('feedback-board::feedback-board.item.no_description') }}</p>
                 @endif
             </section>
+
+            @includeWhen($plan !== null, 'feedback-board::partials.checklists')
 
             @if ($gallery->isNotEmpty())
                 <section class="fb-section">

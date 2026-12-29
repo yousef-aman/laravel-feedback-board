@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Support;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /** Display names for the people on a report: users of the host app, whatever their columns. */
 final class Person
@@ -23,6 +24,27 @@ final class Person
         $id ??= $model?->getKey();
 
         return $id === null || $id === '' ? null : '#'.$id;
+    }
+
+    /**
+     * One query for each type; whoever is not found is left out.
+     *
+     * @param  iterable<array{0: string, 1: int|string}>  $people  type and id
+     * @return list<Model>
+     */
+    public static function find(iterable $people): array
+    {
+        $models = [];
+
+        foreach (collect($people)->groupBy(fn (array $person) => $person[0]) as $type => $rows) {
+            $class = Relation::getMorphedModel($type) ?? $type;
+
+            if (is_subclass_of($class, Model::class)) {
+                array_push($models, ...$class::query()->whereKey($rows->pluck(1)->unique()->values()->all())->get());
+            }
+        }
+
+        return $models;
     }
 
     /** One letter for an avatar: a single code point, never two joined Arabic letters. */

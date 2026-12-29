@@ -59,6 +59,7 @@ it('gives the whole report as values', function () {
             'created_at' => '2026-10-31T12:00:00+00:00', 'attachments' => [$files['trace.png']], 'written_by' => null,
         ]],
         'prepared' => null,
+        'labels' => [], 'due_on' => null, 'members' => [], 'checklists' => [],
     ]]);
 });
 
@@ -101,6 +102,10 @@ it('says what each activity did in values, not in words', function (ActivityActi
     'assigned to someone who is gone' => [ActivityAction::Assigned, ['properties' => ['assignee_id' => 99, 'assignee_type' => TestUser::class]], ['assignee' => '#99']],
     'assigned, in an old entry' => [ActivityAction::Assigned, [], []],
     'unassigned' => [ActivityAction::Assigned, ['properties' => ['assignee_id' => null, 'assignee_type' => null]], ['action' => 'unassigned']],
+    'a due date' => [ActivityAction::DueChanged, ['properties' => ['from' => null, 'to' => '2026-11-05']], ['to' => '2026-11-05']],
+    'no due date' => [ActivityAction::DueChanged, ['properties' => ['from' => '2026-11-05', 'to' => null]], []],
+    'a member' => [ActivityAction::MemberAdded, ['properties' => ['assignee_id' => 'sara', 'assignee_type' => TestUser::class]], ['assignee' => 'Sara']],
+    'a member who is gone' => [ActivityAction::MemberRemoved, ['properties' => ['assignee_id' => 99, 'assignee_type' => TestUser::class]], ['assignee' => '#99']],
     'a priority' => [ActivityAction::PriorityChanged, ['properties' => ['from' => 'low', 'to' => 'high']], ['to' => 'high']],
     'no priority' => [ActivityAction::PriorityChanged, ['properties' => ['from' => 'low', 'to' => null]], []],
     'a type' => [ActivityAction::TypeChanged, ['properties' => ['from' => 'bug', 'to' => 'feature']], ['to' => 'feature']],
@@ -285,6 +290,7 @@ it('runs the same number of queries for 3 comments and for 12', function () {
     };
 
     $add(3);
+    $queries(); // the first one also looks at the table's columns
     $three = $queries();
     $add(9);
 

@@ -43,6 +43,7 @@ final class ScreenConfig
         return [
             ...self::shared($board, ScreenStrings::board()),
             'agents' => AgentKeyAccess::allows($user) ? ['levels' => array_column(AgentKeyAccess::levels(), 'value')] : null,
+            'planning' => FeedbackItem::storesPlans(),
         ];
     }
 

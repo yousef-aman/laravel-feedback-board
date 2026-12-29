@@ -51,6 +51,7 @@ final class DeveloperReportDocument
                     : self::activity($entry))
                 ->all(),
             'prepared' => $prepared === null ? null : self::prepared($prepared),
+            ...PlanDocuments::of($item),
         ];
     }
 
@@ -102,7 +103,7 @@ final class DeveloperReportDocument
             'to' => match ($activity->action) {
                 ActivityAction::StatusChanged => $activity->to_status?->value,
                 ActivityAction::PriorityChanged => FeedbackPriority::tryFrom((string) $to)?->value,
-                ActivityAction::TypeChanged => is_string($to) ? $to : null,
+                ActivityAction::TypeChanged, ActivityAction::DueChanged => is_string($to) ? $to : null,
                 default => null,
             },
             'assignee' => $entry['assignee'],

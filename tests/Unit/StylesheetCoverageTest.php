@@ -1,6 +1,6 @@
 <?php
 
-use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer};
+use YousefAman\FeedbackBoard\Enums\{FeedbackPriority, FeedbackStatus, FeedbackType, LabelColor, ReporterAnswer};
 use YousefAman\FeedbackBoard\Support\Ui;
 
 /** @return list<string> every .fb-* class name that has at least one rule */
@@ -48,6 +48,7 @@ it('styles every dynamic badge, dot and comment variant the enums can produce', 
         ...array_map(fn ($c) => 'fb-dot--'.$c, array_map(fn ($s) => $s->color(), FeedbackStatus::cases())),
         ...array_map(fn ($t) => 'fb-type-icon--'.$t->value, FeedbackType::cases()),
         ...array_map(fn ($n) => 'fb-avatar--'.$n, range(1, 4)),
+        ...array_map(fn ($c) => 'fb-tag--'.$c->value, LabelColor::cases()),
     ];
 
     expect(array_values(array_diff(array_unique($expected), fbStyledClasses())))->toBe([]);
@@ -74,6 +75,7 @@ it('styles nothing that no view uses', function () {
         ...array_map(fn ($s) => 'fb-dot--'.$s->color(), FeedbackStatus::cases()),
         ...array_map(fn ($t) => 'fb-type-icon--'.$t->value, FeedbackType::cases()),
         ...array_map(fn ($n) => 'fb-avatar--'.$n, range(1, 4)),
+        ...array_map(fn ($c) => 'fb-tag--'.$c->value, LabelColor::cases()),
     ];
 
     $unused = array_values(array_diff(fbStyledClasses(), array_unique($used), $dynamic));

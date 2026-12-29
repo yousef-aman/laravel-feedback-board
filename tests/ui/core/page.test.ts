@@ -1,6 +1,6 @@
 // @vitest-environment-options {"url": "http://localhost/"}
 import { beforeEach, describe, expect, it } from 'vitest'
-import { reportInAddress, setInAddress, typeInAddress } from '../../../ui/core/page'
+import { labelInAddress, reportInAddress, setInAddress, typeInAddress } from '../../../ui/core/page'
 
 function visit(path: string, state: unknown = null): void {
     window.history.replaceState(state, '', path)
@@ -29,6 +29,16 @@ describe('reportInAddress', () => {
             expect(reportInAddress()).toBeNull()
         },
     )
+})
+
+describe('labelInAddress', () => {
+    it('reads the number of the label, not that of the report', () => {
+        visit('/board?report=42&label=3')
+        expect(labelInAddress()).toBe(3)
+
+        visit('/board?report=42&label=x')
+        expect(labelInAddress()).toBeNull()
+    })
 })
 
 describe('typeInAddress', () => {

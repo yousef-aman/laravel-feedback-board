@@ -156,6 +156,23 @@
             },
             "approved_by": null,
             "fingerprint": "HASH"
-        }
+        },
+        "labels": [
+            2
+        ],
+        "due_on": "2026-06-20",
+        "members": [
+            {
+                "key": "HASH",
+                "name": "Dana Reed"
+            }
+        ],
+        "checklists": [
+            {
+                "id": 3,
+                "title": "Later",
+                "tasks": []
+            }
+        ]
     }
 }

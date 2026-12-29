@@ -62,6 +62,14 @@ final class Time
             ->diffForHumans(['other' => $than, ...($absolute ? ['syntax' => CarbonInterface::DIFF_ABSOLUTE] : [])]);
     }
 
+    /** "Jun 20, 2026" in the app's language, from a stored "2026-06-20"; null when it is not a day. */
+    public static function day(mixed $value): ?string
+    {
+        return is_string($value) && Carbon::hasFormat($value, 'Y-m-d')
+            ? Carbon::createFromFormat('!Y-m-d', $value, 'UTC')->setLocalTranslator(self::translator(app()->getLocale()))->isoFormat('ll')
+            : null;
+    }
+
     /** "2 days 4 hours": at most two units in the app's language, rounded down to the minute, never under one. */
     public static function span(int $seconds): string
     {

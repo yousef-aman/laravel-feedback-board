@@ -1,14 +1,22 @@
-type Name = 'report' | 'type'
+type Name = 'report' | 'type' | 'label'
 
 function read(name: Name): string | null {
     return new URLSearchParams(window.location.search).get(name)
 }
 
-export function reportInAddress(): number | null {
-    const value = read('report') ?? ''
+function idIn(name: Name): number | null {
+    const value = read(name) ?? ''
     const id = Number(value)
 
     return /^\d+$/.test(value) && id > 0 && Number.isSafeInteger(id) ? id : null
+}
+
+export function reportInAddress(): number | null {
+    return idIn('report')
+}
+
+export function labelInAddress(): number | null {
+    return idIn('label')
 }
 
 export function typeInAddress(): string | null {

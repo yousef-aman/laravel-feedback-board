@@ -1,11 +1,12 @@
 import { memo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import type { BoardCard, IconName } from '../../core'
+import { day, serverNow, today } from '../../core'
+import type { BoardCard, IconName, Label, Status } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
 import { TYPE_ICONS } from '../parts/TypeIcon'
 import { useScreen } from '../ScreenRoot'
-import { AnswerBadge, PRIORITY_COLORS } from './labels'
+import { AnswerBadge, PRIORITY_COLORS, Tag } from './labels'
 
 function News({ news }: { news: NonNullable<BoardCard['news']> }) {
     const { t } = useScreen()
@@ -59,10 +60,74 @@ function Person({ role, name }: { role: 'reporter' | 'assignee'; name: string | 
     )
 }
 
-/** There can be hundreds, and a drag draws the columns again at every step. */
-export const Card = memo(function Card({ card, onOpen, away }: { card: BoardCard; onOpen: (id: number) => void; away: boolean }) {
+const MOST_MEMBERS = 3
+
+/** Without the assignee, who stands beside them. */
+function Members({ names }: { names: readonly string[] }) {
     const { t } = useScreen()
-    const { id, type, title, priority, reporter, assignee, cover, replies, internal, attachments, news, answer, prepared } = card
+
+    return names.length === 0 ? null : (
+        <>
+            {names.slice(0, MOST_MEMBERS).map((name, index) => (
+                <Avatar key={index} name={name} />
+            ))}
+            {names.length > MOST_MEMBERS && (
+                <span className="fb-card__more" aria-hidden="true">
+                    +{names.length - MOST_MEMBERS}
+                </span>
+            )}
+            <span className="fb-sr-only">
+                {t('plan.members')}: {names.join(', ')}
+            </span>
+        </>
+    )
+}
+
+/** The day has passed, and the work has not ended. */
+export function isOverdue({ due_on, status }: { due_on: string | null; status: Status }): boolean {
+    return due_on !== null && !['resolved', 'closed', 'declined'].includes(status) && due_on < today(serverNow())
+}
+
+/** The day work is due. Red says that it has passed, and a word does. */
+export function Due({ on, late, className = '' }: { on: string; late: boolean; className?: string }) {
+    const { config, t } = useScreen()
+
+    return (
+        <span className={`${late ? 'fb-due fb-due--late' : 'fb-due'} ${className}`.trim()}>
+            <Icon name="calendar" />
+            <span className="fb-sr-only">{t(late ? 'plan.overdue' : 'plan.due')}: </span>
+            <time dateTime={on}>{day(on, config.locale)}</time>
+        </span>
+    )
+}
+
+function Tasks({ done, total }: { done: number; total: number }) {
+    const { t } = useScreen()
+
+    return (
+        <span className={done === total ? 'fb-card__stat fb-card__stat--done' : 'fb-card__stat'}>
+            <Icon name="check-circle" />
+            <span aria-hidden="true" dir="ltr">
+                {done}/{total}
+            </span>
+            <span className="fb-sr-only">{t('plan.progress', { done, total })}</span>
+        </span>
+    )
+}
+
+interface CardProps {
+    card: BoardCard
+    /** Every label of the board. */
+    labels: readonly Label[]
+    onOpen: (id: number) => void
+    away: boolean
+}
+
+/** There can be hundreds, and a drag draws the columns again at every step. */
+export const Card = memo(function Card({ card, labels, onOpen, away }: CardProps) {
+    const { t } = useScreen()
+    const { id, type, title, priority, reporter, assignee, cover, replies, internal, attachments, news, answer, prepared, due_on, members, tasks } = card
+    const own = labels.filter((label) => card.labels.includes(label.id))
 
     function pressed(event: KeyboardEvent): void {
         if (event.key !== 'Enter' && event.key !== ' ') return
@@ -93,17 +158,27 @@ export const Card = memo(function Card({ card, onOpen, away }: { card: BoardCard
                     {answer !== null && <AnswerBadge answer={answer} className="fb-card__prio" />}
                     {prepared && <span className="fb-badge fb-badge--info fb-card__prio">{t('outcomes.ready')}</span>}
                 </div>
+                {own.length > 0 && (
+                    <div className="fb-tags">
+                        {own.map((label) => (
+                            <Tag key={label.id} label={label} />
+                        ))}
+                    </div>
+                )}
                 <p className="fb-card__title" dir="auto">
                     {title}
                 </p>
                 <div className="fb-card__foot">
                     <span className="fb-card__ref">#{id}</span>
+                    {due_on !== null && <Due on={due_on} late={isOverdue(card)} />}
+                    {tasks !== null && <Tasks {...tasks} />}
                     <Stat name="comments" icon="chat-bubble-oval-left-ellipsis" count={replies} />
                     <Stat name="attachments" icon="paper-clip" count={attachments} />
                     <Stat name="internal" icon="lock-closed" count={internal} />
                     <span className="fb-card__people">
                         <Person role="reporter" name={reporter} />
                         <Person role="assignee" name={assignee} />
+                        <Members names={members.filter((name) => name !== assignee)} />
                     </span>
                 </div>
             </div>

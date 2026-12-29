@@ -62,8 +62,11 @@
                   /* In Livewire 4, wire:loading puts back the disabled state that wire:submit gave to the send button. */
                   setTimeout(() => ours.forEach(({ id }) => document.querySelectorAll(`[wire\\:id='${id}'] form[wire\\:submit] [type=submit]`).forEach((button) => { button.disabled = false; })));
                   if (status !== 401 && status !== 419) return;
-                  /* A list saves at once, so what was chosen would look saved when the line is gone. */
-                  ours.forEach(({ id }) => document.querySelectorAll(`[wire\\:id='${id}'] select[wire\\:change] [selected]`).forEach((saved) => { saved.selected = true; }));
+                  /* A list and a checkbox save at once, so what was chosen would look saved when the line is gone. */
+                  ours.forEach(({ id }) => {
+                      document.querySelectorAll(`[wire\\:id='${id}'] select[wire\\:change] [selected]`).forEach((saved) => { saved.selected = true; });
+                      document.querySelectorAll(`[wire\\:id='${id}'] .fb-check input`).forEach((box) => { box.checked = box.defaultChecked; });
+                  });
                   const places = ours.map(place);
                   tell(places);
                   alone && places.every(Boolean) && preventDefault();

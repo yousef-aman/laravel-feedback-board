@@ -67,6 +67,28 @@ export function ago(iso: string, now: number, table: TimeTable | null, locale: s
         : worded(table.ago[unit], count)
 }
 
+/** A day without a time: `2026-06-20` as "Jun 20, 2026". */
+export function day(date: string, locale: string): string {
+    const time = Date.parse(`${date}T00:00:00Z`)
+    if (Number.isNaN(time)) return date
+
+    return new Intl.DateTimeFormat(readable(locale), {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        calendar: 'gregory',
+        numberingSystem: 'latn',
+        timeZone: 'UTC',
+    }).format(time)
+}
+
+/** Today where the reader is. */
+export function today(now: number): string {
+    const date = new Date(now)
+
+    return [String(date.getFullYear()).padStart(4, '0'), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+}
+
 /** At most two units, rounded down to the minute, never under one. */
 export function span(seconds: number, table: TimeTable | null, strings: StringTree, locale: string): string {
     const [first = '', second] = difference(0, Math.max(60, Math.floor(seconds / 60) * 60) * 1000).map(({ unit, count }) =>

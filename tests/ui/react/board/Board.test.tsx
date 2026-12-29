@@ -69,9 +69,12 @@ describe('a card', () => {
         expect(icon(five.querySelector('.fb-card__type'))).toBe('exclamation-triangle')
         expect(five.querySelector('.fb-card__title')?.textContent).toBe('Checkout adds the delivery fee twice')
         expect(five.querySelector('.fb-card__title')?.getAttribute('dir')).toBe('auto')
-        expect(texts('.fb-card__foot .fb-sr-only', five)).toEqual(['Comments: 4', 'Attachments: 6', 'Internal notes: 2', 'Reporter: Lena Hart', 'Assignee: Dana Reed'])
-        expect(texts('.fb-card__stat [aria-hidden]:not(svg)', five)).toEqual(['4', '6', '2'])
-        expect(texts('.fb-card__people .fb-avatar', five)).toEqual(['L', 'D'])
+        expect(texts('.fb-card__foot .fb-sr-only', five)).toEqual([
+            ...['Overdue: ', '2 of 4 done', 'Comments: 4', 'Attachments: 6', 'Internal notes: 2'],
+            ...['Reporter: Lena Hart', 'Assignee: Dana Reed', 'Members: عمر الزهراني'],
+        ])
+        expect(texts('.fb-card__stat [aria-hidden]:not(svg)', five)).toEqual(['2/4', '4', '6', '2'])
+        expect(texts('.fb-card__people .fb-avatar', five)).toEqual(['L', 'D', 'ع'])
     })
 
     it('leaves out what a report does not have', async () => {

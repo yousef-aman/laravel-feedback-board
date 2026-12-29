@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react'
-import { setInAddress, typeInAddress } from '../../core'
-import type { BoardCard, BoardScreenConfig, ReportType } from '../../core'
+import { labelInAddress, setInAddress, typeInAddress } from '../../core'
+import type { BoardCard, BoardScreenConfig, Label, ReportType } from '../../core'
 import { Icon } from '../Icon'
 import { Appbar } from '../parts/Appbar'
 import { LoadFailed } from '../parts/LoadFailed'
@@ -43,6 +43,33 @@ function Filters({ cards, type, onType }: FiltersProps) {
     )
 }
 
+interface LabelFilterProps {
+    labels: readonly Label[]
+    /** The one whose cards are shown; undefined for all. */
+    label: Label | undefined
+    onLabel: (id: number | null) => void
+}
+
+function LabelFilter({ labels, label, onLabel }: LabelFilterProps) {
+    const { t } = useScreen()
+
+    return labels.length === 0 ? null : (
+        <select
+            className="fb-select fb-kanban__label"
+            aria-label={t('plan.filter_label')}
+            value={label?.id ?? ''}
+            onChange={({ currentTarget: { value } }) => onLabel(value === '' ? null : Number(value))}
+        >
+            <option value="">{t('plan.all_labels')}</option>
+            {labels.map(({ id, name }) => (
+                <option key={id} value={id}>
+                    {name}
+                </option>
+            ))}
+        </select>
+    )
+}
+
 function Kanban() {
     const { agents } = useScreen<BoardScreenConfig>().config
     const reports = useReports()
@@ -54,6 +81,7 @@ function Kanban() {
 
         return isOneOf(TYPES, asked) ? asked : null
     })
+    const [labelId, setLabelId] = useState(labelInAddress)
     if (data === null) return error === null ? null : <LoadFailed error={error} onRetry={reload} />
 
     function filter(next: ReportType | null): void {
@@ -61,6 +89,16 @@ function Kanban() {
         setInAddress('type', next)
         setType(next)
     }
+
+    function filterLabel(next: number | null): void {
+        reports.dismiss()
+        setInAddress('label', next)
+        setLabelId(next)
+    }
+
+    // One that somebody deleted hides nothing.
+    const label = data.labels.find(({ id }) => id === labelId)
+    const cards = label === undefined ? data.reports : data.reports.filter((card) => card.labels.includes(label.id))
 
     function close(): void {
         // Not the card that was pressed: a new status draws another one in its column.
@@ -71,7 +109,8 @@ function Kanban() {
     return (
         <>
             <div className="fb-kanban__bar">
-                <Filters cards={data.reports} type={type} onType={filter} />
+                <Filters cards={cards} type={type} onType={filter} />
+                <LabelFilter labels={data.labels} label={label} onLabel={filterLabel} />
                 {agents !== null && <AgentKeys levels={agents.levels} />}
             </div>
             <Numbers numbers={data.numbers} />
@@ -81,7 +120,7 @@ function Kanban() {
                     {reports.problem.text}
                 </p>
             )}
-            <Columns cards={type === null ? data.reports : data.reports.filter((card) => card.type === type)} onOpen={reports.open} onMove={reports.move} />
+            <Columns cards={type === null ? cards : cards.filter((card) => card.type === type)} labels={data.labels} onOpen={reports.open} onMove={reports.move} />
             <ReportDialog reports={reports} onClose={close} />
         </>
     )

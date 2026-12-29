@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, ReporterAnswer, TextFormat};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
 use YousefAman\FeedbackBoard\Mcp\AgentAccess;
-use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
+use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackChecklist, FeedbackComment, FeedbackItem, FeedbackTask};
 use YousefAman\FeedbackBoard\Support\Person;
 
 final class ReportPresenter
@@ -44,6 +44,7 @@ final class ReportPresenter
             'type' => $item->type->value,
             'status' => $item->status->value,
             'priority' => $item->priority?->value,
+            ...self::plan($item),
             'created_at' => $item->created_at?->toIso8601String(),
             'page_url' => self::pageUrl($item->meta['url'] ?? null),
             'locale' => self::text($item->meta['locale'] ?? null),
@@ -208,6 +209,21 @@ final class ReportPresenter
             'has_image' => $reply->hasImage(),
             'prepared_at' => $reply->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @return array{labels?: list<string>, due_on?: string, checklists?: list<array<string, mixed>>} */
+    private static function plan(FeedbackItem $item): array
+    {
+        return ! FeedbackItem::storesPlans() ? [] : array_filter([
+            'labels' => $item->labels()->get()->pluck('name')->all(),
+            'due_on' => $item->dueOn(),
+            'checklists' => $item->checklists()->with('tasks')->get()
+                ->map(fn (FeedbackChecklist $list) => [
+                    'title' => $list->title,
+                    'tasks' => $list->tasks->map(fn (FeedbackTask $task) => ['text' => $task->text, 'done' => $task->done])->all(),
+                ])
+                ->all(),
+        ]);
     }
 
     /** @return array<string, string>|null */

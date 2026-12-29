@@ -14,7 +14,7 @@ use YousefAman\FeedbackBoard\Actions\{ApplyTriageSuggestion, ApproveOutcomeReply
 use YousefAman\FeedbackBoard\Destinations\Support\DeliveryError;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, TextFormat};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Livewire\Concerns\{EditsTexts, LeadsToWrongField, WithStagedUploads};
+use YousefAman\FeedbackBoard\Livewire\Concerns\{EditsTexts, LeadsToWrongField, PlansReport, WithStagedUploads};
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
 use YousefAman\FeedbackBoard\Runner\Support\RunnerGate;
@@ -25,6 +25,7 @@ class FeedbackDetail extends Component
 {
     use EditsTexts;
     use LeadsToWrongField;
+    use PlansReport;
     use WithStagedUploads;
 
     public FeedbackItem $item;
@@ -268,6 +269,7 @@ class FeedbackDetail extends Component
             'preparedApprover' => $prepared?->approvedBy !== null ? Person::name($prepared->approvedBy, $prepared->approved_by_id) : null,
             'preparedAuthor' => $prepared !== null ? Person::name($prepared->preparedBy, $prepared->prepared_by_id) : null,
             'sentReplies' => PreparedReplies::sent($this->item),
+            ...$this->planData(),
         ]);
     }
 

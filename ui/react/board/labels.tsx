@@ -1,5 +1,5 @@
 import { ReportApiError } from '../../core'
-import type { Priority, RefusalCode, ReporterAnswer, ReportType, Status } from '../../core'
+import type { Label, LabelColor, Priority, RefusalCode, ReporterAnswer, ReportType, Status } from '../../core'
 import { STATUS_COLORS } from '../parts/StatusBadge'
 import { TYPE_ICONS } from '../parts/TypeIcon'
 import { useScreen } from '../ScreenRoot'
@@ -11,6 +11,7 @@ export const PRIORITY_COLORS: Readonly<Record<Priority, string>> = { low: 'gray'
 export const STATUSES = Object.keys(STATUS_COLORS) as Status[]
 export const TYPES = Object.keys(TYPE_ICONS) as ReportType[]
 export const PRIORITIES = Object.keys(PRIORITY_COLORS) as Priority[]
+export const LABEL_COLORS: readonly LabelColor[] = ['gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink']
 
 export function isOneOf<T extends string>(values: readonly T[], value: string | null): value is T {
     return (values as readonly (string | null)[]).includes(value)
@@ -30,9 +31,19 @@ export function reason({ t, errorText }: Pick<Screen, 't' | 'errorText'>, error:
     const code = refusalOf(error)
     if (code === 'reopened') return t('answer.move_refused', { id })
     if (code === 'busy') return t(busy)
-    if (code === 'gone' || code === 'changed' || code === 'approver_gone') return t(`outcomes.${code}`)
+    // Only the server knows what it was: a prepared reply, or a label, a person or a task.
+    if (code === 'gone') return (error as ReportApiError).message
+    if (code === 'changed' || code === 'approver_gone') return t(`outcomes.${code}`)
 
     return errorText(error, 'write')
+}
+
+export function Tag({ label: { name, color } }: { label: Label }) {
+    return (
+        <span className={`fb-tag fb-tag--${color}`} dir="auto">
+            {name}
+        </span>
+    )
 }
 
 /** What the reporter said to "Did this fix the problem?". */

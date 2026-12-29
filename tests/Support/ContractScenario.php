@@ -9,7 +9,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Mcp\Server;
 use PHPUnit\Framework\Assert;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackComment, FeedbackItem, FeedbackPreparedReply, FeedbackRead};
+use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackChecklist, FeedbackComment, FeedbackItem, FeedbackLabel, FeedbackMember, FeedbackPreparedReply, FeedbackRead, FeedbackTask};
 use YousefAman\FeedbackBoard\Tests\Guards\TestClient;
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
@@ -117,6 +117,9 @@ final class ContractScenario
         array_map($this->insertAgentKey(...), $this->data['agent_keys']);
         array_map($this->insertPreparedReply(...), $this->data['prepared_replies']);
         array_map($this->insertRead(...), $this->data['reads']);
+        array_map($this->insertLabel(...), $this->data['labels']);
+        array_map($this->insertMember(...), $this->data['members']);
+        array_map($this->insertChecklist(...), $this->data['checklists']);
     }
 
     private function insertReport(array $row): void
@@ -132,6 +135,7 @@ final class ContractScenario
             'description' => $row['description'],
             'description_format' => $row['description_format'] ?? null,
             'edited_at' => $row['edited_at'] ?? null,
+            'due_on' => $row['due_on'] ?? null,
             ...$this->morph('reporter', $row['reporter']),
             'reporter_name' => $reporter?->name,
             'reporter_email' => $reporter?->email,
@@ -217,7 +221,7 @@ final class ContractScenario
     private function insertActivity(array $row): void
     {
         $byStatus = in_array($row['action'], ['created', 'status_changed'], true);
-        $assignee = $this->morph('assignee', $row['assignee'] ?? null);
+        $assignee = $this->morph('assignee', $row['assignee'] ?? $row['member'] ?? null);
 
         $this->store(new FeedbackActivity, [
             'id' => $row['id'],
@@ -227,8 +231,8 @@ final class ContractScenario
             'from_status' => $byStatus ? $row['from'] : null,
             'to_status' => $byStatus ? $row['to'] : null,
             'properties' => match ($row['action']) {
-                'assigned', 'unassigned' => $assignee,
-                'priority_changed', 'type_changed' => ['from' => $row['from'], 'to' => $row['to']],
+                'assigned', 'unassigned', 'member_added', 'member_removed' => $assignee,
+                'priority_changed', 'type_changed', 'due_changed' => ['from' => $row['from'], 'to' => $row['to']],
                 'reporter_reopened' => ['comment_id' => $row['comment']],
                 default => null,
             },
@@ -291,6 +295,26 @@ final class ContractScenario
     }
 
     /** @return array<string, string|int|null> */
+    private function insertLabel(array $row): void
+    {
+        $this->store($label = new FeedbackLabel, ['id' => $row['id'], 'name' => $row['name'], 'color' => $row['color']]);
+        FeedbackItem::findMany($row['reports'])->each(fn (FeedbackItem $item) => $item->labels()->attach($label));
+    }
+
+    private function insertMember(array $row): void
+    {
+        $this->store(new FeedbackMember, ['feedback_item_id' => $row['report'], ...$this->morph('member', $row['person'])]);
+    }
+
+    private function insertChecklist(array $row): void
+    {
+        $this->store(new FeedbackChecklist, ['id' => $row['id'], 'feedback_item_id' => $row['report'], 'title' => $row['title']]);
+
+        foreach ($row['tasks'] as $index => $task) {
+            $this->store(new FeedbackTask, ['feedback_checklist_id' => $row['id'], 'position' => $index + 1, ...$task]);
+        }
+    }
+
     private function morph(string $relation, ?string $person): array
     {
         $model = $person === null ? null : $this->people[$person];

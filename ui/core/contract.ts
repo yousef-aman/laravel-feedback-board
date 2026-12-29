@@ -8,6 +8,7 @@ export type AuthorRole = 'reporter' | 'developer' | 'ai'
 export type ReporterAnswer = 'fixed' | 'not_fixed'
 export type TextFormat = 'plain' | 'markdown'
 export type AgentLevel = 'notes' | 'drafts' | 'send'
+export type LabelColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink'
 
 export interface Attachment {
     id: number
@@ -75,6 +76,32 @@ export interface ReportsScreenConfig extends ScreenConfig {
 export interface BoardScreenConfig extends ScreenConfig {
     /** Null when agents cannot connect. */
     agents: { levels: readonly AgentLevel[] } | null
+    /** Whether the server stores labels, due dates, members and checklists. */
+    planning?: boolean | undefined
+}
+
+export interface Label {
+    id: number
+    name: string
+    color: LabelColor
+}
+
+/** A developer, by a key that means nothing outside this screen. */
+export interface Person {
+    key: string
+    name: string
+}
+
+export interface Task {
+    id: number
+    text: string
+    done: boolean
+}
+
+export interface Checklist {
+    id: number
+    title: string
+    tasks: readonly Task[]
 }
 
 export interface ReportRow {
@@ -134,6 +161,13 @@ export interface BoardCard {
     answer: ReporterAnswer | null
     /** A reply an agent wrote waits for a person. */
     prepared: boolean
+    /** Ids of the board's labels. */
+    labels: readonly number[]
+    /** A day: `2026-06-20`. */
+    due_on: string | null
+    members: readonly string[]
+    /** Of every checklist together; null without a task. */
+    tasks: { done: number; total: number } | null
 }
 
 /** The cards right above and right below the place a card is put at. */
@@ -154,6 +188,7 @@ export interface BoardNumbers {
 export interface BoardDocument {
     /** Every report: the newest first, except those a developer has put elsewhere in their column. */
     reports: readonly BoardCard[]
+    labels: readonly Label[]
     numbers: BoardNumbers
 }
 
@@ -192,6 +227,9 @@ export type ActivityAction =
     | 'type_changed'
     | 'reporter_confirmed'
     | 'reporter_reopened'
+    | 'due_changed'
+    | 'member_added'
+    | 'member_removed'
 
 export interface FeedActivity {
     kind: 'activity'
@@ -199,8 +237,9 @@ export interface FeedActivity {
     action: ActivityAction
     actor: string | null
     from: Status | null
-    /** A status, priority or type value, by the action; null for a cleared priority. */
+    /** A status, priority or type value or a day, by the action; null for one that was cleared. */
     to: string | null
+    /** The person who was assigned, added or removed. */
     assignee: string | null
     created_at: string | null
 }
@@ -237,6 +276,10 @@ export interface DeveloperReport extends TextState {
     /** Newest first. */
     feed: readonly FeedEntry[]
     prepared: PreparedReply | null
+    labels: readonly number[]
+    due_on: string | null
+    members: readonly Person[]
+    checklists: readonly Checklist[]
 }
 
 /** A report's own text after an edit. */

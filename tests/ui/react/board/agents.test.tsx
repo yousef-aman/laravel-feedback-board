@@ -67,6 +67,7 @@ describe('the button', () => {
         const bar = document.querySelector('.fb-kanban__bar')
         expect(Array.from(bar?.children ?? []).map((element) => [element.tagName, element.className])).toEqual([
             ['DIV', 'fb-filters'],
+            ['SELECT', 'fb-select fb-kanban__label'],
             ['DIV', ''],
         ])
         expect(button('Connect your agent').className).toBe('fb-btn fb-btn--sm')
@@ -76,7 +77,7 @@ describe('the button', () => {
     it('is not there for anybody else', async () => {
         await draw(boardConfig({ agents: null }))
         expect(screen.queryByRole('button', { name: 'Connect your agent' })).toBeNull()
-        expect(document.querySelector('.fb-kanban__bar')?.children).toHaveLength(1)
+        expect(document.querySelector('.fb-kanban__bar')?.children).toHaveLength(2)
     })
 })
 

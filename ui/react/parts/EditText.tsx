@@ -1,9 +1,9 @@
-import { createContext, useCallback, useContext, useId, useRef, useState } from 'react'
+import { createContext, useContext, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { attachAll, attachToComment, attachToReport, BLANK, editComment, editReport, filesBeside, imagesIn, ReportApiError } from '../../core'
 import type { Attachment, CommentText, ReportText, TextState, Written } from '../../core'
 import { useScreen } from '../ScreenRoot'
-import { isFocusFree } from '../useFocusBack'
+import { useFocusOnReturn } from '../useFocusBack'
 import { TextField } from './TextField'
 import { useImageCheck } from './useImageCheck'
 
@@ -78,12 +78,7 @@ export function EditTools({ sent }: { sent: SentText }) {
     const { all, put } = useEdits()
     const { title, text, format, edited_at, editable } = sent
     const editing = all[keyOf(sent)] !== undefined
-    const wasEditing = useRef(editing)
-    const takeFocus = useCallback((button: HTMLButtonElement | null) => {
-        // It is back in the place of the form that had the focus.
-        if (button !== null && wasEditing.current && isFocusFree(button)) button.focus({ preventScroll: true })
-        wasEditing.current = button === null
-    }, [])
+    const takeFocus = useFocusOnReturn(editing)
 
     return (
         <>

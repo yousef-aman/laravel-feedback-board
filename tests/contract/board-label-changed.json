@@ -1,0 +1,19 @@
+{
+    "data": [
+        {
+            "id": 1,
+            "name": "Checkout",
+            "color": "orange"
+        },
+        {
+            "id": 2,
+            "name": "الفواتير والطباعة",
+            "color": "blue"
+        },
+        {
+            "id": 3,
+            "name": "Phones & tablets",
+            "color": "yellow"
+        }
+    ]
+}

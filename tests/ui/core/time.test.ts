@@ -4,7 +4,7 @@ import en from '../../../resources/time/en.json'
 import pl from '../../../resources/time/pl.json'
 import ru from '../../../resources/time/ru.json'
 import type { TimePatterns, TimeTable, TimeUnit } from '../../../ui/core/contract'
-import { ago, span } from '../../../ui/core/time'
+import { ago, day, span, today } from '../../../ui/core/time'
 
 const UNITS: readonly TimeUnit[] = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second']
 const strings = { numbers: { two_units: ':first :second' } }
@@ -124,4 +124,25 @@ describe('span', () => {
         expect(span(2 * 86400 + 4 * 3600, null, strings, 'en')).toBe('2 days 4 hours')
         expect(span(3600, null, strings, 'sr@latin')).toBe('1 hour')
     })
+})
+
+describe('day', () => {
+    it.each([
+        ['en', 'Jun 20, 2026'],
+        ['de', '20. Juni 2026'],
+        ['ar-SA', '20 يونيو 2026'],
+        ['fa', '20 ژوئن 2026'],
+        ['sr@latin', 'Jun 20, 2026'],
+    ])('is written with the year, of the same calendar and digits everywhere: %s', (locale, text) => {
+        expect(day('2026-06-20', locale)).toBe(text)
+    })
+
+    it('shows what it cannot read as it is', () => {
+        expect(day('soon', 'en')).toBe('soon')
+    })
+})
+
+it('knows which day it is for the reader', () => {
+    expect(today(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05')
+    expect(today(new Date(2026, 0, 6).getTime())).toBe('2026-01-06')
 })

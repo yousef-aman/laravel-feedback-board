@@ -21,13 +21,13 @@ final class ScreenStrings
     ];
 
     private const BOARD = [
-        'priority', 'activity.someone', 'activity.sentence', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board',
+        'priority', 'activity.someone', 'activity.sentence', 'kanban', 'numbers', 'detail', 'agents', 'outcomes', 'board', 'plan',
         'item.description', 'item.no_description', 'destinations.pull_request',
     ];
 
     /** Of those groups, what only the Livewire board or the server says. */
     private const ELSEWHERE = [
-        'detail.send_github', 'detail.send_github_confirm', 'detail.github_queued', 'board.context_errors', 'outcomes.image_type_unknown',
+        'detail.send_github', 'detail.send_github_confirm', 'detail.github_queued', 'board.context_errors', 'outcomes.image_type_unknown', 'plan.gone', 'outcomes.gone',
     ];
 
     /** @return array<string, mixed> */

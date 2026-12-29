@@ -298,6 +298,15 @@
     color: var(--_fb-accent-contrast);
 }
 
+.fb-btn--danger {
+    color: var(--_fb-danger-fg);
+}
+
+.fb-btn--danger:hover {
+    border-color: currentColor;
+    color: var(--_fb-danger-fg);
+}
+
 .fb-btn--sm {
     min-height: 1.875rem;
     padding: 0.25rem 0.625rem;
@@ -2352,7 +2361,8 @@
 }
 
 /* The dragged card waits out of sight in its old place; the gap is where it would land. */
-.fb-card--away {
+.fb-card--away,
+.fb-task--away {
     position: absolute;
     inset-block-start: 0;
     visibility: hidden;
@@ -2520,9 +2530,319 @@
     margin-inline-start: -0.375rem;
 }
 
+.fb-card__more {
+    margin-inline-start: 0.25rem;
+    font-weight: 600;
+}
+
+.fb-card__stat--done {
+    color: var(--_fb-success-fg);
+}
+
 @media (max-width: 35rem) {
     .fb-kanban__columns {
         grid-auto-columns: 15.5rem;
+    }
+}
+
+/* ---------- Labels, the due date, members and checklists ---------- */
+
+.fb-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-inline-size: 0;
+}
+
+/* One colour for both themes: the text keeps that of the surface, which the fill only tints. */
+.fb-tag {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid rgb(var(--_fb-tag) / 0.55);
+    border-radius: 0.3125rem;
+    background: rgb(var(--_fb-tag) / 0.2);
+    color: var(--_fb-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-tag--gray {
+    --_fb-tag: 113 113 122;
+}
+
+.fb-tag--red {
+    --_fb-tag: 239 68 68;
+}
+
+.fb-tag--orange {
+    --_fb-tag: 249 115 22;
+}
+
+.fb-tag--yellow {
+    --_fb-tag: 234 179 8;
+}
+
+.fb-tag--green {
+    --_fb-tag: 34 197 94;
+}
+
+.fb-tag--blue {
+    --_fb-tag: 59 130 246;
+}
+
+.fb-tag--purple {
+    --_fb-tag: 168 85 247;
+}
+
+.fb-tag--pink {
+    --_fb-tag: 236 72 153;
+}
+
+.fb-due {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+.fb-due .fb-icon {
+    inline-size: 0.9375rem;
+    block-size: 0.9375rem;
+}
+
+.fb-due--late {
+    color: var(--_fb-danger-fg);
+    font-weight: 600;
+}
+
+.fb-member {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+/* What a property opens stands below all of them. */
+.fb-plan {
+    display: grid;
+    gap: 0.75rem;
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    padding: 0.875rem;
+    border: 1px solid var(--_fb-border);
+    border-radius: var(--_fb-radius-sm);
+    background: var(--_fb-surface-muted);
+}
+
+.fb-inline {
+    display: grid;
+    gap: 0.5rem;
+    min-inline-size: 0;
+}
+
+.fb-inline > .fb-input[type="date"] {
+    max-inline-size: 14rem;
+}
+
+.fb-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+    gap: 0.125rem 1rem;
+}
+
+.fb-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+}
+
+.fb-check {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 2.125rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.fb-check input {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: var(--_fb-accent);
+    cursor: pointer;
+    flex: none;
+}
+
+.fb-pencil {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--_fb-text-muted);
+    cursor: pointer;
+    flex: none;
+}
+
+.fb-pencil:hover {
+    background: var(--_fb-border);
+    color: var(--_fb-text);
+}
+
+.fb-pencil .fb-icon {
+    inline-size: 0.9375rem;
+    block-size: 0.9375rem;
+}
+
+.fb-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.fb-swatch {
+    position: relative;
+    display: inline-grid;
+    cursor: pointer;
+}
+
+.fb-swatch__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.fb-swatch__dot {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 3px solid var(--_fb-surface);
+    border-radius: 999px;
+    background: rgb(var(--_fb-tag));
+    forced-color-adjust: none;
+}
+
+.fb-swatch__input:checked + .fb-swatch__dot {
+    outline: 2px solid var(--_fb-text);
+}
+
+.fb-swatch__input:focus-visible + .fb-swatch__dot {
+    outline: 2px solid var(--_fb-ring);
+    outline-offset: 2px;
+}
+
+.fb-checklists {
+    display: grid;
+    gap: 1.25rem;
+    min-inline-size: 0;
+}
+
+.fb-progress {
+    display: block;
+    inline-size: 100%;
+    block-size: 0.5rem;
+    accent-color: var(--_fb-accent);
+}
+
+/* Positioned for the dragged task, which waits in it. */
+.fb-tasks {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+}
+
+.fb-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    padding-block: 0.125rem;
+    border-radius: 0.375rem;
+}
+
+.fb-task:hover {
+    background: var(--_fb-surface-muted);
+}
+
+.fb-task--editing {
+    display: block;
+    padding-block: 0.375rem;
+}
+
+.fb-task-gap {
+    min-block-size: 2rem;
+    border: 1px dashed var(--_fb-accent);
+    border-radius: 0.375rem;
+    background: var(--_fb-surface-muted);
+}
+
+.fb-task__grip {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 2.125rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--_fb-text-muted);
+    cursor: grab;
+    flex: none;
+}
+
+.fb-task__grip .fb-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+}
+
+.fb-task .fb-pencil {
+    block-size: 2.125rem;
+}
+
+.fb-task__done {
+    color: var(--_fb-text-muted);
+    text-decoration: line-through;
+}
+
+.fb-task-new {
+    display: flex;
+    gap: 0.5rem;
+    min-inline-size: 0;
+}
+
+.fb-task-new .fb-input {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.fb-task-new .fb-btn {
+    min-height: 2.5rem;
+}
+
+@media (pointer: coarse) {
+    .fb-check {
+        min-block-size: 2.75rem;
+    }
+
+    .fb-pencil,
+    .fb-task__grip,
+    .fb-task .fb-pencil {
+        inline-size: 2.5rem;
+        block-size: 2.75rem;
     }
 }
 
@@ -3161,6 +3481,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1rem;
+}
+
+/* Beside the types, and the agents' button stays at the end. */
+.fb-kanban__label {
+    inline-size: auto;
+    max-inline-size: 14rem;
+    min-height: 2.125rem;
+    padding-block: 0.25rem;
+    margin-inline-end: auto;
+    text-overflow: ellipsis;
 }
 
 .fb-agents__panel {

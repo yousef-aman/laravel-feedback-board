@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace YousefAman\FeedbackBoard\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+final class FeedbackChecklist extends Model
+{
+    protected $table = 'feedback_checklists';
+    protected $fillable = ['feedback_item_id', 'title'];
+
+    public function tasks(): HasMany { return $this->hasMany(FeedbackTask::class)->orderBy('position')->orderBy('feedback_tasks.id'); }
+}

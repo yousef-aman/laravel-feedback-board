@@ -233,15 +233,15 @@ describe('what the dialog shows', () => {
         expect(texts('option', status())).toEqual(['New', 'In review', 'In progress', 'Resolved', 'Closed', 'Declined'])
         expect(priority.value).toBe('urgent')
         expect(texts('option', priority)).toEqual(['No priority', 'Low', 'Medium', 'High', 'Urgent'])
-        expect(texts('.fb-prop__label', dialog)).toEqual(['Priority', 'Assignee', 'Reporter'])
-        expect(texts('.fb-prop__who > *', dialog)).toEqual(['D', 'Dana Reed', 'Unassign', 'L', 'Lena Hart'])
+        expect(texts('.fb-prop__label', dialog)).toEqual(['Priority', 'Assignee', 'Reporter', 'Due date', 'Members', 'Labels'])
+        expect(texts('.fb-prop__who > *', dialog).slice(0, 5)).toEqual(['D', 'Dana Reed', 'Unassign', 'L', 'Lena Hart'])
     })
 
     it('says so when there is no priority, nobody is on it, and nobody is known', async () => {
         await draw()
         const dialog = await open(9)
 
-        expect(texts('.fb-prop__who > *', dialog)).toEqual(['Unassigned', 'Assign to me', 'Someone'])
+        expect(texts('.fb-prop__who > *', dialog)).toEqual(['Unassigned', 'Assign to me', 'Someone', 'None', 'Edit', 'None', 'Edit', 'None', 'Edit'])
         expect(texts('.fb-headline__sub > *', dialog)).toEqual(['#9 · Other ·', 'Sent by Someone', '16 hours ago'])
         await userEvent.keyboard('{Escape}')
         await open(10)
@@ -370,7 +370,7 @@ describe('the feed', () => {
             'fb-entry',
             'fb-entry',
             'fb-entry fb-entry--internal',
-            'fb-entry fb-entry--activity',
+            ...Array.from({ length: 3 }, () => 'fb-entry fb-entry--activity'),
             'fb-entry fb-entry--internal',
             'fb-entry',
             'fb-entry',
@@ -396,14 +396,14 @@ describe('the feed', () => {
         expect(within(found as HTMLElement).getByRole('table')).toBeTruthy()
         expect(within(found as HTMLElement).getByRole<HTMLAnchorElement>('link', { name: 'the ledger' }).href).toBe('https://docs.acme.test/ledger')
         expect(noted?.className).toBe('fb-entry fb-entry--activity')
-        expect(document.querySelectorAll('.fb-entry')[4]?.querySelector('.fb-prose')?.textContent).toBe('Same cause as the refund bug. Leave the amount out of the reply.')
+        expect(document.querySelectorAll('.fb-entry')[6]?.querySelector('.fb-prose')?.textContent).toBe('Same cause as the refund bug. Leave the amount out of the reply.')
     })
 
     it('has the files of a comment, and no empty line for a comment without text', async () => {
         const feed = recorded.asking.data.feed.map((entry) => ('body' in entry ? { ...entry, body: ' ' } : entry))
         server.on('GET board/reports/8', ok({ data: { ...recorded.asking.data, feed } }))
         await draw()
-        const internal = (await open(5)).querySelectorAll<HTMLElement>('.fb-entry')[4] as HTMLElement
+        const internal = (await open(5)).querySelectorAll<HTMLElement>('.fb-entry')[6] as HTMLElement
         expect(button('Enlarge totals.png', internal).closest('.fb-thumbs')).toBeTruthy()
         expect(internal.querySelector<HTMLAnchorElement>('.fb-doc-links a.fb-doc-link')?.href).toBe('https://app.test/feedback-board/attachments/5')
 
@@ -423,6 +423,8 @@ describe('the feed', () => {
         await draw()
         await open(5)
         expect(texts('.fb-entry__sentence')).toEqual([
+            '\u2068Dana Reed\u2069 added \u2068عمر الزهراني\u2069',
+            '\u2068Dana Reed\u2069 set the due date to Jun 14, 2026',
             '\u2068Dana Reed\u2069 moved the report from “In review” to “In progress”',
             '\u2068Dana Reed\u2069 moved the report from “New” to “In review”',
             '\u2068عمر الزهراني\u2069 assigned the report to \u2068Dana Reed\u2069',
@@ -430,11 +432,13 @@ describe('the feed', () => {
             '\u2068Dana Reed\u2069 changed the type to “Bug”',
             '\u2068Lena Hart\u2069 created the report',
         ])
-        expect(document.querySelector('.fb-entry--activity')?.textContent).toMatch(/“In progress” · 1 week ago$/)
+        expect(document.querySelector('.fb-entry--activity')?.textContent).toMatch(/عمر الزهراني\u2069 · 1 week ago$/)
 
         await userEvent.keyboard('{Escape}')
         await open(4)
-        expect(texts('.fb-entry__sentence').slice(0, 3)).toEqual([
+        expect(texts('.fb-entry__sentence').slice(0, 5)).toEqual([
+            '\u2068Dana Reed\u2069 removed \u2068عمر الزهراني\u2069',
+            '\u2068Dana Reed\u2069 removed the due date',
             '\u2068Dana Reed\u2069 cleared the priority',
             '\u2068Dana Reed\u2069 removed the assignee',
             '\u2068Lena Hart\u2069 said the problem is not fixed yet',
@@ -462,8 +466,8 @@ describe('the feed', () => {
         expect(dialog.querySelector('.fb-detail')?.getAttribute('dir')).toBe('rtl')
         expect(screen.getByRole('complementary', { name: 'التعليقات والنشاط' }).contains(dialog.querySelector('.fb-feed'))).toBe(true)
         const sentences = texts('.fb-entry__sentence')
-        expect(sentences[0]).toBe('نقل \u2068Dana Reed\u2069 البلاغ من «قيد المراجعة» إلى «قيد التنفيذ»')
-        expect(sentences[2]).toBe('أسند \u2068عمر الزهراني\u2069 البلاغ إلى \u2068Dana Reed\u2069')
+        expect(sentences[2]).toBe('نقل \u2068Dana Reed\u2069 البلاغ من «قيد المراجعة» إلى «قيد التنفيذ»')
+        expect(sentences[4]).toBe('أسند \u2068عمر الزهراني\u2069 البلاغ إلى \u2068Dana Reed\u2069')
     })
 
     it('tells the rare ones too', async () => {
@@ -476,6 +480,8 @@ describe('the feed', () => {
                     { ...base, id: 2, action: 'assigned' },
                     { ...base, id: 3, action: 'type_changed', to: 'idea' },
                     { ...base, id: 4, action: 'priority_changed', to: 'toString' },
+                    { ...base, id: 5, action: 'due_changed' },
+                    { ...base, id: 6, action: 'member_removed', assignee: 'Omar' },
                 ],
             }),
         )
@@ -487,6 +493,8 @@ describe('the feed', () => {
             '\u2068Dana Reed\u2069 assigned the report to Someone',
             '\u2068Dana Reed\u2069 changed the type to “idea”',
             '\u2068Dana Reed\u2069 cleared the priority',
+            '\u2068Dana Reed\u2069 removed the due date',
+            '\u2068Dana Reed\u2069 removed \u2068Omar\u2069',
         ])
         expect(dialog.querySelector('.fb-entry--activity')?.textContent).not.toContain(' · ')
     })
@@ -527,12 +535,12 @@ describe('the switch for activities', () => {
         vi.spyOn(window, 'localStorage', 'get').mockImplementation(refuse)
         await draw()
         await open(5)
-        expect(sentences()).toBe(6)
+        expect(sentences()).toBe(8)
 
         await userEvent.click(button('Hide activity'))
         expect(sentences()).toBe(0)
         await userEvent.click(button('Show activity'))
-        expect(sentences()).toBe(6)
+        expect(sentences()).toBe(8)
     })
 })
 

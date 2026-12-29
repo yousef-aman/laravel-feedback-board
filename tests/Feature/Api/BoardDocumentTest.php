@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\{DB, Schema};
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType};
-use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem, FeedbackRead};
+use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem, FeedbackLabel, FeedbackRead};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
 /** @return list<array<string, mixed>> */
@@ -49,12 +49,14 @@ it('gives every card as values, newest first', function () {
             ],
             'replies' => 2, 'internal' => 1, 'attachments' => 3,
             'news' => ['new' => false, 'unread' => 0], 'answer' => null, 'prepared' => false,
+            'labels' => [], 'due_on' => null, 'members' => [], 'tasks' => null,
         ],
         [
             'id' => $older->id, 'type' => 'question', 'title' => 'Where is the export?', 'status' => 'new', 'priority' => null,
             'created_at' => '2026-10-30T12:00:00+00:00', 'reporter' => null, 'assignee' => null, 'cover' => null,
             'replies' => 0, 'internal' => 0, 'attachments' => 0,
             'news' => ['new' => false, 'unread' => 0], 'answer' => null, 'prepared' => false,
+            'labels' => [], 'due_on' => null, 'members' => [], 'tasks' => null,
         ],
     ]);
 });
@@ -94,6 +96,7 @@ it('no longer marks a prepared reply once the report was finished by hand', func
 it('gives an empty board as an empty list', function () {
     $this->getJson(route('feedback-board.api.v1.board.show'))->assertOk()->assertExactJson(['data' => [
         'reports' => [],
+        'labels' => [],
         'numbers' => ['median' => null, 'resolved' => 0, 'by_agent' => null, 'confirmed' => 0, 'not_yet' => 0],
     ]]);
 });
@@ -141,6 +144,9 @@ it('runs the same number of queries for 3 reports and for 12', function () {
             boardFile($item, 'screen.png', 'image/png', null);
             FeedbackComment::factory()->for($item, 'item')->count(2)->create();
             prepare($item, 'Fixed.', $key);
+            $item->labels()->attach(FeedbackLabel::create(['name' => 'Phones', 'color' => 'red']));
+            $item->members()->create(['member_type' => $this->dev->getMorphClass(), 'member_id' => $this->dev->id]);
+            $item->checklists()->create(['title' => 'Now'])->tasks()->create(['text' => 'Ask', 'position' => 1]);
         }
         [$answered] = resolvedReport(attributes: ['reporter_answer' => 'fixed', 'reporter_answered_at' => now()]);
     };

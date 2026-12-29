@@ -12,13 +12,14 @@ use YousefAman\FeedbackBoard\Support\BoardNumbers;
 
 final class BoardDocuments
 {
-    /** @return array{reports: list<array<string, mixed>>, numbers: array<string, ?int>} */
+    /** @return array{reports: list<array<string, mixed>>, labels: list<array<string, mixed>>, numbers: array<string, ?int>} */
     public static function board(Model $developer): array
     {
         $cards = BoardCards::for($developer);
 
         return [
             'reports' => array_values($cards->items->map(fn (FeedbackItem $item) => self::card($cards, $item))->all()),
+            'labels' => PlanDocuments::labels(),
             'numbers' => BoardNumbers::of($cards->items),
         ];
     }
@@ -56,6 +57,7 @@ final class BoardDocuments
             'news' => $card['news'],
             'answer' => $card['answer']?->value,
             'prepared' => (bool) ($item->has_prepared_reply ?? false),
+            ...PlanDocuments::card($item),
         ];
     }
 }

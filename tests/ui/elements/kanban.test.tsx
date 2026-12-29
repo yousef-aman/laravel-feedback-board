@@ -64,7 +64,7 @@ it('opens a card in the place of the dialogs, and closes it with Escape from a f
     expect(window.location.search).toBe('?report=5')
     expect(style.overflow).toBe('hidden')
 
-    within(dialog).getByRole('textbox').focus()
+    within(dialog).getByRole('textbox', { name: 'Comment' }).focus()
     await userEvent.keyboard('{Escape}')
     document.removeEventListener('keydown', heard)
 

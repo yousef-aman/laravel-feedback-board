@@ -4,7 +4,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{DB, Storage};
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
-use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackComment, FeedbackItem, FeedbackPreparedReply};
+use YousefAman\FeedbackBoard\Models\{FeedbackActivity, FeedbackAgentKey, FeedbackAttachment, FeedbackChecklist, FeedbackComment, FeedbackItem, FeedbackLabel, FeedbackMember, FeedbackPreparedReply, FeedbackTask};
 use YousefAman\FeedbackBoard\Tests\TestUser;
 
 /** Part of every value that only developers, or another reporter, may see. */
@@ -15,7 +15,7 @@ function hiddenColumns(): array
 {
     $found = [];
 
-    foreach (['users', 'feedback_items', 'feedback_comments', 'feedback_attachments', 'feedback_activities', 'feedback_agent_keys', 'feedback_prepared_replies'] as $table) {
+    foreach (['users', 'feedback_items', 'feedback_comments', 'feedback_attachments', 'feedback_activities', 'feedback_agent_keys', 'feedback_prepared_replies', 'feedback_labels', 'feedback_checklists', 'feedback_tasks'] as $table) {
         foreach (DB::table($table)->get() as $row) {
             foreach (array_filter((array) $row, fn ($value) => str_contains((string) $value, HIDDEN_WORD)) as $column => $value) {
                 $found["{$table}.{$column}"] = true;
@@ -53,6 +53,7 @@ beforeEach(function () {
         'resolved_at' => '2026-10-31 09:00:00',
         'priority' => 'urgent',
         'project' => 'HIDDEN project',
+        'due_on' => '2026-11-05',
         ...$by('assignee'),
         'meta' => [
             'url' => 'https://app.test/orders',
@@ -90,6 +91,10 @@ beforeEach(function () {
         'agent_key_id' => $key->id, 'agent_key_name' => $key->name, ...$by('prepared_by'), ...$by('approved_by'), 'approved_via' => 'board', 'approved_at' => now(),
         'image_disk' => 'local', 'image_path' => 'HIDDEN/fix.png', 'image_name' => 'HIDDEN-fix.png', 'image_mime' => 'image/png', 'image_size' => 9,
     ]);
+    $this->item->labels()->attach(plant(FeedbackLabel::class, ['name' => 'HIDDEN label', 'color' => 'red']));
+    plant(FeedbackMember::class, ['feedback_item_id' => $this->item->id, ...$by('member')]);
+    $list = plant(FeedbackChecklist::class, ['feedback_item_id' => $this->item->id, 'title' => 'HIDDEN checklist']);
+    plant(FeedbackTask::class, ['feedback_checklist_id' => $list->id, 'text' => 'HIDDEN task', 'position' => 1]);
 
     $this->actingAs($this->lena);
 });
@@ -101,6 +106,7 @@ it('hides the word in every field that only developers see', function () {
         'feedback_agent_keys.name',
         'feedback_attachments.original_name',
         'feedback_attachments.path',
+        'feedback_checklists.title',
         'feedback_comments.body',
         'feedback_items.ai_state',
         'feedback_items.description',
@@ -108,10 +114,12 @@ it('hides the word in every field that only developers see', function () {
         'feedback_items.meta',
         'feedback_items.project',
         'feedback_items.title',
+        'feedback_labels.name',
         'feedback_prepared_replies.agent_key_name',
         'feedback_prepared_replies.body',
         'feedback_prepared_replies.image_name',
         'feedback_prepared_replies.image_path',
+        'feedback_tasks.text',
         'users.email',
         'users.name',
     ]);
@@ -122,8 +130,8 @@ it('gives a reporter none of it', function (Closure $ask) {
     $json = is_array($answer) ? json_encode($answer) : $answer->getContent();
     $keys = array_filter(array_keys(Arr::dot(json_decode($json, true))), fn (string $key) => ! str_contains($key, 'strings.'));
 
-    expect($json)->not->toContain(HIDDEN_WORD)->not->toContain('urgent')
-        ->and($keys)->not->toBeEmpty()->each->not->toMatch('/priority|assignee|internal|reporter_|author|actor|context|external|prepared|agent|meta/');
+    expect($json)->not->toContain(HIDDEN_WORD)->not->toContain('urgent')->not->toContain('2026-11-05')
+        ->and($keys)->not->toBeEmpty()->each->not->toMatch('/priority|assignee|internal|reporter_|author|actor|context|external|prepared|agent|meta|labels|due_on|member|task|checklist/');
 })->with([
     'the button\'s configuration' => [fn () => $this->getJson(route('feedback-board.api.v1.config'))->assertOk()],
     'the button\'s configuration in a page' => [fn () => FeedbackBoard::reportConfig()],

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo, Relation};
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackPriority, FeedbackStatus, FeedbackType};
-use YousefAman\FeedbackBoard\Support\Person;
+use YousefAman\FeedbackBoard\Support\{Person, Time};
 
 class FeedbackActivity extends Model
 {
+    private const NAMES_A_PERSON = [ActivityAction::Assigned, ActivityAction::MemberAdded, ActivityAction::MemberRemoved];
+
     public $timestamps = false;
     protected $fillable = ['feedback_item_id', 'actor_type', 'actor_id', 'action', 'from_status', 'to_status', 'properties', 'created_at'];
     protected $casts = [
@@ -50,6 +52,9 @@ class FeedbackActivity extends Model
         $actor = filled($actor) ? $actor : __('feedback-board::feedback-board.activity.someone');
         $properties = (array) $this->properties;
         $to = $properties['to'] ?? null;
+        $person = filled($assignee)
+            ? $assignee
+            : (isset($properties['assignee_id']) ? '#'.$properties['assignee_id'] : __('feedback-board::feedback-board.activity.someone'));
 
         return match ($this->action) {
             ActivityAction::Created => __($key.'created', ['actor' => $actor]),
@@ -58,9 +63,7 @@ class FeedbackActivity extends Model
                 : __($key.'status_set', ['actor' => $actor, 'to' => $this->to_status?->label() ?? '']),
             ActivityAction::Assigned => array_key_exists('assignee_id', $properties) && $properties['assignee_id'] === null
                 ? __($key.'unassigned', ['actor' => $actor])
-                : __($key.'assigned', ['actor' => $actor, 'assignee' => filled($assignee)
-                    ? $assignee
-                    : (isset($properties['assignee_id']) ? '#'.$properties['assignee_id'] : __('feedback-board::feedback-board.activity.someone'))]),
+                : __($key.'assigned', ['actor' => $actor, 'assignee' => $person]),
             ActivityAction::PriorityChanged => ($priority = FeedbackPriority::tryFrom((string) $to)) !== null
                 ? __($key.'priority_changed', ['actor' => $actor, 'to' => $priority->label()])
                 : __($key.'priority_cleared', ['actor' => $actor]),
@@ -68,6 +71,11 @@ class FeedbackActivity extends Model
             ActivityAction::Replied => __($key.'replied', ['actor' => $actor]),
             ActivityAction::ReporterConfirmed => __($key.'reporter_confirmed', ['actor' => $actor]),
             ActivityAction::ReporterReopened => __($key.'reporter_reopened', ['actor' => $actor]),
+            ActivityAction::DueChanged => ($day = Time::day($to)) !== null
+                ? __($key.'due_set', ['actor' => $actor, 'day' => $day])
+                : __($key.'due_cleared', ['actor' => $actor]),
+            ActivityAction::MemberAdded => __($key.'member_added', ['actor' => $actor, 'member' => $person]),
+            ActivityAction::MemberRemoved => __($key.'member_removed', ['actor' => $actor, 'member' => $person]),
         };
     }
 
@@ -86,23 +94,16 @@ class FeedbackActivity extends Model
         foreach ($activities as $activity) {
             $properties = (array) $activity->properties;
 
-            if ($activity->action === ActivityAction::Assigned && ($properties['assignee_id'] ?? null) !== null) {
+            if (in_array($activity->action, self::NAMES_A_PERSON, true) && ($properties['assignee_id'] ?? null) !== null) {
                 $assignments[] = [$activity, $properties['assignee_id'], $properties['assignee_type'] ?? null];
             }
         }
 
         $models = [];
+        $typed = array_filter($assignments, fn (array $row) => is_string($row[2]) && $row[2] !== '');
 
-        foreach (collect($assignments)->filter(fn ($row) => is_string($row[2]) && $row[2] !== '')->groupBy(fn ($row) => $row[2]) as $type => $rows) {
-            $class = Relation::getMorphedModel($type) ?? $type;
-
-            if (! is_subclass_of($class, Model::class)) {
-                continue;
-            }
-
-            foreach ($class::query()->whereKey($rows->pluck(1)->unique()->values()->all())->get() as $model) {
-                $models[$type][(string) $model->getKey()] = $model;
-            }
+        foreach (Person::find(array_map(fn (array $row) => [$row[2], $row[1]], $typed)) as $model) {
+            $models[$model->getMorphClass()][(string) $model->getKey()] = $model;
         }
 
         $names = [];

@@ -1,6 +1,6 @@
 // @vitest-environment-options {"url": "https://app.test/feedback-board/kanban"}
 /// <reference types="vite/types/importMeta.d.ts" />
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ActivityAction, ContextField, DeveloperReport, FeedActivity, FeedComment, PreparedReply, StringTree } from '../../../../ui/core/contract'
@@ -61,6 +61,9 @@ const ACTIONS: Record<ActivityAction, Partial<FeedActivity>[]> = {
     type_changed: [{ to: 'bug' }],
     reporter_confirmed: [{}],
     reporter_reopened: [{}],
+    due_changed: [{ to: '2026-06-20' }, {}],
+    member_added: [{ assignee: 'Omar' }],
+    member_removed: [{ assignee: 'Omar' }],
 }
 const activities = Object.entries(ACTIONS).flatMap(([action, changes]) =>
     changes.map((change) => ({ kind: 'activity', action, actor: null, from: null, to: null, assignee: null, created_at: null, ...change }) as FeedActivity),
@@ -152,7 +155,30 @@ it('asks only for texts that the configuration has, in every state', async () =>
     for (let left = 3; left > 0; left--) await press('Send now')
     await press('Discard')
 
+    // The due date, the members, the labels and the tasks.
+    server
+        .on('GET board/reports/5', ok(recorded.conversation))
+        .on('GET board/team', ok({ data: [] }))
+        .on('POST board/reports/5/due', { status: 422, body: { message: '', errors: {} } })
+        .on('POST board/labels/1', refusal('gone', recorded.board.data.labels))
+    vi.stubGlobal('confirm', () => false)
+    await again()
+    await open(5)
+    await press('Edit Due date')
+    await press('Save')
+    await press('Edit Members')
+    await press('Edit Labels')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit', description: 'Billing' }))
+    await press('Save')
+    await press('Delete')
+    await press('New label')
+    await press('Edit Labels')
+    await userEvent.click(within(document.querySelector('.fb-checklists') as HTMLElement).getAllByRole('button', { name: 'Edit' })[0] as HTMLElement)
+    await press('Delete')
+    await press('Add a checklist')
+
     // The agents' keys.
+    vi.stubGlobal('confirm', () => true)
     server
         .on('GET agent-keys', ok({ data: [] }))
         .on('POST agent-keys', refusal('limit'), refusal('busy'), { status: 201, body: recorded.agentKeysIssued })

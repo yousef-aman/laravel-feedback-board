@@ -19,7 +19,11 @@
                     "unread": 0
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 9,
@@ -39,7 +43,11 @@
                     "unread": 0
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 8,
@@ -59,7 +67,11 @@
                     "unread": 1
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 7,
@@ -87,7 +99,15 @@
                     "unread": 0
                 },
                 "answer": null,
-                "prepared": true
+                "prepared": true,
+                "labels": [
+                    2
+                ],
+                "due_on": "2026-06-20",
+                "members": [
+                    "Dana Reed"
+                ],
+                "tasks": null
             },
             {
                 "id": 6,
@@ -107,7 +127,11 @@
                     "unread": 1
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 5,
@@ -135,7 +159,20 @@
                     "unread": 1
                 },
                 "answer": null,
-                "prepared": true
+                "prepared": true,
+                "labels": [
+                    1,
+                    2
+                ],
+                "due_on": "2026-06-14",
+                "members": [
+                    "عمر الزهراني",
+                    "Dana Reed"
+                ],
+                "tasks": {
+                    "done": 2,
+                    "total": 4
+                }
             },
             {
                 "id": 4,
@@ -155,7 +192,11 @@
                     "unread": 1
                 },
                 "answer": "not_fixed",
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 3,
@@ -175,7 +216,11 @@
                     "unread": 0
                 },
                 "answer": "fixed",
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": "2026-06-02",
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 2,
@@ -195,7 +240,13 @@
                     "unread": 0
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [
+                    2
+                ],
+                "due_on": null,
+                "members": [],
+                "tasks": null
             },
             {
                 "id": 1,
@@ -215,7 +266,28 @@
                     "unread": 0
                 },
                 "answer": null,
-                "prepared": false
+                "prepared": false,
+                "labels": [],
+                "due_on": null,
+                "members": [],
+                "tasks": null
+            }
+        ],
+        "labels": [
+            {
+                "id": 1,
+                "name": "Billing",
+                "color": "red"
+            },
+            {
+                "id": 2,
+                "name": "الفواتير والطباعة",
+                "color": "blue"
+            },
+            {
+                "id": 3,
+                "name": "Phones & tablets",
+                "color": "yellow"
             }
         ],
         "numbers": {

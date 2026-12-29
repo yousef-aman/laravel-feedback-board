@@ -1,0 +1,386 @@
+{
+    "data": {
+        "id": 5,
+        "type": "bug",
+        "title": "Checkout adds the delivery fee twice",
+        "description": "Two lines say delivery.\n\nI paid 40 instead of 20.",
+        "format": "plain",
+        "edited_at": null,
+        "editable": false,
+        "status": "in_progress",
+        "priority": "urgent",
+        "created_at": "2026-06-08T09:12:00+00:00",
+        "reporter": "Lena Hart",
+        "assignee": "Dana Reed",
+        "answer": null,
+        "cover": {
+            "id": 1,
+            "name": "checkout.png",
+            "url": "https://app.test/feedback-board/attachments/1",
+            "image": true,
+            "size": 48211,
+            "key": null,
+            "created_at": "2026-06-08T09:12:00+00:00"
+        },
+        "attachments": [
+            {
+                "id": 1,
+                "name": "checkout.png",
+                "url": "https://app.test/feedback-board/attachments/1",
+                "image": true,
+                "size": 48211,
+                "key": null,
+                "created_at": "2026-06-08T09:12:00+00:00"
+            },
+            {
+                "id": 2,
+                "name": "receipt.pdf",
+                "url": "https://app.test/feedback-board/attachments/2",
+                "image": false,
+                "size": 20480,
+                "key": null,
+                "created_at": "2026-06-08T09:12:00+00:00"
+            },
+            {
+                "id": 3,
+                "name": "pick-up.jpg",
+                "url": "https://app.test/feedback-board/attachments/3",
+                "image": true,
+                "size": 91336,
+                "key": null,
+                "created_at": "2026-06-08T10:30:00+00:00"
+            },
+            {
+                "id": 4,
+                "name": "totals.png",
+                "url": "https://app.test/feedback-board/attachments/4",
+                "image": true,
+                "size": 12044,
+                "key": null,
+                "created_at": "2026-06-08T11:00:00+00:00"
+            },
+            {
+                "id": 5,
+                "name": "queue.log",
+                "url": "https://app.test/feedback-board/attachments/5",
+                "image": false,
+                "size": 3071,
+                "key": null,
+                "created_at": "2026-06-08T11:00:00+00:00"
+            },
+            {
+                "id": 8,
+                "name": "steps.txt",
+                "url": "https://app.test/feedback-board/attachments/8",
+                "image": false,
+                "size": 812,
+                "key": null,
+                "created_at": "2026-06-15T11:00:00+00:00"
+            }
+        ],
+        "context": [
+            {
+                "field": "page_url",
+                "value": "https://app.test/checkout?step=3&coupon=JUNE",
+                "href": "https://app.test/checkout?step=3&coupon=JUNE"
+            },
+            {
+                "field": "browser",
+                "value": "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
+                "href": null
+            },
+            {
+                "field": "locale",
+                "value": "en",
+                "href": null
+            },
+            {
+                "field": "route",
+                "value": "checkout.show",
+                "href": null
+            },
+            {
+                "field": "code",
+                "value": "app/Http/Controllers/CheckoutController.php:42",
+                "href": null
+            },
+            {
+                "field": "frontend_file",
+                "value": "resources/js/pages/checkout/show.tsx",
+                "href": null
+            },
+            {
+                "field": "app_version",
+                "value": "4f2a9c1",
+                "href": null
+            }
+        ],
+        "pull_request": "https://github.com/acme/shop/pull/128",
+        "feed": [
+            {
+                "kind": "comment",
+                "id": 15,
+                "role": "developer",
+                "name": "عمر الزهراني",
+                "internal": false,
+                "body": "الإصلاح يصل اليوم، والخطوات في الملف.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": true,
+                "created_at": "2026-06-15T11:00:00+00:00",
+                "attachments": [
+                    {
+                        "id": 8,
+                        "name": "steps.txt",
+                        "url": "https://app.test/feedback-board/attachments/8",
+                        "image": false,
+                        "size": 812,
+                        "key": null,
+                        "created_at": "2026-06-15T11:00:00+00:00"
+                    }
+                ],
+                "written_by": null
+            },
+            {
+                "kind": "comment",
+                "id": 14,
+                "role": "developer",
+                "name": "Dana Reed",
+                "internal": false,
+                "body": "We found it and are testing the fix.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
+                "created_at": "2026-06-14T17:00:00+00:00",
+                "attachments": [],
+                "written_by": null
+            },
+            {
+                "kind": "comment",
+                "id": 6,
+                "role": "ai",
+                "name": "عمر الزهراني",
+                "internal": true,
+                "body": "### Cause\n\n`CheckoutTotals::add()` runs in two listeners:\n\n| Listener | Adds |\n| --- | --- |\n| `AddDelivery` | 20 |\n| `SyncBasket` | 20 |\n\nSee [the ledger](https://docs.acme.test/ledger).",
+                "format": "markdown",
+                "edited_at": null,
+                "editable": false,
+                "created_at": "2026-06-08T11:30:00+00:00",
+                "attachments": [],
+                "written_by": null
+            },
+            {
+                "kind": "activity",
+                "id": 42,
+                "action": "member_added",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": null,
+                "assignee": "عمر الزهراني",
+                "created_at": "2026-06-08T11:07:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 41,
+                "action": "due_changed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": "2026-06-14",
+                "assignee": null,
+                "created_at": "2026-06-08T11:06:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 19,
+                "action": "status_changed",
+                "actor": "Dana Reed",
+                "from": "in_review",
+                "to": "in_progress",
+                "assignee": null,
+                "created_at": "2026-06-08T11:05:00+00:00"
+            },
+            {
+                "kind": "comment",
+                "id": 5,
+                "role": "developer",
+                "name": "Dana Reed",
+                "internal": true,
+                "body": "Same cause as the refund bug. Leave the amount out of the reply.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
+                "created_at": "2026-06-08T11:00:00+00:00",
+                "attachments": [
+                    {
+                        "id": 4,
+                        "name": "totals.png",
+                        "url": "https://app.test/feedback-board/attachments/4",
+                        "image": true,
+                        "size": 12044,
+                        "key": null,
+                        "created_at": "2026-06-08T11:00:00+00:00"
+                    },
+                    {
+                        "id": 5,
+                        "name": "queue.log",
+                        "url": "https://app.test/feedback-board/attachments/5",
+                        "image": false,
+                        "size": 3071,
+                        "key": null,
+                        "created_at": "2026-06-08T11:00:00+00:00"
+                    }
+                ],
+                "written_by": null
+            },
+            {
+                "kind": "comment",
+                "id": 4,
+                "role": "reporter",
+                "name": "Lena Hart",
+                "internal": false,
+                "body": "It also happens with pick-up.",
+                "format": "plain",
+                "edited_at": null,
+                "editable": false,
+                "created_at": "2026-06-08T10:30:00+00:00",
+                "attachments": [
+                    {
+                        "id": 3,
+                        "name": "pick-up.jpg",
+                        "url": "https://app.test/feedback-board/attachments/3",
+                        "image": true,
+                        "size": 91336,
+                        "key": null,
+                        "created_at": "2026-06-08T10:30:00+00:00"
+                    }
+                ],
+                "written_by": null
+            },
+            {
+                "kind": "comment",
+                "id": 3,
+                "role": "ai",
+                "name": null,
+                "internal": false,
+                "body": "The total counts **delivery** twice:\n\n1. in the basket\n2. on the last page\n\nUntil it is fixed, `Pay on delivery` shows the right total.",
+                "format": "markdown",
+                "edited_at": null,
+                "editable": false,
+                "created_at": "2026-06-08T10:00:00+00:00",
+                "attachments": [],
+                "written_by": null
+            },
+            {
+                "kind": "activity",
+                "id": 18,
+                "action": "status_changed",
+                "actor": "Dana Reed",
+                "from": "new",
+                "to": "in_review",
+                "assignee": null,
+                "created_at": "2026-06-08T09:50:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 17,
+                "action": "assigned",
+                "actor": "عمر الزهراني",
+                "from": null,
+                "to": null,
+                "assignee": "Dana Reed",
+                "created_at": "2026-06-08T09:45:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 16,
+                "action": "priority_changed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": "urgent",
+                "assignee": null,
+                "created_at": "2026-06-08T09:41:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 15,
+                "action": "type_changed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": "bug",
+                "assignee": null,
+                "created_at": "2026-06-08T09:40:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 14,
+                "action": "created",
+                "actor": "Lena Hart",
+                "from": null,
+                "to": null,
+                "assignee": null,
+                "created_at": "2026-06-08T09:12:00+00:00"
+            }
+        ],
+        "prepared": {
+            "state": "approved",
+            "outcome": "resolved",
+            "body": "Delivery is counted once now. Please try again.",
+            "image_url": "https://app.test/feedback-board/prepared-replies/3/image?v=9e2ebaed92f1",
+            "written_by": {
+                "name": "عمر الزهراني",
+                "key": "laptop"
+            },
+            "approved_by": "Dana Reed",
+            "fingerprint": "HASH"
+        },
+        "labels": [
+            1,
+            2
+        ],
+        "due_on": "2026-06-14",
+        "members": [
+            {
+                "key": "HASH",
+                "name": "عمر الزهراني"
+            },
+            {
+                "key": "HASH",
+                "name": "Dana Reed"
+            }
+        ],
+        "checklists": [
+            {
+                "id": 1,
+                "title": "Fix",
+                "tasks": [
+                    {
+                        "id": 2,
+                        "text": "Find where delivery is added",
+                        "done": true
+                    },
+                    {
+                        "id": 1,
+                        "text": "Count it once",
+                        "done": true
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "title": "بعد النشر",
+                "tasks": [
+                    {
+                        "id": 3,
+                        "text": "Test with <b>pick-up</b>",
+                        "done": false
+                    },
+                    {
+                        "id": 4,
+                        "text": "إخبار المحاسب",
+                        "done": false
+                    }
+                ]
+            }
+        ]
+    }
+}

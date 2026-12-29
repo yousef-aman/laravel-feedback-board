@@ -33,6 +33,26 @@
         "feed": [
             {
                 "kind": "activity",
+                "id": 44,
+                "action": "member_removed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": null,
+                "assignee": "عمر الزهراني",
+                "created_at": "2026-06-14T09:33:00+00:00"
+            },
+            {
+                "kind": "activity",
+                "id": 43,
+                "action": "due_changed",
+                "actor": "Dana Reed",
+                "from": null,
+                "to": null,
+                "assignee": null,
+                "created_at": "2026-06-14T09:32:00+00:00"
+            },
+            {
+                "kind": "activity",
                 "id": 37,
                 "action": "priority_changed",
                 "actor": "Dana Reed",
@@ -150,6 +170,10 @@
                 "created_at": "2026-06-03T09:00:00+00:00"
             }
         ],
-        "prepared": null
+        "prepared": null,
+        "labels": [],
+        "due_on": null,
+        "members": [],
+        "checklists": []
     }
 }

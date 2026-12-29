@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { filesBeside } from '../../core'
+import { day, filesBeside } from '../../core'
 import type { AgentAuthor, FeedActivity, FeedComment, FeedEntry, ReportType } from '../../core'
 import { Icon } from '../Icon'
 import { Avatar } from '../parts/Avatar'
@@ -58,6 +58,11 @@ function sentence(screen: Screen, { action, actor: name, from, to, assignee }: F
             return isOneOf(PRIORITIES, to) ? say('priority_changed', { to: label('priority', to) }) : say('priority_cleared')
         case 'type_changed':
             return say('type_changed', { to: isOneOf<ReportType>(TYPES, to) ? label('type', to) : (to ?? '') })
+        case 'due_changed':
+            return to === null ? say('due_cleared') : say('due_set', { day: day(to, screen.config.locale) })
+        case 'member_added':
+        case 'member_removed':
+            return say(action, { member: person(screen, assignee) })
         default:
             return say(action)
     }

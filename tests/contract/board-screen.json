@@ -227,7 +227,6 @@
             "discard": "Discard",
             "send_confirm": "Send this reply to the reporter and mark the report :outcome? The reporter is notified.",
             "discard_confirm": "Discard this prepared reply?",
-            "gone": "This reply is no longer waiting.",
             "approver_gone": "The person who approved this reply is no longer a developer. Review it again.",
             "changed": "This reply changed since it was shown. Review it again.",
             "busy": "Another change to this reply is in progress. Try again in a moment.",
@@ -260,7 +259,11 @@
                 "type_changed": ":actor changed the type to “:to”",
                 "replied": ":actor replied",
                 "reporter_confirmed": ":actor confirmed the fix",
-                "reporter_reopened": ":actor said the problem is not fixed yet"
+                "reporter_reopened": ":actor said the problem is not fixed yet",
+                "due_set": ":actor set the due date to :day",
+                "due_cleared": ":actor removed the due date",
+                "member_added": ":actor added :member",
+                "member_removed": ":actor removed :member"
             }
         },
         "kanban": {
@@ -357,6 +360,40 @@
             "frontend_file": "Frontend file",
             "app_version": "App version"
         },
+        "plan": {
+            "labels": "Labels",
+            "due": "Due date",
+            "members": "Members",
+            "none": "None",
+            "overdue": "Overdue",
+            "remove_date": "Remove the date",
+            "only_you": "Other developers appear here once they have opened the board.",
+            "new_label": "New label",
+            "name": "Name",
+            "color": "Colour",
+            "colors": {
+                "gray": "Gray",
+                "red": "Red",
+                "orange": "Orange",
+                "yellow": "Yellow",
+                "green": "Green",
+                "blue": "Blue",
+                "purple": "Purple",
+                "pink": "Pink"
+            },
+            "delete_label": "Delete this label? It is removed from every report.",
+            "all_labels": "All labels",
+            "filter_label": "Filter by label",
+            "checklist": "Checklist",
+            "add_checklist": "Add a checklist",
+            "title": "Title",
+            "delete_checklist": "Delete this checklist and its tasks?",
+            "add_task": "Add a task",
+            "task": "Task",
+            "move_task": "Move the task: drag it, or press Alt with the up or down arrow",
+            "progress": ":done of :total done",
+            "delete": "Delete"
+        },
         "item": {
             "description": "Description",
             "no_description": "No description."
@@ -371,5 +408,6 @@
             "drafts",
             "send"
         ]
-    }
+    },
+    "planning": true
 }

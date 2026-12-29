@@ -9,26 +9,38 @@ import agentKeys from '../../../contract/agent-keys.json'
 import agentKeysIssued from '../../../contract/agent-keys-issued.json'
 import agentKeysRevoked from '../../../contract/agent-keys-revoked.json'
 import board from '../../../contract/board.json'
+import labelChanged from '../../../contract/board-label-changed.json'
+import labelCreated from '../../../contract/board-label-created.json'
+import labelRefused from '../../../contract/board-label-refused.json'
 import boardMoved from '../../../contract/board-moved.json'
 import boardRefusedMove from '../../../contract/board-refused-move.json'
 import anonymous from '../../../contract/board-report-anonymous.json'
 import approved from '../../../contract/board-report-approved.json'
 import asking from '../../../contract/board-report-asking.json'
 import assignee from '../../../contract/board-report-assignee.json'
+import checklist from '../../../contract/board-report-checklist.json'
 import comment from '../../../contract/board-report-comment.json'
 import confirmed from '../../../contract/board-report-confirmed.json'
 import conversation from '../../../contract/board-report-conversation.json'
 import discarded from '../../../contract/board-report-discarded.json'
+import due from '../../../contract/board-report-due.json'
 import edited from '../../../contract/board-report-edited.json'
+import label from '../../../contract/board-report-label.json'
+import member from '../../../contract/board-report-member.json'
 import priority from '../../../contract/board-report-priority.json'
+import refusedLabel from '../../../contract/board-report-refused-label.json'
 import refusedReply from '../../../contract/board-report-refused-reply.json'
 import refusedStatus from '../../../contract/board-report-refused-status.json'
 import reopened from '../../../contract/board-report-reopened.json'
 import sent from '../../../contract/board-report-sent.json'
 import status from '../../../contract/board-report-status.json'
 import suggestion from '../../../contract/board-report-suggestion.json'
+import task from '../../../contract/board-report-task.json'
+import taskDone from '../../../contract/board-report-task-done.json'
+import taskMoved from '../../../contract/board-report-task-moved.json'
 import waiting from '../../../contract/board-report-waiting.json'
 import boardScreen from '../../../contract/board-screen.json'
+import boardTeam from '../../../contract/board-team.json'
 import commentAttachment from '../../../contract/comment-attachment.json'
 import { FakeUpload } from '../../core/fakes'
 
@@ -43,19 +55,31 @@ export const recorded = {
     board,
     boardMoved,
     boardRefusedMove,
+    boardTeam,
+    checklist,
     comment,
     commentAttachment,
     confirmed,
     conversation,
     discarded,
+    due,
     edited,
+    label,
+    labelChanged,
+    labelCreated,
+    labelRefused,
+    member,
     priority,
+    refusedLabel,
     refusedReply,
     refusedStatus,
     reopened,
     sent,
     status,
     suggestion,
+    task,
+    taskDone,
+    taskMoved,
     waiting,
 }
 
@@ -68,7 +92,7 @@ export const ok = (body: unknown): Answer => ({ status: 200, body })
 export const boardWith = (change: (card: BoardCard) => Partial<BoardCard>, numbers: Partial<BoardDocument['numbers']> = {}): Answer => {
     const { data } = board as unknown as { data: BoardDocument }
 
-    return ok({ data: { reports: data.reports.map((card) => ({ ...card, ...change(card) })), numbers: { ...data.numbers, ...numbers } } })
+    return ok({ data: { ...data, reports: data.reports.map((card) => ({ ...card, ...change(card) })), numbers: { ...data.numbers, ...numbers } } })
 }
 export const reportWith = (of: { data: unknown }, change: Partial<DeveloperReport>): Answer => ok({ data: { ...(of.data as DeveloperReport), ...change } })
 
@@ -86,7 +110,7 @@ export class Server {
         this.on('GET board', ok(board))
         const reports = { 1: null, 2: null, 3: confirmed, 4: reopened, 5: conversation, 6: null, 7: suggestion, 8: asking, 9: anonymous, 10: waiting }
         for (const [id, report] of Object.entries(reports)) if (report !== null) this.on(`GET board/reports/${id}`, ok(report))
-        this.on('GET agent-keys', ok(agentKeys))
+        this.on('GET agent-keys', ok(agentKeys)).on('GET board/team', ok(boardTeam))
     }
 
     /** One answer after the other; the last one stays. */

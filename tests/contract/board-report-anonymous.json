@@ -45,6 +45,10 @@
                 "created_at": "2026-06-14T20:00:00+00:00"
             }
         ],
-        "prepared": null
+        "prepared": null,
+        "labels": [],
+        "due_on": null,
+        "members": [],
+        "checklists": []
     }
 }

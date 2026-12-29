@@ -25,7 +25,7 @@ The API is not public. A request must come from a signed-in user, in the same se
 
 ## Routes
 
-Every path below starts with `{prefix}/api/v1`, where `{prefix}` is your `route_prefix` (`feedback-board` by default). Every route name starts with `feedback-board.api.v1.`. `{report}` and `{feedbackReport}` stand for the id of a report, and `{feedbackComment}` for the id of a comment.
+Every path below starts with `{prefix}/api/v1`, where `{prefix}` is your `route_prefix` (`feedback-board` by default). Every route name starts with `feedback-board.api.v1.`. `{report}` and `{feedbackReport}` stand for the id of a report, `{feedbackComment}` for the id of a comment, and `{label}`, `{checklist}` and `{task}` for the ids of those.
 
 For reporters:
 
@@ -57,6 +57,20 @@ For developers:
 | `POST /board/reports/{feedbackReport}/prepared/approve` | `board.reports.prepared.approve` | Approves it, to be sent when the fix is live. |
 | `POST /board/reports/{feedbackReport}/prepared/edit` | `board.reports.prepared.edit` | Changes its text. |
 | `POST /board/reports/{feedbackReport}/prepared/discard` | `board.reports.prepared.discard` | Discards it. |
+| `GET /board/team` | `board.team` | Lists the developers who can be put on a report. |
+| `POST /board/labels` | `board.labels.store` | Creates a label. |
+| `POST /board/labels/{label}` | `board.labels.update` | Changes its name and colour. |
+| `POST /board/labels/{label}/delete` | `board.labels.delete` | Deletes it, from every report too. |
+| `POST /board/reports/{feedbackReport}/due` | `board.reports.due` | Sets or clears the due date. |
+| `POST /board/reports/{feedbackReport}/labels` | `board.reports.labels` | Puts a label on the report, or takes it off. |
+| `POST /board/reports/{feedbackReport}/members` | `board.reports.members` | Puts a developer on the report, or takes them off. |
+| `POST /board/reports/{feedbackReport}/checklists` | `board.reports.checklists.store` | Adds a checklist. |
+| `POST /board/reports/{feedbackReport}/checklists/{checklist}` | `board.reports.checklists.update` | Changes its title. |
+| `POST /board/reports/{feedbackReport}/checklists/{checklist}/delete` | `board.reports.checklists.delete` | Deletes it with its tasks. |
+| `POST /board/reports/{feedbackReport}/checklists/{checklist}/tasks` | `board.reports.tasks.store` | Adds a task at the end of the list. |
+| `POST /board/reports/{feedbackReport}/tasks/{task}` | `board.reports.tasks.update` | Changes its text, or marks it as done or not done. |
+| `POST /board/reports/{feedbackReport}/tasks/{task}/move` | `board.reports.tasks.move` | Moves it in its list or to another one. |
+| `POST /board/reports/{feedbackReport}/tasks/{task}/delete` | `board.reports.tasks.delete` | Deletes it. |
 | `GET /agent-keys` | `agent-keys.index` | Lists the user's own agent keys. |
 | `POST /agent-keys` | `agent-keys.store` | Creates an agent key. |
 | `POST /agent-keys/{id}/revoke` | `agent-keys.revoke` | Revokes one. |
@@ -68,7 +82,7 @@ Send JSON, or `multipart/form-data` when a file goes with the request. In multip
 An answer has its document under `data`. The TypeScript types of the documents are in [`ui/core/contract.ts`](../ui/core/contract.ts), and this page names the type next to each example. The type of the config document, `ReportConfig`, is in [`ui/core/types.ts`](../ui/core/types.ts).
 
 - **Nothing is left out.** In reports, comments and cards every key is always there. A missing value is `null`, and an empty list is `[]`.
-- **Times** are ISO 8601 with offset. Ids are numbers. Sizes are in bytes.
+- **Times** are ISO 8601 with offset. A due date is a day without a time: `2026-06-20`. Ids are numbers. Sizes are in bytes.
 - **Values, not words.** `status`, `type`, `priority` and the like are fixed values. The words to show for them are in `strings`, in the [documents of the screens](#the-documents-of-the-screens).
 - **Send UTF-8.** A text in another encoding gets `422`.
 - **Text is as people wrote it.** Titles, descriptions, comments, names and file names can contain HTML characters, so escape them. Descriptions and comments are plain text or Markdown: see [Formatted text](#formatted-text). The rest is plain text.
@@ -219,11 +233,11 @@ No route gives these two. Put them in the page that shows the screen. This is th
 }
 ```
 
-The board's document has the same keys, with `agents` in place of `form`:
+The board's document has the same keys, with `agents` and `planning` in place of `form`:
 
 <!-- tests/contract/board-screen.json -->
 ```json
-{ "agents": { "levels": ["notes", "drafts", "send"] } }
+{ "agents": { "levels": ["notes", "drafts", "send"] }, "planning": true }
 ```
 
 | Key | Meaning |
@@ -238,6 +252,7 @@ The board's document has the same keys, with `agents` in place of `form`:
 | `strings` | The texts of the screen, nested as in the package's language file. Your own translations apply. Placeholders such as `:count` stay in the text. |
 | `form` | The config document above, for the form on the same page. `null` for a user who may not send reports. |
 | `agents` | `levels` are the levels a new [agent key](#agent-keys) can have. `null` where agents cannot connect, and for a developer who cannot have a key. |
+| `planning` | True when the app stores [labels, due dates, members and checklists](#labels-due-dates-members-and-checklists). |
 
 In `time`, `ago` is for a moment ("5 minutes ago") and `span` for a duration ("5 minutes"). Each has the units `year`, `month`, `week`, `day`, `hour`, `minute` and `second`. `p` holds the patterns. `:n` stands for the count; a pattern without it says the count in words. `i` says which pattern a count uses: the first digit is for 1, the second for 2 and so on, and the last digit is for every higher count. In the example, 1 uses the first pattern, and 2 or more the second.
 
@@ -601,8 +616,16 @@ These routes are for [developers](#who-may-call-it).
         "attachments": 6,
         "news": { "new": false, "unread": 1 },
         "answer": null,
-        "prepared": true
+        "prepared": true,
+        "labels": [1, 2],
+        "due_on": "2026-06-14",
+        "members": ["عمر الزهراني", "Dana Reed"],
+        "tasks": { "done": 2, "total": 4 }
       }
+    ],
+    "labels": [
+      { "id": 1, "name": "Billing", "color": "red" },
+      { "id": 2, "name": "الفواتير والطباعة", "color": "blue" }
     ],
     "numbers": { "median": 127800, "resolved": 2, "by_agent": 1, "confirmed": 1, "not_yet": 1 }
   }
@@ -617,6 +640,10 @@ These routes are for [developers](#who-may-call-it).
 | `news` | What is new for this developer: `new` for a report they have not opened, and `unread` for the comments of others since they last opened it. Their first request only sets the start, so nothing is new then. `null` when the `create_feedback_reads_table` migration has not run. |
 | `answer` | The reporter's answer to "Did this fix the problem?": `fixed`, `not_fixed` or `null`. |
 | `prepared` | True when a [prepared reply](#the-prepared-reply) waits on the report. |
+| `labels` | In a report, the ids of its labels. Beside `reports`, every label of the board, in the order they were created. |
+| `due_on` | The day the work is due, or `null`. |
+| `members` | The names of the developers on the report, besides the assignee. |
+| `tasks` | How many tasks its checklists have together, and how many are done. `null` without a task. |
 | `numbers` | The last 30 days, as the README defines them under ["Board numbers"](../README.md#filament-integration). `median` is in seconds. `by_agent` is `null` while agents may not end reports. |
 
 ### Move a report
@@ -712,7 +739,20 @@ When two developers move the same report, the last move counts. `shown` is there
       "written_by": { "name": "عمر الزهراني", "key": "laptop" },
       "approved_by": "Dana Reed",
       "fingerprint": "HASH"
-    }
+    },
+    "labels": [1, 2],
+    "due_on": "2026-06-14",
+    "members": [{ "key": "HASH", "name": "Dana Reed" }],
+    "checklists": [
+      {
+        "id": 1,
+        "title": "Fix",
+        "tasks": [
+          { "id": 2, "text": "Find where delivery is added", "done": true },
+          { "id": 3, "text": "Test with <b>pick-up</b>", "done": false }
+        ]
+      }
+    ]
   }
 }
 ```
@@ -726,7 +766,9 @@ When two developers move the same report, the last move counts. `shown` is there
 | `feed[].internal` | True for an internal note. The reporter never sees it. |
 | `feed[].name`, `feed[].actor` | Who it was, or `null` when that is not known. |
 | `feed[].written_by` | Set when a developer sent a reply that an agent wrote: the developer whose agent it was, and the name of the key. |
+| `feed[].assignee` | The person who was assigned, or put on the report or taken off it. |
 | `prepared` | The [prepared reply](#the-prepared-reply) that waits on the report, or `null`. |
+| `labels`, `due_on`, `members`, `checklists` | [The plan](#labels-due-dates-members-and-checklists). `labels` has ids: the names and colours are in the board's document. |
 
 Reading it marks it as read for this developer. So does every answer below that holds the report.
 
@@ -739,6 +781,59 @@ Reading it marks it as read for this developer. So does every answer below that 
 | `POST {prefix}/api/v1/board/reports/{feedbackReport}/assignee` | `{ "assignee": "me" }`, or `null` for nobody. |
 
 No field may be left out: `{}` does not clear a priority, it gets `422`. The answer is `200`, with the report.
+
+### Labels, due dates, members and checklists
+
+They are the developers' plan for a report. Reporters never see any of it, and nobody is notified.
+
+| Route | Body |
+|---|---|
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/due` | `{ "due_on": "2026-06-30" }`, or `null` to clear it. The year is 2000 or later. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/labels` | `{ "label": 1, "on": true }`, or `false` to take it off. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/members` | `{ "member": "KEY", "on": true }`, or `false` to take them off. The key comes from the team, or from `members` of the report. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/checklists` | `{ "title": "Fix" }`, at most 120 characters. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/checklists/{checklist}` | The same. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/checklists/{checklist}/tasks` | `{ "text": "Count it once" }`, at most 500 characters. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/tasks/{task}` | `{ "done": true }`, `{ "text": "Count it twice" }`, or both. |
+| `POST {prefix}/api/v1/board/reports/{feedbackReport}/tasks/{task}/move` | `{ "checklist": 2, "above": 4, "below": null }`. `checklist` is the list it goes to. `above` and `below` are the tasks next to it there, as for [a card](#move-a-report); without both, the task goes last. |
+
+The two `delete` routes need no body. Every answer is the report: `201` for a new checklist or task, otherwise `200`.
+
+The labels belong to the board, and every developer can change them. `POST {prefix}/api/v1/board/labels` creates one:
+
+```json
+{ "name": "Speed", "color": "green" }
+```
+
+`name` has at most 50 characters. `color` is `gray`, `red`, `orange`, `yellow`, `green`, `blue`, `purple` or `pink`. The answer is `201`, with the id of the new label and all of them:
+
+<!-- tests/contract/board-label-created.json -->
+```json
+{
+  "data": {
+    "id": 4,
+    "labels": [
+      { "id": 1, "name": "Billing", "color": "red" },
+      { "id": 4, "name": "Speed", "color": "green" }
+    ]
+  }
+}
+```
+
+`POST {prefix}/api/v1/board/labels/{label}` takes the same body. That route and the one that deletes a label answer with the list of labels (`Label[]`).
+
+`GET {prefix}/api/v1/board/team` lists the developers who can be put on a report (`Person[]`), in the order of their names:
+
+<!-- tests/contract/board-team.json -->
+```json
+{ "data": [{ "key": "HASH", "name": "Dana Reed" }] }
+```
+
+The package does not search your users. The list has the developers it notifies, those who have opened the board, and the one who asks. A `key` only means something to these routes.
+
+- When a label, checklist, task or person is no longer there, nothing is stored and the answer is `409` with the code `gone`. To delete or take off what is already gone is no error.
+- The feed shows changes of the due date and of members, with the actions `due_changed`, `member_added` and `member_removed`. Labels and tasks are not in it.
+- All of this needs the `create_feedback_plan_tables` migration. In an app that has not run it, these routes answer `404`, the lists are empty, and `planning` is false.
 
 ### Comment on a report
 
@@ -845,10 +940,10 @@ The other routes ignore the header. A file that is sent again is stored again.
 | Status | When |
 |---|---|
 | `200` | The document you asked for, or the state after your change. |
-| `201` | The report, the file, the comment or the key was created. |
+| `201` | The report, the file, the comment, the label, the checklist, the task or the key was created. |
 | `401` | Nobody is signed in on the pinned guard, or on any listed guard when there is no pin. Or the page was made for another user. |
 | `403` | The user may not do this, is not the report's reporter or the comment's author, or sent a pin that does not verify. |
-| `404` | There is no such report or comment, or agents cannot connect (`/agent-keys`). |
+| `404` | There is no such report or comment, agents cannot connect (`/agent-keys`), or the app has not run the migration for [labels, due dates, members and checklists](#labels-due-dates-members-and-checklists). |
 | `409` | The change was refused because something else happened first. See below. |
 | `413` | The body is larger than the server accepts. The web server may answer this, and then it is not JSON. |
 | `419` | The CSRF token is missing or expired. |
@@ -877,6 +972,7 @@ A `409` says why in `code`, and shows how things stand now in `data` (shortened 
 | `late` | The answer came too late: the question is closed, or it is now about a newer resolution. | The report |
 | `reopened` | The reporter reopened the report while the developer still saw it as resolved. | The board after a move, otherwise the report |
 | `gone` | The prepared reply no longer waits: it was sent or discarded, its report has ended, or agents may no longer end reports. | The report |
+| `gone` | The label, the checklist, the task or the person [is no longer there](#labels-due-dates-members-and-checklists). | The report, or the labels after a change to a label |
 | `changed` | The prepared reply has changed since the developer saw it. `data` has the new text and its `fingerprint`. | The report |
 | `changed` | A text was [edited](#change-a-text) in another window since. | The text |
 | `closed` | The report of the text is closed or declined. | The text |
@@ -919,7 +1015,7 @@ These two commands need a clone of the repository; `tests/` and `scripts/` are n
 UPDATE_CONTRACT=1 vendor/bin/pest tests/Feature/Api/ReporterContractTest.php tests/Feature/Api/BoardContractTest.php
 ```
 
-Two files there are written by hand: `markdown.json` and `people.json`. The PHP code and the screens each format a comment and choose a person's initial and colour on their own, and both are tested with these cases.
+Three files there are written by hand. The PHP code and the screens each format a text (`markdown.json`) and choose a person's initial and colour (`people.json`) on their own, and both are tested with these cases. `plain-text.json` has texts with and without the signs of Markdown, for the servers.
 
 **The words for relative times.** The `time` key comes from `resources/time/{language}.json`, and Carbon's translations are the source of those files. When you add a language, or Carbon's translations change, write the files again:
 

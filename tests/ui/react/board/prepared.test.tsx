@@ -11,7 +11,7 @@ const REPORT = 'POST board/reports/7'
 const draft = recorded.suggestion.data.prepared as unknown as PreparedReply
 const withReply = (reply: Partial<PreparedReply> | null, change: Partial<DeveloperReport> = {}) =>
     reportWith(recorded.suggestion, { prepared: reply && { ...draft, body: 'Not now, thank you.', ...reply }, ...change })
-const refusal = (code: string, { body }: Answer): Answer => ({ status: 409, body: { message: '', code, data: (body as { data: unknown }).data } })
+const refusal = (code: string, { body }: Answer): Answer => ({ status: 409, body: { message: code === 'gone' ? 'This reply is no longer waiting.' : '', code, data: (body as { data: unknown }).data } })
 
 let server: Server
 let confirm: MockInstance<(text?: string) => boolean>

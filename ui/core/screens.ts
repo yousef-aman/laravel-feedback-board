@@ -7,6 +7,9 @@ import type {
     CommentText,
     DeveloperReport,
     IssuedAgentKey,
+    Label,
+    LabelColor,
+    Person,
     PostedComment,
     Priority,
     ReporterReport,
@@ -135,6 +138,65 @@ export function prepared(
     reply: { fingerprint: string; body?: string },
 ): Promise<DeveloperReport> {
     return write(api, `board/reports/${id}/prepared/${action}`, reply)
+}
+
+/** The developers who can be put on a report. */
+export function loadTeam(api: Api): Promise<readonly Person[]> {
+    return read(api, 'board/team')
+}
+
+export function setDueDate(api: Api, id: number, due_on: string | null): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/due`, { due_on })
+}
+
+/** `member` is the key of a person. */
+export function setMember(api: Api, id: number, member: string, on: boolean): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/members`, { member, on })
+}
+
+export function setLabel(api: Api, id: number, label: number, on: boolean): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/labels`, { label, on })
+}
+
+export function createLabel(api: Api, label: { name: string; color: LabelColor }): Promise<{ id: number; labels: readonly Label[] }> {
+    return write(api, 'board/labels', label)
+}
+
+export function changeLabel(api: Api, id: number, label: { name: string; color: LabelColor }): Promise<readonly Label[]> {
+    return write(api, `board/labels/${id}`, label)
+}
+
+export function deleteLabel(api: Api, id: number): Promise<readonly Label[]> {
+    return write(api, `board/labels/${id}/delete`, {})
+}
+
+export function addChecklist(api: Api, id: number, title: string): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/checklists`, { title })
+}
+
+export function renameChecklist(api: Api, id: number, checklist: number, title: string): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/checklists/${checklist}`, { title })
+}
+
+export function deleteChecklist(api: Api, id: number, checklist: number): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/checklists/${checklist}/delete`, {})
+}
+
+export function addTask(api: Api, id: number, checklist: number, text: string): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/checklists/${checklist}/tasks`, { text })
+}
+
+export function changeTask(api: Api, id: number, task: number, change: { text: string } | { done: boolean }): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/tasks/${task}`, change)
+}
+
+/** Right below one task of the checklist, else right above another, else last. */
+export function moveTask(api: Api, id: number, task: number, to: { checklist: number } & CardPlace): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/tasks/${task}/move`, to)
+}
+
+export function deleteTask(api: Api, id: number, task: number): Promise<DeveloperReport> {
+    return write(api, `board/reports/${id}/tasks/${task}/delete`, {})
 }
 
 export function listAgentKeys(api: Api): Promise<readonly AgentKey[]> {

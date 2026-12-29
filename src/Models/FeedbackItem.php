@@ -8,7 +8,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{HasMany, HasOne, MorphTo};
+use Illuminate\Database\Eloquent\Relations\{BelongsToMany, HasMany, HasManyThrough, HasOne, MorphTo};
 use Illuminate\Support\Facades\Schema;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackItemFactory;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer, TextFormat};
@@ -51,6 +51,10 @@ class FeedbackItem extends Model
     public function preparedReplies(): HasMany { return $this->hasMany(FeedbackPreparedReply::class); }
     public function preparedReply(): HasOne { return $this->hasOne(FeedbackPreparedReply::class)->active()->latestOfMany(); }
     public function activities(): HasMany { return $this->hasMany(FeedbackActivity::class)->latest('created_at'); }
+    public function labels(): BelongsToMany { return $this->belongsToMany(FeedbackLabel::class, 'feedback_item_label')->orderBy('feedback_labels.id'); }
+    public function members(): HasMany { return $this->hasMany(FeedbackMember::class)->orderBy('id'); }
+    public function checklists(): HasMany { return $this->hasMany(FeedbackChecklist::class)->orderBy('id'); }
+    public function tasks(): HasManyThrough { return $this->hasManyThrough(FeedbackTask::class, FeedbackChecklist::class); }
 
     public function context(): ?array
     {
@@ -139,6 +143,27 @@ class FeedbackItem extends Model
     public static function storesFormats(): bool
     {
         return once(fn () => (new static)->getConnection()->getSchemaBuilder()->hasColumn('feedback_items', 'edited_at'));
+    }
+
+    /** Labels, the due date, members and checklists. False in an app that has not run the migration. */
+    public static function storesPlans(): bool
+    {
+        return once(fn () => (new static)->getConnection()->getSchemaBuilder()->hasColumn('feedback_items', 'due_on'));
+    }
+
+    /** A day as "2026-06-20", without a time or a time zone. */
+    public function dueOn(): ?string
+    {
+        $day = $this->getAttributes()['due_on'] ?? null;
+
+        // SQLite and SQL Server may give a date with an empty time.
+        return $day === null ? null : substr((string) $day, 0, 10);
+    }
+
+    /** The day has passed in the app's time zone, and the work has not ended. */
+    public function isOverdue(): bool
+    {
+        return $this->dueOn() !== null && $this->status->isOpen() && $this->dueOn() < today()->toDateString();
     }
 
     public function descriptionFormat(): TextFormat
