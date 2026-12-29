@@ -1,8 +1,9 @@
 {{--
     Needs, in an ancestor x-data: lightbox: null, zoom(el) { … }, closeLightbox() { … }.
     Escape is bound here with .stop, so closing the lightbox never closes the dialog under it.
+    About x-show.immediate, see components/slide-over.
 --}}
-<div class="fb-lightbox" x-show="lightbox" x-cloak role="dialog" aria-modal="true" aria-label="{{ __('feedback-board::feedback-board.images.preview') }}"
+<div class="fb-lightbox" x-show.immediate="lightbox" x-cloak role="dialog" aria-modal="true" aria-label="{{ __('feedback-board::feedback-board.images.preview') }}"
      x-trap.noscroll="lightbox" x-on:keydown.escape.stop="closeLightbox()" x-on:click.self="closeLightbox()">
     <div class="fb-lightbox__bar">
         <button type="button" class="fb-round-btn" x-on:click="closeLightbox()">

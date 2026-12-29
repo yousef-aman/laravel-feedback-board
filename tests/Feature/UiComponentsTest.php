@@ -44,7 +44,7 @@ it('renders the slide-over dialog contract', function () {
     $html = Blade::render('<x-feedback-board::slide-over id="fb-test-sheet" labelledby="fb-test-title" wide>Body</x-feedback-board::slide-over>');
 
     expect($html)->toContain('class="fb-slide-over fb-slide-over--wide" id="fb-test-sheet"')
-        ->toContain('x-show="open" x-cloak')
+        ->toContain('x-show.immediate="open" x-cloak')
         ->toContain("x-init=\"\$watch('open', (value) => value || refocus())\"")
         ->toContain('x-on:keydown.escape.window="open && (open = false)"')
         ->toContain('x-on:fb-overlay-close.stop="open = false"')
@@ -78,6 +78,7 @@ it('renders a thumbnail whose file name reaches only data attributes and text', 
 it('renders a lightbox that closes on Escape without closing the dialog under it', function () {
     expect(view('feedback-board::partials.lightbox')->render())
         ->toContain('x-on:keydown.escape.stop="closeLightbox()"')
+        ->toContain('x-show.immediate="lightbox" x-cloak')
         ->toContain('x-trap.noscroll="lightbox"')
         ->toContain('aria-label="Image preview"')
         ->toContain('download x-bind:href="lightbox ? lightbox.src : null"');
