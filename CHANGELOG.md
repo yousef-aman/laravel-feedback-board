@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**After this upgrade, run the two new migrations** (see "Upgrading" below). Nothing breaks before that, but the new features do not show.
+
+### Added
+
+- **Formatted texts.** The details of a report, the replies and the internal notes are written in an editor with bold, italic, headings, numbered and bulleted lists and links, on the Livewire screens, the shared screens and the React button. Texts are stored as Markdown; HTML in them is shown as text. Older texts and texts from an API client that sends no `format` stay plain, so a `*` or a `1.` in them does not turn into formatting. The editor loads only when a form or a card opens, and the plain field stays when it cannot load.
+- **Images between the lines.** Paste or drop a picture where the cursor is, for example under a numbered step. In the text it is `![name](image:KEY)`, where the key belongs to a file of the same report or comment. An image from any other address is never loaded.
+- **Edits.** Reporters can correct their own report and replies, and developers their own replies and notes. An edited text says so, with the time. Nobody can change someone else's words or what the AI wrote, a closed or declined report cannot be changed, and an edit notifies nobody. When the text was changed in another window in the meantime, nothing is overwritten without asking.
+- **Labels, due dates, members and checklists on the board.** Labels have one of eight colours, and the board can be filtered by one. A due date turns red when it has passed on an open report. Members are developers who work on a report beside its assignee. Checklists have tasks that can be dragged into any order, or moved with `Alt` and the arrow keys. The card shows all four. They are for developers only: the reporter does not see them on any screen, in any e-mail or in the API.
+- **The same in the JSON API.** Texts have `format`, `edited_at` and `editable`, files have `key`, and there are routes to edit a text and to change the labels, the due date, the members and the checklists. The contract stays `v1`; `docs/report-api.md` describes it.
+- **More for your coding agent.** `get_report` returns the report's labels, due date and checklists. For a Markdown text it says so in `description_format` and `body_format`, and the file of an image between the lines has its `key`. No tool changes any of these.
+
+### Changed
+
+- **The webhook and the runner's task say how a text is written.** The webhook has `item.description_format` and `change.body_format`, and the task for the AI runner `item.description_format`, each `plain` or `markdown`. A receiver that shows these texts should now expect Markdown.
+- **E-mails, Slack and AI triage get a formatted text without its signs.** The name of an image stands in its place. The same goes for what a reporter wrote in a GitHub issue; the team's own replies are posted there as Markdown.
+
+### Upgrading
+
+- Publish and run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). `update_feedback_tables_add_text_columns` is for formatted texts, images between the lines and edits; until it has run, every field is a plain one. `create_feedback_plan_tables` is for labels, due dates, members and checklists; until it has run, the board does not show them.
+- If you published the package's views, your copies keep the plain fields and show the signs of Markdown in a text that was formatted elsewhere, for example with the React button. Delete your copies, or publish them again (`php artisan vendor:publish --tag=feedback-board-views --force`) and re-apply your changes.
+- If you import the React button or the React components, or have a screen in one of Filament's React panels, build your assets again.
+- The Livewire screens now load one script, the editor, from the address of your own app. A Content Security Policy with `script-src 'self'`, or with a nonce on Livewire's script, allows it.
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

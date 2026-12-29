@@ -47,6 +47,7 @@ When a runner task is dispatched, the package sends a signed POST to your config
     "priority": "high",
     "title": "Login button unresponsive on Safari",
     "description": "Clicking the login button on Safari 17 does nothing. No JS errors visible.",
+    "description_format": "plain",
     "project": "my-app",
     "created_at": "2026-06-20T08:00:00+00:00"
   },
@@ -78,6 +79,8 @@ When a runner task is dispatched, the package sends a signed POST to your config
 - `item.priority` — the item's priority enum value, or `null`.
 - `item.title` / `item.description` — the raw reporter-submitted text. See the privacy note
   below.
+- `item.description_format` — `"plain"` or `"markdown"`. In Markdown, an image between the lines is
+  `![name](image:KEY)`; the file itself is not in the task.
 - `item.project` — the project slug the item belongs to, or `null`.
 - `item.created_at` — ISO 8601 timestamp of when the item was created, or `null`.
 - `triage` — **conditional**. This key is present ONLY when Level A in-app triage has
@@ -290,6 +293,7 @@ X-Feedback-Delivery: 01J1ZZABCDEF123
     "priority": "high",
     "title": "NPE on checkout",
     "description": "...",
+    "description_format": "plain",
     "project": "storefront",
     "created_at": "2026-06-25T09:30:00+00:00"
   },

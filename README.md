@@ -370,6 +370,27 @@ Then link the page with a plain `<a href="/feedback-board/feedback/board">`. The
 
 Each page has a bar with your app's name (`APP_NAME`) and a "Back to the app" link to `/`. With the default theme setting the pages stay light; set `FEEDBACK_BOARD_THEME=system` to follow the operating system (see [Styling & theming](#styling--theming)).
 
+### Formatted texts, images and edits
+
+The details of a report, the replies and the internal notes are written in an editor: bold, italic, headings, numbered and bulleted lists, links, and images between the lines. A picture that is pasted or dropped in the text lands where the cursor is, so "press Save, then this appears" can show the picture right under its step. The editor loads when a form or a card opens; if it cannot load, the plain field stays and nothing is lost.
+
+Texts are stored as Markdown. HTML in a text is shown as text, only `http`, `https` and `mailto` links work, and an image from another address is never loaded. What was written before this version stays as it was. E-mails and Slack get the text without the signs of Markdown, with the name of an image in its place.
+
+People can correct what they wrote: "Edit" is on a reporter's own report and replies, and on a developer's own replies and notes. The text then says "edited", with the time. Nobody can change someone else's words or what the AI wrote, and nothing in a closed or declined report can be changed. An edit sends no notification, and the earlier text is not kept. When the text was changed in another window in the meantime, the editor says so and keeps what you typed.
+
+After an upgrade, all of this starts once the `update_feedback_tables_add_text_columns` migration has run. Until then the fields are plain ones and nothing can be edited.
+
+### Labels, due dates, members and checklists
+
+A report's card has four things for your team:
+
+- **Labels**, with a name and one of eight colours. They are the same for the whole board: create, rename or delete them on any card, and filter the board by one.
+- **A due date**, shown on the card, and in red when it has passed and the report is still open.
+- **Members**, who work on the report beside its one assignee. The list offers the developers that you notify and those who have opened the board.
+- **Checklists**, with tasks that you can tick, edit and drag into any order, also from one list to another. The card shows how many are done.
+
+They are for developers only. The reporter does not see them on any screen, in any e-mail or in the API. After an upgrade, they show once the `create_feedback_plan_tables` migration has run.
+
 ### Choosing who can report
 
 Every signed-in user may report until you say otherwise. Register a resolver in `AppServiceProvider::boot()`:
@@ -544,7 +565,7 @@ Inside a Filament panel the package follows the panel's dark mode and primary co
 
 **Right-to-left.** Layout direction follows the locale's `dir` (`ar`, `ckb`, `fa`, `he`, `ku` and `ur` are right-to-left); the launcher, slide-overs, dialogs and spacing mirror automatically.
 
-**Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too. The scripts of the [shared screens](#shared-screens) are same-origin files as well and carry the nonce; [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#content-security-policy) lists every directive they need.
+**Content Security Policy.** The stylesheet is a same-origin file, so `style-src 'self'` is enough; when you use Laravel's Vite CSP nonce (`Vite::useCspNonce()`), the `<link>` carries it too. The editor for [formatted texts](#formatted-texts-images-and-edits) on the Livewire screens is a same-origin script. The scripts of the [shared screens](#shared-screens) are same-origin files as well and carry the nonce; [`docs/screens.md`](https://github.com/yousef-aman/laravel-feedback-board/blob/main/docs/screens.md#content-security-policy) lists every directive they need.
 
 **Responses Livewire does not post-process.** The `<link>` is added to full HTML documents (a `200` `text/html` response containing `</html>`) and to Livewire updates. If you return a package component inside anything else — for example an HTML fragment fetched by your own JavaScript — link the stylesheet yourself:
 
@@ -669,7 +690,7 @@ The endpoint is `/{route_prefix}/mcp` (by default `/feedback-board/mcp`) and eve
 
 That limit is counted in the cache. On SQLite with the `database` cache store, which a new Laravel app uses, calls that arrive at the same moment can collide: one of them answers `500`, with `database is locked` in your log. Agents often send several calls at once. To avoid it, set `CACHE_STORE` to a store outside the database, such as `file` or `redis`, or move only the limiter with `'limiter' => 'file'` in `config/cache.php`.
 
-**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion, thread and the reporter's answer), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee, until you turn on outcomes (below). It never changes a report's type or assignee. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
+**What the agent can do.** List reports, read one in full (its text, code context, triage suggestion, thread, the reporter's answer, and your labels, due date and checklists), look at its screenshots, write an internal note that only developers see, and link a pull request. **What it cannot do.** Reply to users, or change a report's status, priority, type or assignee, until you turn on outcomes (below). It never changes a report's type or assignee, nor its labels, due date, members or checklists. The package merges nothing, and AI triage only suggests. The reporter's stored name and e-mail are never sent. Text that users wrote is data: the server marks those fields, and your agent should never follow instructions found in them.
 
 **The skill.** A short skill tells the agent how to work a report. With [Laravel Boost](https://laravel.com/docs/boost), `php artisan boost:install` installs it with your other skills. Without Boost, copy `resources/boost/skills/feedback-board-reports/SKILL.md` from the package (`vendor/yousefaman/laravel-feedback-board/`) into `.claude/skills/feedback-board-reports/` in your app, or into the matching folder of your agent.
 
@@ -757,6 +778,7 @@ Set `FEEDBACK_WEBHOOK_URL` and `FEEDBACK_WEBHOOK_SECRET`, then add `'webhook'` t
 (HMAC-SHA256 over `"{timestamp}.{rawBody}"`, bare hex — identical to the ingest contract),
 `X-Feedback-Event`, and `X-Feedback-Delivery`. The payload is a curated whitelist; verify
 the signature against the **raw request body** before trusting it. A reply that carries only images has an empty `body` (`""`).
+`item.description_format` and `change.body_format` are `plain` or `markdown`; in Markdown, an image between the lines is `![name](image:KEY)`.
 
 ### Slack
 Create an Incoming Webhook, set `FEEDBACK_SLACK_WEBHOOK_URL`, add `'slack'` to
@@ -949,7 +971,7 @@ Shipped in 1.0: destination drivers (signed webhook, Slack, GitHub Issues), in-a
 
 Shipped in 1.1: report context and the MCP server. Shipped in 1.2: the report API and the React button for Inertia apps. Shipped in 1.3: ending a report over MCP, the reporter's answer to a resolved report, and the board numbers. Shipped in 1.4: metadata removed from uploaded photos, and forgetting a reporter whose account is deleted.
 
-Shipped in 1.5: screens without Livewire, which also work in Filament's React panels, a JSON API for "My reports" and the board, cards in any order, and your own words and design in the e-mails. Shipped with it: the packages for [Laravel for Rust and Go](#laravel-for-rust-and-go).
+Shipped in 1.5: screens without Livewire, which also work in Filament's React panels, a JSON API for "My reports" and the board, cards in any order, and your own words and design in the e-mails. Shipped with it: the packages for [Laravel for Rust and Go](#laravel-for-rust-and-go). Shipped in 1.6: [formatted texts with images between the lines, and edits](#formatted-texts-images-and-edits), and [labels, due dates, members and checklists](#labels-due-dates-members-and-checklists).
 
 Planned: receiving signed reports from another system, and a plugin for Filament's React panels.
 
