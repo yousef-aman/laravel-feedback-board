@@ -355,28 +355,30 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn without_end_of_sentence(address: &str) -> &str {
-    let sentence = ['?', '!', '.', ',', ':', '*', '_', '~'];
-    let mut address = address.trim_end_matches(sentence);
+// The marks, the entities and the closing brackets of the sentence come off the end one by one.
+fn without_end_of_sentence(mut address: &str) -> &str {
+    let open = address.matches('(').count();
+    let mut closed = address.matches(')').count();
 
-    if address.ends_with(';')
-        && let Some((before, entity)) = address.rsplit_once('&')
-        && entity.len() > 1
-        && entity[..entity.len() - 1]
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric())
-    {
-        address = before;
+    loop {
+        address = if let Some(before) = address.strip_suffix(')')
+            && closed > open
+        {
+            closed -= 1;
+            before
+        } else if let Some(before) = address.strip_suffix(';') {
+            let name = before.trim_end_matches(|c: char| c.is_ascii_alphanumeric());
+            name.strip_suffix('&')
+                .filter(|_| name.len() < before.len())
+                .unwrap_or(before)
+        } else if let Some(before) =
+            address.strip_suffix(['?', '!', '.', ',', ':', '*', '_', '~', '\'', '"'])
+        {
+            before
+        } else {
+            return address;
+        };
     }
-
-    // Brackets too many belong to the sentence, with what stands between them.
-    let closing = address.matches(')').count();
-    let opening = address.matches('(').count();
-    if address.ends_with(')') && closing > opening {
-        address = &address[..address.floor_char_boundary(address.len() - (closing - opening))];
-    }
-
-    address
 }
 
 fn without_padding(code: &str) -> &str {

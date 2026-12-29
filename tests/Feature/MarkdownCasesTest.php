@@ -41,19 +41,22 @@ it('writes a plain text as Markdown that reads the same', function (string $text
     'arabic' => ["لا يعمل\n1. زر *الحفظ*"],
 ]);
 
-/** The library cuts such an address in the middle of a letter, and half a letter fails in JSON and in the database. */
-it('ends an address before a letter, never inside one', function (string $markdown, string $url, string $after) {
+/** A version of the library before 2.12 cuts the first ones in the middle of a letter, and half a letter fails in JSON and in the database. */
+it('ends an address where the sentence goes on, whatever the version of the library', function (string $markdown, string $url, string $after) {
     $html = (string) Markdown::html($markdown);
 
     expect(json_encode($html))->not->toBeFalse()
         ->and($html)->toContain('href="'.$url.'">'.$url.'</a>'.$after.'</p>')
         ->and(PlainText::of($markdown))->toBe($markdown);
 })->with([
-    'two bytes' => ['(https://example.com/a)é)', 'https://example.com/a)', 'é)'],
-    'arabic' => ['(see https://example.com/a)ثم)', 'https://example.com/a)ث', 'م)'],
-    'three bytes' => ['(https://example.com/a)猫)', 'https://example.com/a)', '猫)'],
-    'four bytes' => ['(https://example.com/a)𠀀)', 'https://example.com/a)', '𠀀)'],
-    'the same address twice' => ['(https://example.com/a)é) (https://example.com/a)è)', 'https://example.com/a)', 'è)'],
-    'more brackets' => ['(https://example.com/a))é)', 'https://example.com/a))', 'é)'],
+    'two bytes' => ['(https://example.com/a)é)', 'https://example.com/a)é', ')'],
+    'arabic' => ['(see https://example.com/a)ثم)', 'https://example.com/a)ثم', ')'],
+    'three bytes' => ['(https://example.com/a)猫)', 'https://example.com/a)猫', ')'],
+    'four bytes' => ['(https://example.com/a)𠀀)', 'https://example.com/a)𠀀', ')'],
+    'a query' => ['(https://example.com/?q[]=a)é)', 'https://example.com/?q[]=a)é', ')'],
+    'the same address twice' => ['(https://example.com/a)é) (https://example.com/a)è)', 'https://example.com/a)è', ')'],
+    'more brackets' => ['(https://example.com/a))é)', 'https://example.com/a))é', ')'],
     'whole letters' => ['(https://example.com/é)', 'https://example.com/é', ')'],
+    'marks before the bracket' => ['(https://example.com/a.")', 'https://example.com/a', '.&quot;)'],
+    'a sign that no address has' => ['(https://example.com/a)b|)', 'https://example.com/a)b', '|)'],
 ]);

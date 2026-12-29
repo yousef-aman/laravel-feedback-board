@@ -22,7 +22,6 @@ const (
 var (
 	entity         = regexp.MustCompile(entityPattern)
 	entityHere     = regexp.MustCompile(`^` + entityPattern)
-	entityAtEnd    = regexp.MustCompile(`(?i)&[a-z0-9]+;$`)
 	escaped        = regexp.MustCompile("\\\\([!-/:-@\\[-`{-~])")
 	brokenInURL    = regexp.MustCompile(`(?i)%[0-9a-f]{2}|%|[^a-z0-9!#$%&'()*+,\-./:;=?@_~]+`)
 	labelSpaces    = regexp.MustCompile(`[ \t\r\n]+`)
@@ -172,15 +171,37 @@ func bareAddress(text string, at int) string {
 	if found == "" {
 		return ""
 	}
-	url := strings.TrimRight(found, "?!.,:*_~")
-	if entity := entityAtEnd.FindStringIndex(url); entity != nil && entity[0] > 0 {
-		url = url[:entity[0]]
-	}
-	for extra := strings.Count(url, ")") - strings.Count(url, "("); extra > 0 && strings.HasSuffix(url, ")"); extra-- {
-		url = url[:len(url)-1]
+
+	return withoutEndOfSentence(found)
+}
+
+// withoutEndOfSentence takes the marks, the entities and the closing brackets of the sentence off the end, one by one.
+func withoutEndOfSentence(url string) string {
+	extra := strings.Count(url, ")") - strings.Count(url, "(")
+	for url != "" {
+		last := len(url) - 1
+		switch {
+		case url[last] == ')' && extra > 0:
+			extra--
+			url = url[:last]
+		case url[last] == ';':
+			name := strings.TrimRightFunc(url[:last], isLetterOrDigit)
+			if len(name) < last && strings.HasSuffix(name, "&") {
+				last = len(name) - 1
+			}
+			url = url[:last]
+		case strings.IndexByte("?!.,:*_~'\"", url[last]) >= 0:
+			url = url[:last]
+		default:
+			return url
+		}
 	}
 
 	return url
+}
+
+func isLetterOrDigit(char rune) bool {
+	return char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9'
 }
 
 func unescaped(text string) string {

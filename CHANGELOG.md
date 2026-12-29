@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **An address in brackets no longer breaks the letter after it.** In an AI analysis, a text like `(see https://example.com/a)é)` was cut in the middle of the `é`, which JSON cannot hold, so the report could not be shown.
+- **An address in brackets no longer breaks the letter after it.** In an AI analysis, a text like `(see https://example.com/a)é)` was cut in the middle of the `é`, which JSON cannot hold, so the report could not be shown. An address now ends where it does on GitHub, with every supported version of `league/commonmark`: in `(see https://example.com/a.)` the dot is not part of the link.
 
 ### Upgrading
 

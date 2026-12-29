@@ -311,20 +311,23 @@ export function bareAddress(text: string, at: number): string | null {
     const match = matchAt(BARE_ADDRESS, text, at)?.[0]
     if (match === undefined) return null
 
+    // What belongs to the sentence comes off the end one by one: its marks, an entity, and a bracket that it closes.
+    let extra = match.split(')').length - match.split('(').length
     let end = match.length
-    while (end > 1 && '?!.,:*_~'.includes(match.charAt(end - 1))) end--
-    const url = match.slice(0, end).replace(/(?!^)&[a-z0-9]+;$/i, '')
-
-    // What it closes without opening is the sentence's. The server counts that in bytes; no reader cuts a letter in two.
-    let extra = url.endsWith(')') ? url.split(')').length - url.split('(').length : 0
-    let kept = url.length
-    while (extra > 0) {
-        const letter = kept > 1 && (url.codePointAt(kept - 2) as number) > 0xffff ? url.slice(kept - 2, kept) : url.charAt(kept - 1)
-        kept -= letter.length
-        extra -= new TextEncoder().encode(letter).length
+    for (; end > 0; end--) {
+        const sign = match.charAt(end - 1)
+        if (sign === ')') {
+            if (extra-- <= 0) break
+        } else if (sign === ';') {
+            let name = end - 1
+            while (name > 0 && /[a-z0-9]/i.test(match.charAt(name - 1))) name--
+            if (name > 0 && name < end - 1 && match.charAt(name - 1) === '&') end = name
+        } else if (!'?!.,:*_~\'"'.includes(sign)) {
+            break
+        }
     }
 
-    return url.slice(0, kept)
+    return match.slice(0, end)
 }
 
 /** Where a link's address without angle brackets ends: at a space or at a parenthesis it did not open. */
