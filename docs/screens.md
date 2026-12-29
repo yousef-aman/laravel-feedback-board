@@ -779,6 +779,7 @@ If you import the React button or the React components, or have a screen in one 
 | The setting changes nothing. | Run `php artisan config:clear`, then look for [views that you published](#views-you-published). |
 | An Inertia app has no button. | Look for "Feedback Board shows no report button on Inertia pages" in your log, and [share the prop](#inertia-with-vue-svelte-or-react). |
 | The button says "This could not be loaded." | The file with the form did not arrive. Click again; if it stays, look at the browser's console for a blocked address. |
+| A text field has no buttons for bold, lists and links. | Run the new migrations (`php artisan vendor:publish --tag=feedback-board-migrations`, then `php artisan migrate`). If they have run, look at the browser's console for a blocked address: the editor is a script of its own. |
 | No report can be sent, and the browser's network tab shows `419` each time. | Your app probably sends no `XSRF-TOKEN` cookie. Add `<meta name="csrf-token" content="{{ csrf_token() }}">` to the `<head>` of the page. |
 
 The files are built for Chrome and Edge 111, Firefox 114 and Safari 16.4, and newer versions of them.
