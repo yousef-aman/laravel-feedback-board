@@ -6,9 +6,9 @@ namespace YousefAman\FeedbackBoard\Services;
 
 use Closure;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Validation\ValidationException;
 use YousefAman\FeedbackBoard\Models\FeedbackAttachment;
 use YousefAman\FeedbackBoard\Models\FeedbackComment;
@@ -166,7 +166,7 @@ class AttachmentStorage
         $columns = $file === null ? null : $this->write($file, $item, $key);
 
         try {
-            return DB::transaction(fn () => $save($columns));
+            return FeedbackDatabase::transaction(fn () => $save($columns));
         } catch (\Throwable $e) {
             // A listener of the host can fail after the commit: the row is there then, and needs its file.
             $columns === null || rescue(fn () => $item->attachments()->useWritePdo()->where('path', $columns['path'])->exists()

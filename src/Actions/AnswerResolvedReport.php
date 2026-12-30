@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Support\Str;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, AuthorRole, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Events\FeedbackReopened;
@@ -19,7 +19,7 @@ class AnswerResolvedReport
     /** @param  CarbonInterface  $shown  the `resolved_at` of the resolution the reporter was asked about */
     public function handle(FeedbackItem $item, ReporterAnswer $answer, Model $reporter, CarbonInterface $shown, ?string $note = null): bool
     {
-        return DB::transaction(function () use ($item, $answer, $reporter, $shown, $note): bool {
+        return FeedbackDatabase::transaction(function () use ($item, $answer, $reporter, $shown, $note): bool {
             $stored = $item->lockStored();
 
             if (! $stored->asksReporter($reporter) || $stored->resolved_at->getTimestamp() !== $shown->getTimestamp()) {

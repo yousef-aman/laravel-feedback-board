@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 
 return new class extends Migration {
+    public function getConnection(): ?string
+    {
+        return FeedbackDatabase::connectionName();
+    }
+
     public function up(): void {
-        Schema::create('feedback_prepared_replies', function (Blueprint $t) {
+        FeedbackDatabase::schema()->create('feedback_prepared_replies', function (Blueprint $t) {
             // Every index is named: with a table prefix, the default names pass MySQL's 64 character limit.
             $t->id();
             $t->foreignId('feedback_item_id')->constrained('feedback_items', indexName: 'feedback_prepared_replies_item_foreign')->cascadeOnDelete();
@@ -18,8 +23,8 @@ return new class extends Migration {
             $t->string('commit_sha', 64)->nullable();
             $t->unsignedBigInteger('agent_key_id')->nullable();
             $t->string('agent_key_name', 60);
-            $t->morphs('prepared_by', 'feedback_prepared_replies_prepared_by_index');
-            $t->nullableMorphs('approved_by', 'feedback_prepared_replies_approved_by_index');
+            FeedbackDatabase::morphs($t, 'prepared_by', 'feedback_prepared_replies_prepared_by_index');
+            FeedbackDatabase::nullableMorphs($t, 'approved_by', 'feedback_prepared_replies_approved_by_index');
             $t->string('approved_via', 16)->nullable();
             $t->timestamp('approved_at')->nullable();
             $t->string('sent_via', 16)->nullable();
@@ -38,5 +43,5 @@ return new class extends Migration {
         });
     }
 
-    public function down(): void { Schema::dropIfExists('feedback_prepared_replies'); }
+    public function down(): void { FeedbackDatabase::schema()->dropIfExists('feedback_prepared_replies'); }
 };

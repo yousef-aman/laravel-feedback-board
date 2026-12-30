@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, FeedbackType, TextFormat};
 use YousefAman\FeedbackBoard\Events\FeedbackItemCreated;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
@@ -20,7 +20,7 @@ class CreateFeedbackItem
             $type = FeedbackType::from($type);
         }
 
-        return DB::transaction(function () use ($data, $reporter, $type) {
+        return FeedbackDatabase::transaction(function () use ($data, $reporter, $type) {
             $item = new FeedbackItem([
                 'project' => config('feedback-board.project', 'default'),
                 'title' => $data['title'],

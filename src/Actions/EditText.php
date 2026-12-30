@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\TextFormat;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackItem};
 use YousefAman\FeedbackBoard\Support\{InlineImages, StoredFiles, TextEditProblem};
@@ -21,7 +21,7 @@ class EditText
      */
     public function report(FeedbackItem $item, string $title, ?string $description, TextFormat $format, ?string $seen): FeedbackItem
     {
-        return DB::transaction(function () use ($item, $title, $description, $format, $seen): FeedbackItem {
+        return FeedbackDatabase::transaction(function () use ($item, $title, $description, $format, $seen): FeedbackItem {
             $stored = $item->lockStored();
             self::check($stored, $stored, $seen);
 
@@ -42,7 +42,7 @@ class EditText
         // Read before the transaction: on MySQL a read in it would fix what it sees before the lock is held.
         $item = $comment->item;
 
-        return DB::transaction(function () use ($item, $comment, $body, $format, $seen): FeedbackComment {
+        return FeedbackDatabase::transaction(function () use ($item, $comment, $body, $format, $seen): FeedbackComment {
             $item = $item->lockStored();
             $stored = $item->comments()->findOrFail($comment->getKey());
             self::check($item, $stored, $seen);

@@ -7,7 +7,7 @@ namespace YousefAman\FeedbackBoard\Actions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackItem};
 use YousefAman\FeedbackBoard\Support\StoredFiles;
@@ -20,7 +20,7 @@ final class ForgetReporter
     /** @return int how many reports the reporter was removed from */
     public function handle(Model $reporter): int
     {
-        return DB::transaction(function () use ($reporter): int {
+        return FeedbackDatabase::transaction(function () use ($reporter): int {
             $reports = 0;
 
             FeedbackItem::query()->ownedBy($reporter)->chunkById(100, function (iterable $items) use ($reporter, &$reports): void {

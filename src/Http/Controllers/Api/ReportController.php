@@ -7,7 +7,7 @@ namespace YousefAman\FeedbackBoard\Http\Controllers\Api;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Actions\CreateFeedbackItem;
 use YousefAman\FeedbackBoard\Api\Answer;
@@ -67,7 +67,7 @@ final class ReportController
             $meta['context'] = $context;
         }
 
-        $item = Once::create($request, 'report', FeedbackItem::class, fn (Closure $remember) => DB::transaction(fn () => $remember($create->handle([
+        $item = Once::create($request, 'report', FeedbackItem::class, fn (Closure $remember) => FeedbackDatabase::transaction(fn () => $remember($create->handle([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'format' => TextFormat::from($data['format'] ?? 'plain'),

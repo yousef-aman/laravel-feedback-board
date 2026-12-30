@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackStatus, ReporterAnswer};
 use YousefAman\FeedbackBoard\Events\FeedbackStatusChanged;
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackItem};
@@ -19,7 +19,7 @@ class TransitionStatus
      */
     public function handle(FeedbackItem $item, FeedbackStatus $to, ?Model $actor, ?FeedbackComment $reply = null, ?FeedbackStatus $shown = null, ?BoardPlace $place = null): FeedbackItem
     {
-        return DB::transaction(function () use ($item, $to, $actor, $reply, $shown, $place) {
+        return FeedbackDatabase::transaction(function () use ($item, $to, $actor, $reply, $shown, $place) {
             $stored = $item->lockStored();
             // The caller's copy may be older than the row; its loaded counts stay.
             $item->setRawAttributes([...$item->getAttributes(), ...$stored->getAttributes()], true);

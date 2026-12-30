@@ -6,10 +6,10 @@ namespace YousefAman\FeedbackBoard\Triage\Support;
 
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 use YousefAman\FeedbackBoard\Jobs\TriageFeedbackItem;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 
 final class TriageDispatcher
 {
@@ -45,7 +45,7 @@ final class TriageDispatcher
 
         // Bus::dispatch, not ::dispatch(): a PendingDispatch fires from its destructor, outside rescue().
         $id = $item->id;
-        DB::afterCommit(fn () => rescue(
+        FeedbackDatabase::afterCommit(fn () => rescue(
             fn () => Bus::dispatch(new TriageFeedbackItem($id)),
             fn (Throwable $e) => (new TriageFeedbackItem($id))->failed($e),
             report: true,

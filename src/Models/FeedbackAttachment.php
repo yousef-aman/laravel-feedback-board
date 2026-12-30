@@ -6,10 +6,13 @@ namespace YousefAman\FeedbackBoard\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 use YousefAman\FeedbackBoard\Support\Images;
 
 class FeedbackAttachment extends Model
 {
+    use UsesFeedbackConnection;
+
     protected $fillable = ['feedback_item_id', 'feedback_comment_id', 'disk', 'path', 'original_name', 'mime', 'size', 'inline_key'];
 
     public function item(): BelongsTo { return $this->belongsTo(FeedbackItem::class, 'feedback_item_id'); }
