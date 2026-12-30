@@ -715,6 +715,8 @@ Key configuration options in `config/feedback-board.php`:
 | Key | Type | Description |
 |-----|------|-------------|
 | `project` | string | Project name stamped on every new report (`FEEDBACK_BOARD_PROJECT`, default: `'default'`) |
+| `database.connection` | string\|null | Database connection for all feedback-board tables, models, transactions, and migrations (`FEEDBACK_BOARD_DB_CONNECTION`, default: `null`, the app default connection) |
+| `database.morph_key_type` | string\|null | Polymorphic key type for user/actor/owner/reader/member/approver IDs: `'uuid'`, `'ulid'`, or `'int'` (`FEEDBACK_BOARD_MORPH_KEY_TYPE`, default: `null`, follows Laravel's `Builder::$defaultMorphKeyType`) |
 | `auth.guards` | array\|null | Guards whose users the package recognises (default: `null`, the guard in use) — see [Reporters on another guard](#reporters-on-another-guard) |
 | `auth.developer_guards` | array\|null | Guards whose users may be developers; required when `auth.guards` lists more than one guard |
 | `authorization.developer_resolver` | callable\|null | Public static method returning `bool`; prefer `FeedbackBoard::resolveDevelopersUsing()` (a closure here breaks `config:cache`) |
