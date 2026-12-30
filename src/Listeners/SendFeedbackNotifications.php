@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Listeners;
 
 use Closure;
 use Illuminate\Events\Dispatcher;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus};
@@ -94,7 +94,7 @@ class SendFeedbackNotifications
      */
     protected function sendAfterCommit(Closure $send): void
     {
-        DB::afterCommit(fn () => rescue($send, report: true));
+        FeedbackDatabase::afterCommit(fn () => rescue($send, report: true));
     }
 
     /**

@@ -6,7 +6,7 @@ namespace YousefAman\FeedbackBoard\Listeners;
 
 use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Support\Str;
 use YousefAman\FeedbackBoard\Destinations\Support\DestinationEvent;
 use YousefAman\FeedbackBoard\Enums\AuthorRole;
@@ -85,7 +85,7 @@ class DispatchToDestinations
      */
     protected function dispatchAfterCommit(DeliverToDestination $job): void
     {
-        DB::afterCommit(fn () => rescue(fn () => Bus::dispatch($job), report: true));
+        FeedbackDatabase::afterCommit(fn () => rescue(fn () => Bus::dispatch($job), report: true));
     }
 
     public function subscribe(Dispatcher $events): array

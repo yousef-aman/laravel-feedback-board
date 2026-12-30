@@ -6,9 +6,12 @@ namespace YousefAman\FeedbackBoard\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 
 final class FeedbackChecklist extends Model
 {
+    use UsesFeedbackConnection;
+
     protected $table = 'feedback_checklists';
     protected $fillable = ['feedback_item_id', 'title'];
 

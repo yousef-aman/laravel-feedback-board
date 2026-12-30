@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Services;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\{DB, Storage};
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use YousefAman\FeedbackBoard\Models\{FeedbackAttachment, FeedbackComment, FeedbackPreparedReply};
-use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem, StoredFiles};
+use YousefAman\FeedbackBoard\Support\{FeedbackDatabase, OutcomeReplyLock, OutcomeReplyProblem, StoredFiles};
 
 final class PendingFixImage
 {
@@ -47,7 +47,7 @@ final class PendingFixImage
         $old = [$reply->image_disk, $reply->image_path];
 
         try {
-            DB::transaction(function () use ($reply, $disk, $path, $size, $file, $extension, $old): void {
+            FeedbackDatabase::transaction(function () use ($reply, $disk, $path, $size, $file, $extension, $old): void {
                 // A slow disk outlasts the lock, and nobody may have approved an image they did not see.
                 $now = FeedbackPreparedReply::lockForUpdate()->find($reply->getKey());
                 if ($now === null || $now->state !== $reply->state || $now->upload_token_hash !== $reply->upload_token_hash) {

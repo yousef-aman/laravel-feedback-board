@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackPriority, FeedbackType};
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 use YousefAman\FeedbackBoard\Policies\FeedbackItemPolicy;
@@ -48,7 +48,7 @@ class ApplyTriageSuggestion
             return;
         }
 
-        DB::transaction(function () use ($item, $from, $type, $actor) {
+        FeedbackDatabase::transaction(function () use ($item, $from, $type, $actor) {
             $item->type = $type;
             $item->save();
 

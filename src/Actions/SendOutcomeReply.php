@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\{DB, Gate};
+use Illuminate\Support\Facades\Gate;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\{FeedbackComment, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Services\PendingFixImage;
@@ -50,7 +51,7 @@ class SendOutcomeReply
                 throw OutcomeReplyProblem::approverGone();
             }
 
-            $comment = DB::transaction(function () use ($fresh, $item, $via, $approver, $person): ?FeedbackComment {
+            $comment = FeedbackDatabase::transaction(function () use ($fresh, $item, $via, $approver, $person): ?FeedbackComment {
                 // Somebody may have ended the report since the check above.
                 $item->setRawAttributes($item->lockStored()->getAttributes(), true);
                 if (! $item->status->isOpen()) {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Models\{FeedbackChecklist, FeedbackItem, FeedbackTask};
 use YousefAman\FeedbackBoard\Support\{PlanProblem, Utf8};
 
@@ -30,13 +30,13 @@ class EditChecklists
     public function delete(FeedbackItem $item, int $checklist): void
     {
         // Not while a task is on its way into the list.
-        DB::transaction(fn () => $item->lockStored()->checklists()->whereKey($checklist)->delete());
+        FeedbackDatabase::transaction(fn () => $item->lockStored()->checklists()->whereKey($checklist)->delete());
     }
 
     /** @throws PlanProblem */
     public function addTask(FeedbackItem $item, int $checklist, string $text): FeedbackTask
     {
-        return DB::transaction(function () use ($item, $checklist, $text): FeedbackTask {
+        return FeedbackDatabase::transaction(function () use ($item, $checklist, $text): FeedbackTask {
             $tasks = $this->checklist($item->lockStored(), $checklist)->tasks();
 
             return $tasks->create(['text' => $text, 'position' => (int) $tasks->max('position') + 1]);
@@ -60,7 +60,7 @@ class EditChecklists
      */
     public function moveTask(FeedbackItem $item, int $task, int $checklist, ?int $above, ?int $below): void
     {
-        DB::transaction(function () use ($item, $task, $checklist, $above, $below): void {
+        FeedbackDatabase::transaction(function () use ($item, $task, $checklist, $above, $below): void {
             $stored = $item->lockStored();
             $moved = $this->task($stored, $task);
             $others = $this->checklist($stored, $checklist)->tasks()->whereKeyNot($task)->get();

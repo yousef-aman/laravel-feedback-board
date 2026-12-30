@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 use YousefAman\FeedbackBoard\Support\OutcomeReplyLock;
 
 class FeedbackPreparedReply extends Model
 {
+    use UsesFeedbackConnection;
+
     protected $table = 'feedback_prepared_replies';
     protected $guarded = [];
     protected $casts = [

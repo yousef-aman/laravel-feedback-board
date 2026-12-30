@@ -3,6 +3,16 @@
 return [
     'project' => env('FEEDBACK_BOARD_PROJECT', 'default'),
 
+    'database' => [
+        // Database connection for all feedback-board tables, models, transactions, and migrations.
+        // null = the app's default connection. Set e.g. 'central' for database-per-tenant apps.
+        'connection' => env('FEEDBACK_BOARD_DB_CONNECTION'),
+
+        // Polymorphic key type for reporter/assignee/author/actor/owner/reader/member/approver IDs.
+        // null = follow Laravel's Builder::$defaultMorphKeyType. Supported: 'uuid', 'ulid', 'int'.
+        'morph_key_type' => env('FEEDBACK_BOARD_MORPH_KEY_TYPE'),
+    ],
+
     'auth' => [
         // Guards whose users the package recognises, reporters and developers alike. null = the guard
         // in use: a Filament panel's guard inside the panel, the app's default guard elsewhere.

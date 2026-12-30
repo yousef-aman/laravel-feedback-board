@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Actions;
 
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Enums\LabelColor;
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackLabel};
@@ -50,7 +50,7 @@ class EditLabels
             return;
         }
 
-        DB::transaction(function () use ($item, $id): void {
+        FeedbackDatabase::transaction(function () use ($item, $id): void {
             $stored = $item->lockStored();
             // Locked, so that nobody deletes it before it is on the report.
             $label = FeedbackLabel::query()->sharedLock()->find($id) ?? throw new PlanProblem;

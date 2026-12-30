@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackPriority};
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 
@@ -20,7 +20,7 @@ class SetPriority
             return $item;
         }
 
-        return DB::transaction(function () use ($item, $from, $priority, $actor) {
+        return FeedbackDatabase::transaction(function () use ($item, $from, $priority, $actor) {
             $item->priority = $priority;
             $item->save();
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\ActivityAction;
 use YousefAman\FeedbackBoard\Models\FeedbackItem;
 
@@ -27,7 +27,7 @@ class SetDueDate
             return $item;
         }
 
-        return DB::transaction(function () use ($item, $from, $day, $actor) {
+        return FeedbackDatabase::transaction(function () use ($item, $from, $day, $actor) {
             $item->forceFill(['due_on' => $day])->save();
 
             $item->activities()->create([

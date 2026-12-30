@@ -9,14 +9,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsToMany, HasMany, HasManyThrough, HasOne, MorphTo};
-use Illuminate\Support\Facades\Schema;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackItemFactory;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, FeedbackPriority, FeedbackStatus, FeedbackType, ReporterAnswer, TextFormat};
-use YousefAman\FeedbackBoard\Support\{Images, StoredFiles};
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
+use YousefAman\FeedbackBoard\Support\{FeedbackDatabase, Images, StoredFiles};
 
 class FeedbackItem extends Model
 {
     use HasFactory;
+    use UsesFeedbackConnection;
 
     /** How long after its resolution a report asks its reporter whether the problem is fixed. */
     public const ANSWER_DAYS = 14;
@@ -261,7 +262,7 @@ class FeedbackItem extends Model
             $item->removedFiles = $item->attachments()->get(['id', 'disk', 'path'])
                 ->map(fn (FeedbackAttachment $file) => [$file->disk, $file->path])->all();
 
-            if (Schema::hasTable('feedback_prepared_replies')) {
+            if (FeedbackDatabase::schema()->hasTable('feedback_prepared_replies')) {
                 foreach ($item->preparedReplies()->whereNotNull('image_path')->get(['id', 'image_disk', 'image_path']) as $reply) {
                     $item->removedFiles[] = [$reply->image_disk, $reply->image_path];
                 }

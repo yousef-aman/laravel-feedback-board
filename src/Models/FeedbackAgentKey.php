@@ -10,9 +10,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use YousefAman\FeedbackBoard\Enums\AgentLevel;
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 
 final class FeedbackAgentKey extends Model
 {
+    use UsesFeedbackConnection;
+
     public const PREFIX = 'fbk_';
     public const MAX_PER_OWNER = 10;
     private const RANDOM_LENGTH = 48;

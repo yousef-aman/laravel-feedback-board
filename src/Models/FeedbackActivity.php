@@ -7,10 +7,13 @@ namespace YousefAman\FeedbackBoard\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, MorphTo};
 use YousefAman\FeedbackBoard\Enums\{ActivityAction, FeedbackPriority, FeedbackStatus, FeedbackType};
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 use YousefAman\FeedbackBoard\Support\{Person, Time};
 
 class FeedbackActivity extends Model
 {
+    use UsesFeedbackConnection;
+
     private const NAMES_A_PERSON = [ActivityAction::Assigned, ActivityAction::MemberAdded, ActivityAction::MemberRemoved];
 
     public $timestamps = false;

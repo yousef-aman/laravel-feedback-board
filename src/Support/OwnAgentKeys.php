@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Support;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use YousefAman\FeedbackBoard\Enums\AgentLevel;
 use YousefAman\FeedbackBoard\Facades\FeedbackBoard;
@@ -37,7 +36,7 @@ final class OwnAgentKeys
     /** Somebody else's key is left alone. */
     public static function revoke(Model $owner, int $id): void
     {
-        if (FeedbackAgentKey::ownedBy($owner)->whereKey($id)->delete() > 0 && Schema::hasTable('feedback_prepared_replies')) {
+        if (FeedbackAgentKey::ownedBy($owner)->whereKey($id)->delete() > 0 && FeedbackDatabase::schema()->hasTable('feedback_prepared_replies')) {
             FeedbackPreparedReply::returnKeyApprovalsToDraft($id);
         }
     }

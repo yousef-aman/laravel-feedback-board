@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace YousefAman\FeedbackBoard\Actions;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\ActivityAction;
 use YousefAman\FeedbackBoard\Models\{FeedbackItem, FeedbackMember};
 use YousefAman\FeedbackBoard\Support\{PlanProblem, Team};
@@ -26,7 +26,7 @@ class SetMember
 
     private function add(FeedbackItem $item, Model $person, Model $actor): void
     {
-        DB::transaction(function () use ($item, $person, $actor): void {
+        FeedbackDatabase::transaction(function () use ($item, $person, $actor): void {
             $member = $item->members()->createOrFirst(['member_type' => $person->getMorphClass(), 'member_id' => $person->getKey()]);
 
             $member->wasRecentlyCreated && self::log($item, ActivityAction::MemberAdded, $person->getMorphClass(), $person->getKey(), $actor);
@@ -37,7 +37,7 @@ class SetMember
     {
         $member = $item->members()->get()->first(fn (FeedbackMember $member) => Team::key($member->member_type, $member->member_id) === $key);
 
-        DB::transaction(function () use ($item, $member, $actor): void {
+        FeedbackDatabase::transaction(function () use ($item, $member, $actor): void {
             // Zero when somebody else took them off a moment ago.
             if ($member !== null && $member->newQuery()->whereKey($member->getKey())->delete() > 0) {
                 self::log($item, ActivityAction::MemberRemoved, $member->member_type, $member->member_id, $actor);

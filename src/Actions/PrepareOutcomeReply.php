@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace YousefAman\FeedbackBoard\Actions;
 
-use Illuminate\Support\Facades\DB;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 use YousefAman\FeedbackBoard\Enums\{FeedbackStatus, PreparedReplyState};
 use YousefAman\FeedbackBoard\Models\{FeedbackAgentKey, FeedbackItem, FeedbackPreparedReply};
 use YousefAman\FeedbackBoard\Support\{OutcomeReplyLock, OutcomeReplyProblem};
@@ -25,7 +25,7 @@ class PrepareOutcomeReply
                 throw OutcomeReplyProblem::notOpen($fresh);
             }
 
-            return DB::transaction(function () use ($fresh, $outcome, $body, $key, $commit, $replaceApproved) {
+            return FeedbackDatabase::transaction(function () use ($fresh, $outcome, $body, $key, $commit, $replaceApproved) {
                 $active = FeedbackPreparedReply::active()->where('feedback_item_id', $fresh->id)->get();
                 if (! $replaceApproved && $active->contains(fn (FeedbackPreparedReply $r) => $r->state === PreparedReplyState::Approved)) {
                     throw OutcomeReplyProblem::approvedExists($fresh);

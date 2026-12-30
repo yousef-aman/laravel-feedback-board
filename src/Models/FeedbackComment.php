@@ -10,11 +10,13 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, MorphTo};
 use Illuminate\Support\Collection;
 use YousefAman\FeedbackBoard\Database\Factories\FeedbackCommentFactory;
 use YousefAman\FeedbackBoard\Enums\{AuthorRole, TextFormat};
+use YousefAman\FeedbackBoard\Models\Concerns\UsesFeedbackConnection;
 use YousefAman\FeedbackBoard\Support\{InlineImages, StoredFiles};
 
 class FeedbackComment extends Model
 {
     use HasFactory;
+    use UsesFeedbackConnection;
 
     protected $fillable = ['feedback_item_id', 'author_type', 'author_id', 'author_role', 'body', 'body_format', 'is_internal'];
     protected $casts = ['author_role' => AuthorRole::class, 'is_internal' => 'bool', 'body_format' => TextFormat::class, 'edited_at' => 'datetime'];

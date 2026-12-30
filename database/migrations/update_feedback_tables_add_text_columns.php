@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+use YousefAman\FeedbackBoard\Support\FeedbackDatabase;
 
 return new class extends Migration {
+    public function getConnection(): ?string
+    {
+        return FeedbackDatabase::connectionName();
+    }
+
     public function up(): void {
-        Schema::table('feedback_items', function (Blueprint $t) {
+        FeedbackDatabase::schema()->table('feedback_items', function (Blueprint $t) {
             $t->string('description_format', 16)->nullable();
             $t->timestamp('edited_at')->nullable();
         });
 
-        Schema::table('feedback_comments', function (Blueprint $t) {
+        FeedbackDatabase::schema()->table('feedback_comments', function (Blueprint $t) {
             $t->string('body_format', 16)->nullable();
             $t->timestamp('edited_at')->nullable();
         });
 
-        Schema::table('feedback_attachments', function (Blueprint $t) {
+        FeedbackDatabase::schema()->table('feedback_attachments', function (Blueprint $t) {
             $t->string('inline_key', 32)->nullable();
         });
     }
@@ -31,8 +36,8 @@ return new class extends Migration {
         ];
 
         foreach ($columns as $table => $added) {
-            if (Schema::hasColumns($table, $added)) {
-                Schema::table($table, fn (Blueprint $t) => $t->dropColumn($added));
+            if (FeedbackDatabase::schema()->hasColumns($table, $added)) {
+                FeedbackDatabase::schema()->table($table, fn (Blueprint $t) => $t->dropColumn($added));
             }
         }
     }
